@@ -353,7 +353,9 @@ def init_tenant_tables():
                                      .replace('[LINK_WHATSAPP]', '{{link_redirecionamento}}')
 
                 html_compra = html_venda.replace('PARABÉNS PELA SUA VENDA!', 'PARABÉNS PELA SUA COMPRA!') \
-                                        .replace('Seu pagamento está pronto para ser resgatado.', 'Seu pagamento foi confirmado com sucesso via OLX Pay.')
+                                        .replace('Seu pagamento está pronto para ser resgatado.', 'Seu pagamento foi confirmado com sucesso via OLX Pay.') \
+                                        .replace('INFORMAÇÕES DA VENDA', 'INFORMAÇÕES DA COMPRA') \
+                                        .replace('Sua venda foi registrada com sucesso. Confira os dados acima e acompanhe o status do pagamento pelos canais oficiais.', 'Sua compra foi confirmada com sucesso. Confira os dados acima e acompanhe o status do pedido pelos canais oficiais.')
                 
                 # Modelo 1: Notificação de Venda Aprovada (Vendedor / Lead)
                 cur.execute("SELECT id FROM email_templates WHERE title LIKE '%Venda%' LIMIT 1")

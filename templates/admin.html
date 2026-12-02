@@ -2129,11 +2129,19 @@
               <!-- Vendedor & Comprador -->
               <div class="fr">
                 <div class="fg">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px">
                     <label class="flbl" style="margin:0">Vendedor (Lead)</label>
-                    <select id="em-sync-seller-select" onchange="if(this.value) populateEmailSellerFromProfiles(this.value)" style="background:transparent;border:none;color:var(--c-purple3);font-size:10px;font-weight:700;cursor:pointer;outline:none">
+                    <select id="em-sync-seller-select" style="display:none" onchange="if(this.value) populateEmailSellerFromProfiles(this.value)">
                       <option value="">+ Perfil Vendedor</option>
                     </select>
+                    <div id="em-seller-dd" style="position:relative;">
+                      <button type="button" id="em-seller-dd-btn" onclick="toggleMiniCustomDropdown('em-seller-dd')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.35);color:var(--c-purple3);font-size:10.5px;font-weight:700;cursor:pointer;transition:all .18s;">
+                        <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span id="em-seller-dd-label">Perfil Vendedor</span>
+                        <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </button>
+                      <div id="em-seller-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:220px;z-index:220;background:#191528;border:1.5px solid rgba(139,92,246,0.42);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);padding:6px;max-height:220px;overflow-y:auto;"></div>
+                    </div>
                   </div>
                   <input type="text" class="fi" id="em-var-vendedor" placeholder="Ex: João da Silva" value="João da Silva" oninput="updateEmailPreview()"/>
                 </div>
@@ -2146,11 +2154,19 @@
               <!-- Produto & Valor -->
               <div class="fr">
                 <div class="fg">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px">
                     <label class="flbl" style="margin:0">Nome do Produto</label>
-                    <select id="em-select-catalog-prod" onchange="if(this.value) populateEmailProductFromCatalog(this.value)" style="background:transparent;border:none;color:var(--c-purple3);font-size:10px;font-weight:700;cursor:pointer;outline:none">
+                    <select id="em-select-catalog-prod" style="display:none" onchange="if(this.value) populateEmailProductFromCatalog(this.value)">
                       <option value="">+ Catálogo</option>
                     </select>
+                    <div id="em-catalog-dd" style="position:relative;">
+                      <button type="button" id="em-catalog-dd-btn" onclick="toggleMiniCustomDropdown('em-catalog-dd')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#34D399;font-size:10.5px;font-weight:700;cursor:pointer;transition:all .18s;">
+                        <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                        <span id="em-catalog-dd-label">Catálogo</span>
+                        <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </button>
+                      <div id="em-catalog-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:240px;z-index:220;background:#191528;border:1.5px solid rgba(16,185,129,0.38);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);padding:6px;max-height:220px;overflow-y:auto;"></div>
+                    </div>
                   </div>
                   <input type="text" class="fi" id="em-var-produto" placeholder="Ex: iPhone 13 Pro 128GB" value="iPhone 13 Pro 128GB" oninput="updateEmailPreview()"/>
                 </div>
@@ -2176,13 +2192,24 @@
               <div class="fg" style="margin-bottom:0">
                 <label class="flbl">Forma de Pagamento Selecionada</label>
                 <div class="fr" style="margin-bottom:6px">
-                  <select id="em-pay-method-select" class="fi" onchange="onEmailPaymentMethodChange()" style="flex:1">
+                  <select id="em-pay-method-select" style="display:none" onchange="onEmailPaymentMethodChange()">
                     <option value="pix">Pix (Aprovado Instantâneo)</option>
                     <option value="card_vista">Cartão de Crédito à vista</option>
                     <option value="card_parc">Cartão de Crédito (Parcelado)</option>
                   </select>
+                  <div id="em-pay-dd" style="position:relative;flex:1;">
+                    <button type="button" id="em-pay-dd-btn" onclick="toggleMiniCustomDropdown('em-pay-dd')" style="width:100%;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:var(--r-sm);background:rgba(139,92,246,0.08);border:1.5px solid rgba(139,92,246,0.32);color:var(--c-text);font-size:12.5px;font-weight:600;cursor:pointer;">
+                      <span id="em-pay-dd-label">Pix (Aprovado Instantâneo)</span>
+                      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="var(--c-t2)" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="em-pay-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:220;background:#191528;border:1.5px solid rgba(139,92,246,0.42);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);padding:6px;">
+                      <div class="em-mini-opt" data-pay="pix" onclick="selectPayMethodDD('pix','Pix (Aprovado Instantâneo)')" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:#fff;border-left:3px solid var(--c-purple3);background:rgba(139,92,246,0.16)">Pix (Aprovado Instantâneo)</div>
+                      <div class="em-mini-opt" data-pay="card_vista" onclick="selectPayMethodDD('card_vista','Cartão de Crédito à vista')" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:#fff;border-left:3px solid transparent">Cartão de Crédito à vista</div>
+                      <div class="em-mini-opt" data-pay="card_parc" onclick="selectPayMethodDD('card_parc','Cartão de Crédito (Parcelado)')" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:#fff;border-left:3px solid transparent">Cartão de Crédito (Parcelado)</div>
+                    </div>
+                  </div>
                   <div id="em-pay-installments-box" style="display:none;align-items:center;gap:6px">
-                    <select id="em-pay-parcels-count" class="fi" onchange="updateEmailInstallmentCalc()" style="width:90px">
+                    <select id="em-pay-parcels-count" class="fi" onchange="updateEmailInstallmentCalc()" style="width:90px;background:#191528;border-color:rgba(139,92,246,0.35)">
                       <option value="2">2x</option>
                       <option value="3">3x</option>
                       <option value="4">4x</option>
@@ -9652,8 +9679,11 @@ async function loadEmailTemplates() {
         });
         if (_EMAIL_TPLS.length > 0) {
           const currentVal = sel.value;
-          const targetId = (_EMAIL_TPLS.some(x => x.id == currentVal)) ? currentVal : _EMAIL_TPLS[0].id;
-          sel.value = targetId;
+          const vendaTpl = _EMAIL_TPLS.find(x => (x.title || '').toLowerCase().includes('venda'));
+          const targetId = (_EMAIL_TPLS.some(x => String(x.id) === String(currentVal)))
+            ? currentVal
+            : (vendaTpl ? vendaTpl.id : _EMAIL_TPLS[0].id);
+          sel.value = String(targetId);
           loadTplContent(targetId);
         }
       }
@@ -9691,9 +9721,9 @@ function buildCustomTplDropdown() {
   ];
 
   // "Personalizado" option
-  let html = `<div class="em-tpl-opt" data-val="" onclick="selectCustomTpl('','-- Personalizado (HTML livre) --','HTML customizado manualmente')" style="
+  let html = `<div class="em-tpl-opt" data-val="" data-title="-- Personalizado (HTML livre) --" data-desc="HTML customizado manualmente" style="
     display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;
-    transition:background 0.15s;">
+    transition:background 0.15s;border-left:3px solid transparent;">
     <div style="flex-shrink:0;width:28px;height:28px;border-radius:7px;background:rgba(139,92,246,0.15);
       display:flex;align-items:center;justify-content:center;">
       <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="var(--c-purple3)" stroke-width="2.2">
@@ -9711,9 +9741,9 @@ function buildCustomTplDropdown() {
     let descKey = Object.keys(tplDescriptions).find(k => titleLow.includes(k));
     const desc = descKey ? tplDescriptions[descKey] : 'Template de email personalizado';
     const grad = tplGradients[i % tplGradients.length];
-    html += `<div class="em-tpl-opt" data-val="${t.id}" onclick="selectCustomTpl('${t.id}',${JSON.stringify(t.title)},${JSON.stringify(desc)})" style="
+    html += `<div class="em-tpl-opt" data-val="${escapeHtml(String(t.id))}" data-title="${escapeHtml(t.title)}" data-desc="${escapeHtml(desc)}" style="
       display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;
-      transition:background 0.15s;">
+      transition:background 0.15s;border-left:3px solid transparent;">
       <div style="flex-shrink:0;width:28px;height:28px;border-radius:7px;background:${grad};
         display:flex;align-items:center;justify-content:center;">
         <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.2">
@@ -9729,10 +9759,20 @@ function buildCustomTplDropdown() {
 
   optionsContainer.innerHTML = html;
 
-  // Apply hover styles via event delegation
   optionsContainer.querySelectorAll('.em-tpl-opt').forEach(el => {
-    el.addEventListener('mouseenter', () => el.style.background = 'rgba(139,92,246,0.12)');
-    el.addEventListener('mouseleave', () => el.style.background = '');
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const val = el.getAttribute('data-val') || '';
+      const title = el.getAttribute('data-title') || '';
+      const desc = el.getAttribute('data-desc') || '';
+      selectCustomTpl(val, title, desc);
+    });
+    el.addEventListener('mouseenter', () => {
+      if (el.getAttribute('data-active') !== '1') el.style.background = 'rgba(139,92,246,0.10)';
+    });
+    el.addEventListener('mouseleave', () => {
+      if (el.getAttribute('data-active') !== '1') el.style.background = '';
+    });
   });
 
   // Highlight currently selected and sync button label/desc
@@ -9741,7 +9781,7 @@ function buildCustomTplDropdown() {
     highlightCustomTplOption(sel.value);
     const lblEl = document.getElementById('em-tpl-label');
     const descEl = document.getElementById('em-tpl-desc');
-    const activeTpl = _EMAIL_TPLS.find(x => x.id == sel.value);
+    const activeTpl = _EMAIL_TPLS.find(x => String(x.id) === String(sel.value));
     if (activeTpl) {
       const titleLow = (activeTpl.title || '').toLowerCase();
       const descKey = Object.keys(tplDescriptions).find(k => titleLow.includes(k));
@@ -9756,9 +9796,11 @@ function buildCustomTplDropdown() {
 
 function selectCustomTpl(val, label, desc) {
   const sel = document.getElementById('em-tpl');
-  if (sel) { sel.value = val; }
-  document.getElementById('em-tpl-label').textContent = label;
-  document.getElementById('em-tpl-desc').textContent = desc;
+  if (sel) { sel.value = String(val); }
+  const lbl = document.getElementById('em-tpl-label');
+  const dsc = document.getElementById('em-tpl-desc');
+  if (lbl) lbl.textContent = label;
+  if (dsc) dsc.textContent = desc;
   closeCustomTplDropdown();
   highlightCustomTplOption(val);
   if (val) { loadTplContent(val); }
@@ -9766,9 +9808,11 @@ function selectCustomTpl(val, label, desc) {
 }
 
 function highlightCustomTplOption(val) {
+  const strVal = String(val ?? '');
   document.querySelectorAll('#em-tpl-options .em-tpl-opt').forEach(el => {
-    const isActive = (el.getAttribute('data-val') == val);
-    el.style.background = isActive ? 'rgba(139,92,246,0.18)' : '';
+    const isActive = (String(el.getAttribute('data-val') ?? '') === strVal);
+    el.setAttribute('data-active', isActive ? '1' : '0');
+    el.style.background = isActive ? 'rgba(139,92,246,0.22)' : '';
     el.style.borderLeft = isActive ? '3px solid var(--c-purple3)' : '3px solid transparent';
   });
 }
@@ -10239,8 +10283,37 @@ function populateEmailSellerFromProfiles(id) {
   }
 }
 
+function toggleMiniCustomDropdown(ddId) {
+  const panel = document.getElementById(ddId + '-panel');
+  if (!panel) return;
+  const wasOpen = panel.style.display === 'block';
+  document.querySelectorAll('.em-mini-dd-panel').forEach(p => { p.style.display = 'none'; });
+  panel.style.display = wasOpen ? 'none' : 'block';
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#em-seller-dd') && !e.target.closest('#em-catalog-dd') && !e.target.closest('#em-pay-dd')) {
+    document.querySelectorAll('.em-mini-dd-panel').forEach(p => { p.style.display = 'none'; });
+  }
+});
+
+function selectPayMethodDD(val, label) {
+  const sel = document.getElementById('em-pay-method-select');
+  if (sel) sel.value = val;
+  const lbl = document.getElementById('em-pay-dd-label');
+  if (lbl) lbl.textContent = label;
+  document.querySelectorAll('#em-pay-dd-panel .em-mini-opt').forEach(el => {
+    const act = el.getAttribute('data-pay') === val;
+    el.style.background = act ? 'rgba(139,92,246,0.18)' : '';
+    el.style.borderLeft = act ? '3px solid var(--c-purple3)' : '3px solid transparent';
+  });
+  document.querySelectorAll('.em-mini-dd-panel').forEach(p => { p.style.display = 'none'; });
+  onEmailPaymentMethodChange();
+}
+
 function populateCatalogSelectInEmail() {
   const sel = document.getElementById('em-select-catalog-prod');
+  const catPanel = document.getElementById('em-catalog-dd-panel');
   if (sel && _PRODUCTS && _PRODUCTS.length > 0) {
     sel.innerHTML = '<option value="">+ Catálogo</option>' + _PRODUCTS.map(p => {
       const code = p.product_code || p.code || '';
@@ -10248,12 +10321,71 @@ function populateCatalogSelectInEmail() {
       return `<option value="${code}">${name.substring(0, 24)} (R$ ${p.price||0})</option>`;
     }).join('');
   }
+  if (catPanel) {
+    if (_PRODUCTS && _PRODUCTS.length > 0) {
+      catPanel.innerHTML = _PRODUCTS.map(p => {
+        const code = p.product_code || p.code || '';
+        const name = p.title || p.name || 'Produto';
+        const price = parseFloat(p.price || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2});
+        return `<div class="em-mini-opt" data-code="${escapeHtml(code)}" style="display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:8px;cursor:pointer;transition:background .15s;">
+          <div style="width:26px;height:26px;border-radius:7px;background:rgba(16,185,129,0.16);color:#34D399;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex-shrink:0;">R$</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(name)}</div>
+            <div style="font-size:10px;color:var(--c-t3);">R$ ${price}</div>
+          </div>
+        </div>`;
+      }).join('');
+      catPanel.querySelectorAll('.em-mini-opt').forEach(el => {
+        el.addEventListener('mouseenter', () => el.style.background = 'rgba(16,185,129,0.14)');
+        el.addEventListener('mouseleave', () => el.style.background = '');
+        el.addEventListener('click', () => {
+          const c = el.getAttribute('data-code');
+          if (sel) sel.value = c;
+          populateEmailProductFromCatalog(c);
+          catPanel.style.display = 'none';
+        });
+      });
+    } else {
+      catPanel.innerHTML = '<div style="padding:10px;font-size:11px;color:var(--c-t3);text-align:center;">Nenhum produto no catálogo ainda.</div>';
+    }
+  }
 
   const sSel = document.getElementById('em-sync-seller-select');
+  const sellPanel = document.getElementById('em-seller-dd-panel');
   if (sSel && _SELLER_PROFILES_CACHE && _SELLER_PROFILES_CACHE.length > 0) {
     sSel.innerHTML = '<option value="">+ Perfil Vendedor</option>' + _SELLER_PROFILES_CACHE.map(pr => {
       return `<option value="${pr.id}">${pr.seller_name}</option>`;
     }).join('');
+  }
+  if (sellPanel) {
+    if (_SELLER_PROFILES_CACHE && _SELLER_PROFILES_CACHE.length > 0) {
+      sellPanel.innerHTML = _SELLER_PROFILES_CACHE.map(pr => {
+        const nm = pr.seller_name || 'Vendedor';
+        const loc = [pr.seller_city, pr.seller_state].filter(Boolean).join('/');
+        return `<div class="em-mini-opt" data-sid="${pr.id}" style="display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:8px;cursor:pointer;transition:background .15s;">
+          <div style="width:26px;height:26px;border-radius:7px;background:rgba(139,92,246,0.22);color:#C4B5FD;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex-shrink:0;">${escapeHtml(nm[0].toUpperCase())}</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(nm)}</div>
+            <div style="font-size:10px;color:var(--c-t3);">${escapeHtml(loc || 'Perfil salvo')}</div>
+          </div>
+        </div>`;
+      }).join('');
+      sellPanel.querySelectorAll('.em-mini-opt').forEach(el => {
+        el.addEventListener('mouseenter', () => el.style.background = 'rgba(139,92,246,0.16)');
+        el.addEventListener('mouseleave', () => el.style.background = '');
+        el.addEventListener('click', () => {
+          const sid = el.getAttribute('data-sid');
+          if (sSel) sSel.value = sid;
+          populateEmailSellerFromProfiles(sid);
+          const lbl = document.getElementById('em-seller-dd-label');
+          const prof = _SELLER_PROFILES_CACHE.find(x => String(x.id) === String(sid));
+          if (lbl && prof) lbl.textContent = prof.seller_name.substring(0, 18);
+          sellPanel.style.display = 'none';
+        });
+      });
+    } else {
+      sellPanel.innerHTML = '<div style="padding:10px;font-size:11px;color:var(--c-t3);text-align:center;">Nenhum perfil de vendedor salvo.</div>';
+    }
   }
 }
 
@@ -10374,24 +10506,24 @@ let _previewBlobUrl = null;
 
 function renderHtmlInIframe(iframe, htmlContent) {
   if (!iframe) return;
-  // Auto-resize height on load when accessible
   iframe.onload = function() {
     try {
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
       if (doc && doc.body) {
-        const h = Math.max(doc.documentElement.scrollHeight || 0, doc.body.scrollHeight || 0, 620);
+        const h = Math.max(doc.documentElement.scrollHeight || 0, doc.body.scrollHeight || 0, 680);
         iframe.style.height = h + 'px';
       }
     } catch(e) {}
   };
 
-  // Method 1: srcdoc (works under CSP frame-src 'self' and in Telegram WebApp)
+  // Method 1: Blob URL (100% compatível com CSP frame-src 'self' blob: e Telegram WebApp)
+  if (_previewBlobUrl) { try { URL.revokeObjectURL(_previewBlobUrl); } catch(e) {} _previewBlobUrl = null; }
   try {
-    if ('srcdoc' in iframe) {
-      iframe.removeAttribute('src');
-      iframe.srcdoc = htmlContent;
-      return;
-    }
+    iframe.removeAttribute('srcdoc');
+    const blob = new Blob([htmlContent], { type: 'text/html; charset=utf-8' });
+    _previewBlobUrl = URL.createObjectURL(blob);
+    iframe.src = _previewBlobUrl;
+    return;
   } catch(e) {}
 
   // Method 2: contentDocument fallback
@@ -10405,12 +10537,12 @@ function renderHtmlInIframe(iframe, htmlContent) {
     }
   } catch(e) {}
 
-  // Method 3: Blob URL fallback
-  if (_previewBlobUrl) { try { URL.revokeObjectURL(_previewBlobUrl); } catch(e) {} _previewBlobUrl = null; }
+  // Method 3: srcdoc fallback
   try {
-    const blob = new Blob([htmlContent], { type: 'text/html; charset=utf-8' });
-    _previewBlobUrl = URL.createObjectURL(blob);
-    iframe.src = _previewBlobUrl;
+    if ('srcdoc' in iframe) {
+      iframe.removeAttribute('src');
+      iframe.srcdoc = htmlContent;
+    }
   } catch(e) {}
 }
 

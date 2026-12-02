@@ -1029,7 +1029,7 @@ def apply_security_headers(response):
 
         "https://ws.hubdodesenvolvedor.com.br https://api.telegram.org https://api.qrserver.com; "
 
-        "frame-src 'self' blob:; "
+        "frame-src 'self' blob: data:; "
 
         "frame-ancestors 'self' https://web.telegram.org;"
 
