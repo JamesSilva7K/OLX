@@ -1303,6 +1303,45 @@
         <div class="card-body" id="mon-leads-list" style="padding:0"><div class="empty"><p>Carregando leads...</p></div></div>
       </div>
 
+      <!-- ── GESTÃO DE MEMBROS AUTORIZADOS (SEGURANÇA BLINDADA - SUPREMO) ──────── -->
+      <div class="card" id="sup-members-card" data-sup style="margin-bottom:14px;border:1.5px solid rgba(16,185,129,0.28);background:linear-gradient(135deg,rgba(10,18,24,0.96),rgba(16,12,30,0.94))">
+        <div class="card-hdr" style="border-bottom:1px solid rgba(16,185,129,0.14);padding:16px 18px">
+          <div class="card-ttl">
+            <div class="ci" style="background:linear-gradient(135deg,rgba(16,185,129,0.25),rgba(16,185,129,0.1));border:1px solid rgba(16,185,129,0.25)">
+              <svg fill="none" viewBox="0 0 24 24" stroke="#10B981" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <div>
+              <div style="font-size:14px;font-weight:800;color:#fff">Membros Permitidos (Whitelist Blindada)</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:1px">Apenas IDs autorizados aqui acessam o painel (abas: Métricas, Páginas e Email)</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-g btn-xs" onclick="loadSupremeMembers()" title="Atualizar lista">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="fr" style="margin-bottom:10px">
+            <div class="fg" style="margin:0">
+              <label class="flbl" style="font-size:10.5px">Telegram ID do Membro *</label>
+              <input type="text" id="sup-mem-tgid" class="fi" placeholder="Ex: 6220800735" inputmode="numeric" />
+            </div>
+            <div class="fg" style="margin:0">
+              <label class="flbl" style="font-size:10.5px">Nome / Identificação</label>
+              <input type="text" id="sup-mem-name" class="fi" placeholder="Ex: Operador João" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
+            <input type="text" id="sup-mem-note" class="fi" placeholder="Observação (opcional)" style="flex:1" />
+            <button type="button" class="btn btn-p" onclick="authorizeSupremeMember()" style="background:linear-gradient(135deg,#10B981,#059669);white-space:nowrap">
+              + Permitir Acesso
+            </button>
+          </div>
+          <div id="sup-members-list" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="empty"><p>Carregando membros permitidos...</p></div>
+          </div>
+        </div>
+      </div>
+
       <!-- ── BAN DE COMPRADORES POR IP (Supremo) ─────────────────────────────── -->
       <div class="card" id="ip-ban-card" data-sup style="margin-bottom:14px;border:1.5px solid rgba(239,68,68,0.2);background:linear-gradient(135deg,rgba(15,5,20,0.95),rgba(20,5,15,0.9))">
         <!-- Header -->
@@ -2455,11 +2494,11 @@
   <!-- BOTTOM NAV -->
   <nav class="bnav">
     <div class="bnav-items">
-      <div class="ni active" id="ni-dashboard" onclick="goTo('dashboard')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></div>
-      <div class="ni" id="ni-events" onclick="goTo('events')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Eventos</span></div>
-      <div class="ni" id="ni-products" onclick="goTo('products')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>Produtos</span></div>
+      <div class="ni active" id="ni-dashboard" onclick="goTo('dashboard')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Métricas</span></div>
+      <div class="ni" id="ni-events" onclick="goTo('events')" data-sup="1" style="display: none;"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Eventos</span></div>
+      <div class="ni" id="ni-products" onclick="goTo('products')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>Páginas</span></div>
       <div class="ni" id="ni-config" onclick="goTo('config')" data-sup="1" style="display: none;"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Config</span></div>
-      <div class="ni" id="ni-profile" onclick="goTo('profile')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Perfil</span></div>
+      <div class="ni" id="ni-profile" onclick="goTo('profile')" data-sup="1" style="display: none;"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Perfil</span></div>
       <div class="ni" id="ni-monitor" onclick="goTo('monitor')" data-sup="1" style="display: none;"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Monitor</span></div>
       <div class="ni" id="ni-email" onclick="goTo('email')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg><span>Email</span></div>
     </div>
@@ -4156,8 +4195,7 @@ function skelCards(n=3) { return '<div class="page-loading">' + Array(n).fill('<
 function skelRows(n=5) { return '<div class="page-loading">' + Array(n).fill('<div class="skel skel-row"></div>').join('') + '</div>'; }
 
 function goTo(n){
-  if(n === 'config' && !_SUP) { toast('Acesso restrito ao Admin Supremo.', 'err'); return; }
-  if(n === 'monitor' && !_SUP) { toast('Acesso restrito ao Admin Supremo.', 'err'); return; }
+  if((n === 'config' || n === 'monitor' || n === 'events' || n === 'profile') && !_SUP) { toast('Acesso restrito ao Admin Supremo.', 'err'); return; }
   if(typeof _currentPage !== 'undefined' && _currentPage === n) return;
   _currentPage = n;
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -4171,7 +4209,7 @@ function goTo(n){
   else if(n==='config'){loadCfg().finally(done);}
   else if(n==='profile'){loadProf().finally(done);}
   else if(n==='dashboard'){loadStats().finally(done);}
-  else if(n==='monitor'){Promise.all([loadLinkMonitor(),loadLeadMonitor(),(typeof loadBannedIps==='function'?loadBannedIps():Promise.resolve())]).finally(done);}
+  else if(n==='monitor'){Promise.all([loadLinkMonitor(),loadLeadMonitor(),(typeof loadSupremeMembers==='function'?loadSupremeMembers():Promise.resolve()),(typeof loadBannedIps==='function'?loadBannedIps():Promise.resolve())]).finally(done);}
   else if(n==='email'){
     const jobs = [loadEmailTemplates()];
     if ((!_PRODUCTS || _PRODUCTS.length === 0) && typeof loadProducts === 'function') jobs.push(loadProducts());
@@ -9169,6 +9207,97 @@ async function loadBannedIps() {
     }).join('');
   } catch(e) {
     container.innerHTML = '<div class="empty"><p style="color:rgba(255,255,255,0.3);font-size:12px">Erro ao carregar.</p></div>';
+  }
+}
+
+async function loadSupremeMembers() {
+  if (!_SUP) return;
+  const el = document.getElementById('sup-members-list');
+  if (!el) return;
+  try {
+    const r = await apiFetch('/api/admin/supreme/members');
+    const d = await r.json();
+    if (!d.ok) { el.innerHTML = '<div class="empty"><p>Erro ao carregar membros.</p></div>'; return; }
+    const list = d.members || [];
+    if (!list.length) {
+      el.innerHTML = '<div class="empty"><p style="color:var(--c-t3);font-size:12px">Nenhum membro cadastrado na whitelist ainda. Adicione um Telegram ID acima.</p></div>';
+      return;
+    }
+    el.innerHTML = list.map(m => {
+      const isActive = m.status === 'active';
+      const badge = isActive
+        ? '<span class="chip chip-g" style="font-size:9.5px">Ativo</span>'
+        : '<span class="chip" style="font-size:9.5px;background:rgba(239,68,68,0.15);color:#F87171;border:1px solid rgba(239,68,68,0.25)">Revogado</span>';
+      const actionBtn = isActive
+        ? `<button type="button" class="btn btn-d btn-xs" onclick="revokeSupremeMember(${m.tg_id})">Revogar</button>`
+        : `<button type="button" class="btn btn-s btn-xs" onclick="authorizeSupremeMember(${m.tg_id})">Reativar</button>`;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid ${isActive ? 'rgba(16,185,129,0.22)' : 'rgba(239,68,68,0.22)'};">
+        <div style="width:34px;height:34px;border-radius:9px;background:rgba(139,92,246,0.18);display:flex;align-items:center;justify-content:center;font-weight:800;color:#C4B5FD;flex-shrink:0;overflow:hidden;">
+          ${m.avatar_url ? `<img src="${escapeHtml(m.avatar_url)}" style="width:100%;height:100%;object-fit:cover;"/>` : escapeHtml((m.profile_name||'M')[0].toUpperCase())}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:#fff">${escapeHtml(m.profile_name || 'Membro')}</strong>
+            ${badge}
+          </div>
+          <div style="font-size:10.5px;color:var(--c-t3);margin-top:2px;">
+            ID: <code>${m.tg_id}</code> &bull; ${m.products_count||0} página(s) &bull; ${m.emails_count||0} email(s)
+            ${m.note ? ` &bull; ${escapeHtml(m.note)}` : ''}
+          </div>
+        </div>
+        ${actionBtn}
+      </div>`;
+    }).join('');
+  } catch (e) {
+    el.innerHTML = '<div class="empty"><p style="color:#F87171;font-size:12px">Erro de rede.</p></div>';
+  }
+}
+
+async function authorizeSupremeMember(directId = null) {
+  if (!_SUP) return;
+  const tgId = directId ? String(directId) : (document.getElementById('sup-mem-tgid')?.value || '').trim();
+  const name = directId ? '' : (document.getElementById('sup-mem-name')?.value || '').trim();
+  const note = directId ? '' : (document.getElementById('sup-mem-note')?.value || '').trim();
+  if (!tgId || !/^\d+$/.test(tgId)) return toast('Informe um Telegram ID numérico válido.', 'warn');
+  try {
+    const r = await apiFetch('/api/admin/supreme/members/authorize', {
+      method: 'POST',
+      body: JSON.stringify({ tg_id: tgId, display_name: name, note: note })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast(d.message || 'Membro autorizado!', 'ok');
+      if (!directId) {
+        if (document.getElementById('sup-mem-tgid')) document.getElementById('sup-mem-tgid').value = '';
+        if (document.getElementById('sup-mem-name')) document.getElementById('sup-mem-name').value = '';
+        if (document.getElementById('sup-mem-note')) document.getElementById('sup-mem-note').value = '';
+      }
+      loadSupremeMembers();
+    } else {
+      toast(d.error || 'Erro ao autorizar.', 'err');
+    }
+  } catch (e) {
+    toast('Erro de rede.', 'err');
+  }
+}
+
+async function revokeSupremeMember(tgId) {
+  if (!_SUP) return;
+  if (!confirm('Revogar imediatamente o acesso do membro ' + tgId + '?')) return;
+  try {
+    const r = await apiFetch('/api/admin/supreme/members/revoke', {
+      method: 'POST',
+      body: JSON.stringify({ tg_id: tgId, reason: 'Revogado pelo Admin Supremo' })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast(d.message || 'Acesso revogado!', 'info');
+      loadSupremeMembers();
+    } else {
+      toast(d.error || 'Erro ao revogar.', 'err');
+    }
+  } catch (e) {
+    toast('Erro de rede.', 'err');
   }
 }
 

@@ -2386,6 +2386,78 @@ def check_is_supreme(tg_id: int) -> bool:
 
 
 
+def is_tg_user_allowed(tg_id: int) -> tuple[bool, str]:
+    """
+    Segurança Blindada:
+    Verifica se o Telegram ID é Admin Supremo ou Membro explicitamente permitido pelo Admin Supremo.
+    Qualquer usuário banido, revogado ou não autorizado é bloqueado imediatamente.
+    """
+    if not tg_id or tg_id <= 0:
+        return False, "tg_id_invalido"
+
+    if check_is_supreme(tg_id):
+        return True, "supreme_admin"
+
+    if TG_WH_AVAILABLE:
+        try:
+            acct_status = tg_wh.get_tenant_config(tg_id, "account_status", "")
+            if acct_status == "banned":
+                return False, "conta_suspensa_ou_banida"
+            rec = tg_wh.get_member_record(tg_id)
+            if rec is not None:
+                if rec.get("status") == "active":
+                    return True, "member"
+                return False, "acesso_revogado_pelo_admin_supremo"
+        except Exception:
+            pass
+
+    if BOT_AVAILABLE:
+        try:
+            allowed_list = [int(x) for x in getattr(admin_bot, "ADMIN_IDS", []) if int(x) > 0]
+            if tg_id in allowed_list:
+                return True, "member"
+        except Exception:
+            pass
+
+    return False, "acesso_restrito_apenas_membros_permitidos"
+
+
+def _verify_telegram_webapp_init_data(init_data: str) -> Optional[int]:
+    """
+    Valida criptograficamente a assinatura HMAC-SHA256 do Telegram WebApp initData.
+    Retorna o tg_id autenticado ou None se inválido/forjado.
+    """
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN") or (getattr(admin_bot, "BOT_TOKEN", "") if BOT_AVAILABLE else "")
+    if not init_data or not bot_token:
+        return None
+    try:
+        parsed = urllib.parse.parse_qs(init_data, keep_blank_values=True)
+        if 'tgWebAppData' in parsed and 'hash' not in parsed:
+            sub_qs = urllib.parse.unquote(parsed['tgWebAppData'][0])
+            parsed = urllib.parse.parse_qs(sub_qs, keep_blank_values=True)
+        received_hash = parsed.get('hash', [''])[0]
+        if not received_hash:
+            return None
+        data_check_arr = []
+        for k in sorted(parsed.keys()):
+            if k == 'hash':
+                continue
+            data_check_arr.append(f"{k}={parsed[k][0]}")
+        data_check_string = "\n".join(data_check_arr)
+        secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
+        computed_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(computed_hash, received_hash):
+            return None
+        user_json = parsed.get('user', [''])[0]
+        if not user_json:
+            return None
+        u_info = json.loads(user_json)
+        uid = int(u_info.get("id", 0))
+        return uid if uid > 0 else None
+    except Exception:
+        return None
+
+
 def verify_admin_access(req) -> tuple[Optional[int], str]:
 
     """
@@ -2417,6 +2489,12 @@ def verify_admin_access(req) -> tuple[Optional[int], str]:
         tg_id = admin_bot.validate_admin_token(token)
 
         if tg_id:
+
+            allowed, _reason = is_tg_user_allowed(tg_id)
+
+            if not allowed:
+
+                return None, "unauthorized"
 
             is_supreme = check_is_supreme(tg_id)
 
@@ -2589,7 +2667,14 @@ def api_admin_request_code():
 
     tg_id = int(tg_id_raw)
 
-
+    allowed, deny_reason = is_tg_user_allowed(tg_id)
+    if not allowed:
+        _log("UNAUTHORIZED_OTP_ATTEMPT", str(uuid.uuid4()), {"tg_id": tg_id, "ip": ip, "reason": deny_reason})
+        return jsonify({
+            "ok": False,
+            "error": deny_reason,
+            "message": "Acesso restrito. Apenas membros permitidos pelo Admin Supremo podem entrar no painel."
+        }), 403
 
     # Gera o código OTP
 
@@ -2743,6 +2828,10 @@ def api_admin_verify_code():
         record_auth_failure(ip)
 
         return jsonify({"ok": False, "message": "Código inválido ou expirado. Solicite um novo."}), 401
+
+    allowed, deny_reason = is_tg_user_allowed(tg_id)
+    if not allowed:
+        return jsonify({"ok": False, "error": deny_reason, "message": "Acesso revogado ou não permitido pelo Admin Supremo."}), 403
 
 
 
@@ -3014,6 +3103,10 @@ def api_admin_ai_financial_insights():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+
 
 
     try:
@@ -3159,6 +3252,7 @@ def api_admin_me():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
 
 
 
@@ -3394,6 +3488,10 @@ def api_admin_profiles_all():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+
 
 
     profiles = []
@@ -3419,6 +3517,7 @@ def api_admin_stats():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
 
 
 
@@ -3573,6 +3672,7 @@ def api_admin_profile_save():
 
 
 
+
     data = request.json or {}
 
     display_name = sanitize_input(data.get("display_name", ""), 80)
@@ -3671,6 +3771,7 @@ def api_admin_preview():
 
 
 
+
     product_code = request.args.get("code", "").strip()
     slug = ""
     cfg  = {}
@@ -3740,6 +3841,7 @@ def api_admin_my_products():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
 
 
 
@@ -3892,6 +3994,7 @@ def api_admin_manage_product(product_code):
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
 
 
 
@@ -4249,6 +4352,7 @@ def api_admin_upload():
 
 
 
+
     if 'file' not in request.files:
 
         return jsonify({"ok": False, "error": "Nenhum arquivo enviado"}), 400
@@ -4319,6 +4423,10 @@ def api_admin_config_get():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+
 
 
     try:
@@ -4364,6 +4472,10 @@ def api_admin_config_save():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
 
 
@@ -4609,6 +4721,55 @@ def api_admin_supreme_punish():
     })
 
     return jsonify({"ok": True, "msg": f"Usuário {target_tg_id} banido com sucesso ({duration}).", "reason": reason})
+
+
+@app.route('/api/admin/supreme/members', methods=['GET'])
+def api_admin_supreme_members():
+    """Lista todos os membros permitidos e revogados pelo Admin Supremo."""
+    admin_id, role = verify_admin_access(request)
+    if role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+    members = tg_wh.list_authorized_members() if TG_WH_AVAILABLE else []
+    return jsonify({"ok": True, "members": members})
+
+
+@app.route('/api/admin/supreme/members/authorize', methods=['POST'])
+def api_admin_supreme_authorize_member():
+    """Autoriza um novo membro (Telegram ID) a acessar o painel."""
+    admin_id, role = verify_admin_access(request)
+    if role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+    data = request.json or {}
+    tg_raw = str(data.get("tg_id", "")).strip()
+    if not tg_raw or not tg_raw.isdigit():
+        return jsonify({"ok": False, "error": "Telegram ID inválido"}), 400
+    target_id = int(tg_raw)
+    name = sanitize_input(str(data.get("display_name", "")), 80)
+    note = sanitize_input(str(data.get("note", "")), 160)
+    if TG_WH_AVAILABLE:
+        tg_wh.authorize_member(target_id, display_name=name, added_by=admin_id, note=note)
+    _log("SUPREME_MEMBER_AUTHORIZED", str(uuid.uuid4()), {"admin_id": admin_id, "target_tg_id": target_id, "ip": _user_ip()})
+    return jsonify({"ok": True, "message": f"Membro {target_id} autorizado com sucesso!"})
+
+
+@app.route('/api/admin/supreme/members/revoke', methods=['POST'])
+def api_admin_supreme_revoke_member():
+    """Revoga imediatamente o acesso de um membro ao painel."""
+    admin_id, role = verify_admin_access(request)
+    if role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+    data = request.json or {}
+    tg_raw = str(data.get("tg_id", "")).strip()
+    if not tg_raw or not tg_raw.isdigit():
+        return jsonify({"ok": False, "error": "Telegram ID inválido"}), 400
+    target_id = int(tg_raw)
+    if check_is_supreme(target_id):
+        return jsonify({"ok": False, "error": "Não é possível revogar um Admin Supremo."}), 400
+    reason = sanitize_input(str(data.get("reason", "Revogado pelo Admin Supremo")), 160)
+    if TG_WH_AVAILABLE:
+        tg_wh.revoke_member(target_id, reason=reason)
+    _log("SUPREME_MEMBER_REVOKED", str(uuid.uuid4()), {"admin_id": admin_id, "target_tg_id": target_id, "ip": _user_ip()})
+    return jsonify({"ok": True, "message": f"Acesso do membro {target_id} revogado imediatamente."})
 
 
 # ─── BAN PERMANENTE DE COMPRADORES POR IP ─────────────────────────────────────
@@ -5038,6 +5199,7 @@ def api_admin_update_product(product_code):
 
 
 
+
     data = request.json or {}
 
     safe_code = sanitize_input(product_code, 30)
@@ -5075,6 +5237,7 @@ def api_admin_set_shipping_mode(product_code):
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
 
 
 
@@ -7320,6 +7483,7 @@ def api_admin_analyze_ai():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+
     data = request.json or {}
 
     product_raw  = sanitize_input(data.get("product_raw", ""), 200)
@@ -8474,86 +8638,23 @@ def api_admin_twa_login():
 
 
     data = request.get_json(silent=True) or {}
-
     init_data = str(data.get("initData", "")).strip()
-
     init_unsafe = data.get("initDataUnsafe") or {}
 
-    direct_tg_id = data.get("tg_id") or data.get("user_id") or 0
-
-
-
-    tg_id = 0
-
-
-
-    # 1. ID direto no payload
-
-    if direct_tg_id:
-
-        try:
-
-            tg_id = int(direct_tg_id)
-
-        except Exception:
-
-            pass
-
-
-
-    # 2. Objeto initDataUnsafe do SDK do Telegram
-
-    if not tg_id and isinstance(init_unsafe, dict):
-
-        user_obj = init_unsafe.get("user") or {}
-
-        if isinstance(user_obj, dict) and user_obj.get("id"):
-
-            try:
-
-                tg_id = int(user_obj["id"])
-
-            except Exception:
-
-                pass
-
-
-
-    # 3. String querystring do initData
-
-    if not tg_id and init_data:
-
-        parsed = urllib.parse.parse_qs(init_data)
-
-        user_json = parsed.get('user', [''])[0]
-
-        if not user_json and 'tgWebAppData' in init_data:
-
-            sub_qs = init_data.split('tgWebAppData=', 1)[-1].split('&', 1)[0]
-
-            sub_parsed = urllib.parse.parse_qs(urllib.parse.unquote(sub_qs))
-
-            user_json = sub_parsed.get('user', [''])[0]
-
-
-
-        if user_json:
-
-            try:
-
-                u_info = json.loads(user_json)
-
-                tg_id = int(u_info.get("id", 0))
-
-            except Exception:
-
-                pass
-
-
-
+    # Segurança Blindada: exige assinatura criptográfica válida do Telegram WebApp initData
+    tg_id = _verify_telegram_webapp_init_data(init_data) or 0
     if tg_id <= 0:
+        _log("TWA_LOGIN_FORGED_OR_UNSIGNED", str(uuid.uuid4()), {"ip": ip})
+        return jsonify({"ok": False, "error": "assinatura_telegram_invalida", "message": "Autenticação Telegram inválida ou expirada."}), 403
 
-        return jsonify({"ok": False, "error": "telegram_id_nao_encontrado"}), 400
+    allowed, deny_reason = is_tg_user_allowed(tg_id)
+    if not allowed:
+        _log("UNAUTHORIZED_TWA_LOGIN", str(uuid.uuid4()), {"tg_id": tg_id, "ip": ip, "reason": deny_reason})
+        return jsonify({
+            "ok": False,
+            "error": deny_reason,
+            "message": "Acesso restrito. Apenas membros permitidos pelo Admin Supremo podem entrar no painel."
+        }), 403
 
 
 
@@ -8719,6 +8820,10 @@ def vault_schemas():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+
     schemas = credential_vault.get_all_gateway_schemas() if VAULT_AVAILABLE else {}
 
     return jsonify({"ok": True, "schemas": schemas})
@@ -8738,6 +8843,10 @@ def vault_list_gateways():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
     if not VAULT_AVAILABLE:
 
@@ -8791,6 +8900,10 @@ def vault_get_credentials():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+
     if not VAULT_AVAILABLE:
 
         return jsonify({"ok": False, "error": "vault_unavailable"}), 503
@@ -8822,6 +8935,10 @@ def vault_save_credentials():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
     if not VAULT_AVAILABLE:
 
@@ -8871,6 +8988,10 @@ def vault_activate_gateway():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+
     if not VAULT_AVAILABLE:
 
         return jsonify({"ok": False, "error": "vault_unavailable"}), 503
@@ -8904,6 +9025,8 @@ def vault_set_channel_gateway():
     admin_id, role = verify_admin_access(request)
     if not admin_id:
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
     if not VAULT_AVAILABLE:
         return jsonify({"ok": False, "error": "vault_unavailable"}), 503
 
@@ -8937,6 +9060,10 @@ def vault_delete_gateway():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
     if not VAULT_AVAILABLE:
 
@@ -8987,6 +9114,10 @@ def vault_detect_credentials():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
     if not VAULT_AVAILABLE:
 
@@ -9119,6 +9250,10 @@ def vault_audit_log():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
     if not VAULT_AVAILABLE:
 
@@ -9399,6 +9534,10 @@ def monitor_visitors():
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
 
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+
     if not TG_WH_AVAILABLE:
 
         return jsonify({"ok": False, "error": "webhook_unavailable"}), 503
@@ -9514,6 +9653,10 @@ def monitor_leads():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
     if not TG_WH_AVAILABLE:
 
@@ -9813,6 +9956,8 @@ def api_admin_email_templates():
 def api_admin_update_email_template(tid):
     admin_id, role = verify_admin_access(request)
     if not admin_id: return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if role != 'supreme_admin':
+        return jsonify({"ok": False, "error": "Apenas o Admin Supremo pode editar templates globais"}), 403
     data = request.json or {}
     title = data.get('title', '').strip()
     html = data.get('html_content', '').strip()
@@ -10436,6 +10581,10 @@ def api_supreme_backup_db():
     if not admin_id:
 
         return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    if role != "supreme_admin":
+
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
 
     if role != "supreme_admin":
 
