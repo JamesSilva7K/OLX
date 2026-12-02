@@ -187,6 +187,14 @@ def init_vault_tables():
             fields_json TEXT,
             created_at REAL DEFAULT (unixepoch())
         );
+        CREATE TABLE IF NOT EXISTS channel_gateways (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_id INTEGER NOT NULL,
+            channel TEXT NOT NULL,
+            gateway TEXT NOT NULL,
+            updated_at REAL DEFAULT (unixepoch()),
+            UNIQUE(admin_id, channel)
+        );
         """)
     print("[VAULT] Tables ready.")
 
@@ -333,6 +341,55 @@ def get_active_gateway(admin_id: int) -> Optional[str]:
         return "elitepay"
     except Exception:
         return "elitepay"
+
+def get_channel_gateway(admin_id: int, channel: str) -> str:
+    """Returns the gateway configured for a specific channel ('olx_page' or 'email_confirm'),
+    falling back to get_active_gateway(admin_id) if set to 'auto' or unset."""
+    try:
+        with _conn() as c:
+            r = c.execute(
+                "SELECT gateway FROM channel_gateways WHERE admin_id=? AND channel=?",
+                (admin_id, channel)
+            ).fetchone()
+        if r and r["gateway"] and r["gateway"] != "auto":
+            return r["gateway"]
+    except Exception:
+        pass
+    return get_active_gateway(admin_id) or "elitepay"
+
+def get_all_channel_gateways(admin_id: int) -> Dict[str, str]:
+    """Returns explicit channel overrides for an admin (e.g. {'olx_page': 'auto', 'email_confirm': 'uniaopay'})."""
+    res = {"olx_page": "auto", "email_confirm": "auto"}
+    try:
+        with _conn() as c:
+            rows = c.execute(
+                "SELECT channel, gateway FROM channel_gateways WHERE admin_id=?",
+                (admin_id,)
+            ).fetchall()
+        for r in rows:
+            res[r["channel"]] = r["gateway"]
+    except Exception:
+        pass
+    return res
+
+def set_channel_gateway(admin_id: int, channel: str, gateway: str, ip: str = "") -> bool:
+    """Assigns a specific gateway (or 'auto' to follow global active) to a channel."""
+    with _LOCK:
+        try:
+            with _conn() as c:
+                c.execute(
+                    "INSERT INTO channel_gateways (admin_id,channel,gateway,updated_at) VALUES (?,?,?,unixepoch()) "
+                    "ON CONFLICT(admin_id,channel) DO UPDATE SET gateway=excluded.gateway, updated_at=unixepoch()",
+                    (admin_id, channel, gateway)
+                )
+                c.execute(
+                    "INSERT INTO vault_audit (admin_id,action,gateway,ip) VALUES (?,?,?,?)",
+                    (admin_id, f"CHANNEL_{channel.upper()}_SET", gateway, ip)
+                )
+            return True
+        except Exception as e:
+            print(f"[VAULT] set_channel_gateway error: {e}")
+            return False
 
 def list_gateways(admin_id: int) -> list:
     try:

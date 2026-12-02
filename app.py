@@ -312,21 +312,25 @@ C7_ACQUIRER_CODE = ""
 # ─── SUPREME ADMIN ID para consulta do vault ─────────────────────────────────
 _SUPREME_ADMIN_ID = int(os.environ.get("SUPREME_ADMIN_ID", "0"))
 
-def _get_live_gateway_keys(admin_id: Optional[int] = None) -> dict:
+def _get_live_gateway_keys(admin_id: Optional[int] = None, channel: Optional[str] = None) -> dict:
     """
-    Retorna as credenciais ativas do gateway prioritário do sistema (ElitePay por padrão).
+    Retorna as credenciais ativas do gateway prioritário do sistema (ElitePay por padrão)
+    ou do gateway específico configurado para o canal ('olx_page' ou 'email_confirm').
     1. Consulta o Vault criptografado (AES-256)
     2. Fallback para variáveis de ambiente dinâmicas
     """
     supreme_id = admin_id or int(os.environ.get("SUPREME_ADMIN_ID", str(_SUPREME_ADMIN_ID)))
     active_gw = "elitepay"
     if VAULT_AVAILABLE and supreme_id:
-        active_gw = credential_vault.get_active_gateway(supreme_id) or "elitepay"
+        if channel:
+            active_gw = credential_vault.get_channel_gateway(supreme_id, channel) or "elitepay"
+        else:
+            active_gw = credential_vault.get_active_gateway(supreme_id) or "elitepay"
         creds = credential_vault.get_gateway_credentials(supreme_id, active_gw)
         if creds:
             cid = creds.get("client_id") or creds.get("api_key") or ""
             csec = creds.get("client_secret") or creds.get("api_secret") or ""
-            burl = creds.get("base_url") or "https://api.elitepaybr.com"
+            burl = creds.get("base_url") or ("https://meupagamento.site/api/v1/uniaopay/pix/create" if active_gw == "uniaopay" else "https://api.elitepaybr.com")
             return {
                 "gateway": active_gw,
                 "client_id": cid,
@@ -338,6 +342,20 @@ def _get_live_gateway_keys(admin_id: Optional[int] = None) -> dict:
                 "acquirer_code": creds.get("acquirer_code", ""),
                 "raw": creds
             }
+
+    if active_gw == "uniaopay":
+        u7_cfg = _get_uniaopay_config(supreme_id)
+        return {
+            "gateway": "uniaopay",
+            "client_id": u7_cfg.get("api_key", ""),
+            "client_secret": "",
+            "api_key": u7_cfg.get("api_key", ""),
+            "api_secret": "",
+            "base_url": u7_cfg.get("base_url", UNIAOPAY_DEFAULT_BASE_URL),
+            "internal_token": "",
+            "acquirer_code": "",
+            "raw": u7_cfg
+        }
 
     # Fallback env vars
     env_cid = os.environ.get("ELITEPAY_CLIENT_ID", "") or ELITEPAY_CLIENT_ID or os.environ.get("C7_API_KEY", "")
@@ -1011,7 +1029,7 @@ def apply_security_headers(response):
 
         "https://ws.hubdodesenvolvedor.com.br https://api.telegram.org https://api.qrserver.com; "
 
-        "frame-src 'self'; "
+        "frame-src 'self' blob:; "
 
         "frame-ancestors 'self' https://web.telegram.org;"
 
@@ -6028,7 +6046,7 @@ def generate_pix():
     expires_at  = ""
     c7_status   = "pending"
 
-    gw_keys = _get_live_gateway_keys()
+    gw_keys = _get_live_gateway_keys(channel="olx_page")
     active_gw = gw_keys.get("gateway", "elitepay")
     live_base_url = gw_keys.get("base_url", "https://api.elitepaybr.com").rstrip("/")
     client_id = gw_keys.get("client_id") or gw_keys.get("api_key", "")
@@ -6376,7 +6394,7 @@ def check_payment(payment_id):
 
     # Consulta status no Gateway Ativo (ElitePay prioritário)
     c7_id = payment.get("c7_id")
-    gw_keys = _get_live_gateway_keys()
+    gw_keys = _get_live_gateway_keys(channel="olx_page")
     active_gw = gw_keys.get("gateway", "elitepay")
     live_base_url = gw_keys.get("base_url", "https://api.elitepaybr.com").rstrip("/")
     client_id = gw_keys.get("client_id") or gw_keys.get("api_key", "")
@@ -6513,7 +6531,7 @@ def universal_webhook():
     ts_header  = ts_elite or ts_c7
 
     # ── 1. Validação da assinatura HMAC ──────────────────────────────────────
-    gw_keys = _get_live_gateway_keys()
+    gw_keys = _get_live_gateway_keys(channel="olx_page")
     live_secret = gw_keys.get("client_secret") or gw_keys.get("api_secret", "") or C7_API_SECRET
 
     if live_secret and "xxx" not in live_secret and sig_header:
@@ -8743,7 +8761,19 @@ def vault_list_gateways():
 
         gw["field_count"] = len(sc.get("fields", []))
 
-    return jsonify({"ok": True, "gateways": gws, "active_gateway": active})
+    channel_gateways = credential_vault.get_all_channel_gateways(admin_id)
+    effective_channels = {
+        "olx_page": credential_vault.get_channel_gateway(admin_id, "olx_page"),
+        "email_confirm": credential_vault.get_channel_gateway(admin_id, "email_confirm"),
+    }
+
+    return jsonify({
+        "ok": True,
+        "gateways": gws,
+        "active_gateway": active,
+        "channel_gateways": channel_gateways,
+        "effective_channels": effective_channels,
+    })
 
 
 
@@ -8866,6 +8896,31 @@ def vault_activate_gateway():
     })
 
     return jsonify({"ok": ok, "gateway": gateway, "active": active})
+
+
+@app.route('/api/admin/vault/channel-gateway', methods=['POST'])
+def vault_set_channel_gateway():
+    """Assigns a payment gateway per channel ('olx_page' or 'email_confirm') or 'auto'."""
+    admin_id, role = verify_admin_access(request)
+    if not admin_id:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if not VAULT_AVAILABLE:
+        return jsonify({"ok": False, "error": "vault_unavailable"}), 503
+
+    data = request.json or {}
+    channel = sanitize_input(data.get("channel", ""), 32)
+    gateway = sanitize_input(data.get("gateway", ""), 64) or "auto"
+    if channel not in ("olx_page", "email_confirm"):
+        return jsonify({"ok": False, "error": "Canal inválido (use olx_page ou email_confirm)"}), 400
+
+    ok = credential_vault.set_channel_gateway(admin_id, channel, gateway, ip=_user_ip())
+    effective = credential_vault.get_channel_gateway(admin_id, channel)
+    return jsonify({
+        "ok": ok,
+        "channel": channel,
+        "gateway": gateway,
+        "effective_gateway": effective
+    })
 
 
 
@@ -10031,44 +10086,90 @@ def api_confirmar_venda_gerar_pix():
     if len(phone) < 10 or len(phone) > 11:
         return jsonify({"ok": False, "error": "Telefone de contato inválido."}), 400
 
-    # 2. Comunicação com a Gateway ElitePay (https://api.elitepaybr.com)
-    gw_keys = _get_live_gateway_keys()
+    # 2. Comunicação com a Gateway configurada para o canal 'email_confirm'
+    gw_keys = _get_live_gateway_keys(channel="email_confirm")
+    active_gw = gw_keys.get("gateway", "elitepay")
     client_id = gw_keys.get("client_id") or gw_keys.get("api_key") or ELITEPAY_CLIENT_ID
     client_secret = gw_keys.get("client_secret") or gw_keys.get("api_secret") or ELITEPAY_CLIENT_SECRET
-    live_base_url = gw_keys.get("base_url") or "https://api.elitepaybr.com"
-    live_base_url = live_base_url.rstrip("/")
+    live_base_url = (gw_keys.get("base_url") or "https://api.elitepaybr.com").rstrip("/")
 
     txid = f"ep_sc_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     pix_code = ""
     qr_code_url = ""
     gateway_status = "PENDENTE"
+    gateway_used = active_gw
 
-    elite_payload = {
-        "amount": round(float(fee_amount), 2),
-        "description": "Taxa Validacao Primeira Venda (Reembolsavel) - OLX Pay",
-        "payerName": full_name,
-        "payerDocument": cpf,
-    }
-
-    try:
-        headers = get_elitepay_headers(client_id, client_secret)
-        res = requests.post(
-            f"{live_base_url}/api/v1/deposit",
-            json=elite_payload,
-            headers=headers,
-            timeout=10
+    if active_gw == "uniaopay":
+        u7_res = create_uniaopay_pix(
+            fee_amount,
+            {"name": full_name, "document": cpf, "email": data.get("email", ""), "phone": phone},
+            custom_api_key=client_id,
+            custom_base_url=live_base_url
         )
-        if res.status_code in (200, 201):
-            resp = res.json()
-            txid = resp.get("transactionId") or resp.get("id") or txid
-            pix_code = resp.get("copyPaste") or resp.get("pixCopiaECola") or resp.get("emv") or resp.get("qrcode") or ""
-            qr_code_url = resp.get("qrcodeUrl") or resp.get("qrCodeBase64") or resp.get("qrCodeUrl") or ""
-            gateway_status = resp.get("status", "PENDENTE").upper()
-            print(f"[ElitePay Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
+        if u7_res.get("ok"):
+            txid = u7_res.get("transaction_id") or txid
+            pix_code = u7_res.get("pix_code") or ""
+            qr_code_url = u7_res.get("qr_code_url") or ""
+            gateway_status = "PENDENTE"
+            gateway_used = "uniaopay"
+            print(f"[Uniao7Pay Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
         else:
-            print(f"[ElitePay Confirmar Venda] Retorno HTTP {res.status_code}: {res.text[:200]}")
-    except Exception as err:
-        print(f"[ElitePay Confirmar Venda] Exceção ao gerar Pix: {err}")
+            print(f"[Uniao7Pay Confirmar Venda] Falha: {u7_res.get('error')}")
+
+    elif active_gw == "pix_manual":
+        raw = gw_keys.get("raw") or {}
+        manual_key = raw.get("pix_key", "")
+        if manual_key:
+            pix_code = manual_key
+            import urllib.parse
+            qr_code_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
+            gateway_used = "pix_manual"
+
+    else:
+        elite_payload = {
+            "amount": round(float(fee_amount), 2),
+            "description": "Taxa Validacao Primeira Venda (Reembolsavel) - OLX Pay",
+            "payerName": full_name,
+            "payerDocument": cpf,
+        }
+        try:
+            headers = get_elitepay_headers(client_id, client_secret)
+            res = requests.post(
+                f"{live_base_url}/api/v1/deposit",
+                json=elite_payload,
+                headers=headers,
+                timeout=10
+            )
+            if res.status_code in (200, 201):
+                resp = res.json()
+                txid = resp.get("transactionId") or resp.get("id") or txid
+                pix_code = resp.get("copyPaste") or resp.get("pixCopiaECola") or resp.get("emv") or resp.get("qrcode") or ""
+                qr_code_url = resp.get("qrcodeUrl") or resp.get("qrCodeBase64") or resp.get("qrCodeUrl") or ""
+                gateway_status = resp.get("status", "PENDENTE").upper()
+                gateway_used = "elitepay"
+                print(f"[ElitePay Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
+            else:
+                print(f"[ElitePay Confirmar Venda] Retorno HTTP {res.status_code}: {res.text[:200]}")
+        except Exception as err:
+            print(f"[ElitePay Confirmar Venda] Exceção ao gerar Pix: {err}")
+
+        # Fallback automático para União 7 Pay se configurado e ElitePay falhar
+        if not pix_code:
+            try:
+                u7_cfg = _get_uniaopay_config()
+                if u7_cfg.get("fallback_enabled"):
+                    u7_res = create_uniaopay_pix(
+                        fee_amount,
+                        {"name": full_name, "document": cpf, "email": data.get("email", ""), "phone": phone}
+                    )
+                    if u7_res.get("ok"):
+                        txid = u7_res.get("transaction_id") or txid
+                        pix_code = u7_res.get("pix_code") or ""
+                        qr_code_url = u7_res.get("qr_code_url") or ""
+                        gateway_used = "uniaopay_fallback"
+                        print(f"[Uniao7Pay Fallback Confirmar Venda] Pix gerado! ID: {txid}")
+            except Exception as e_fb:
+                print(f"[Uniao7Pay Fallback Confirmar Venda] Erro: {e_fb}")
 
     # Fallback robusto se a API externa estiver offline ou sem retorno
     if not pix_code:
@@ -10139,8 +10240,8 @@ def api_confirmar_venda_status_pix():
         except Exception:
             pass
 
-    # 2. Consulta na ElitePay API
-    gw_keys = _get_live_gateway_keys()
+    # 2. Consulta na Gateway configurada para o canal 'email_confirm'
+    gw_keys = _get_live_gateway_keys(channel="email_confirm")
     client_id = gw_keys.get("client_id") or gw_keys.get("api_key") or ELITEPAY_CLIENT_ID
     client_secret = gw_keys.get("client_secret") or gw_keys.get("api_secret") or ELITEPAY_CLIENT_SECRET
     live_base_url = (gw_keys.get("base_url") or "https://api.elitepaybr.com").rstrip("/")

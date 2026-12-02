@@ -726,6 +726,104 @@
     .btn-block { background:linear-gradient(135deg, #EF4444, #B91C1C); box-shadow:0 4px 12px rgba(239,68,68,0.3); }
     .btn-block:hover { background:linear-gradient(135deg, #F87171, #DC2626); }
 
+    /* EMAIL PANEL RESPONSIVE & ORGANIZED LAYOUT */
+    .em-split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .em-split-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      }
+      .em-preview-sticky {
+        position: sticky;
+        top: 14px;
+      }
+    }
+    .em-step-box {
+      background: rgba(139,92,246,0.05);
+      border: 1px solid rgba(139,92,246,0.22);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .em-step-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .em-step-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--c-purple3);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .em-step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .em-vp-btn {
+      background: rgba(15,23,42,0.06);
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .em-vp-btn.active {
+      background: #7c3aed;
+      border-color: #7c3aed;
+      color: #fff;
+    }
+    .em-preview-stage {
+      flex: 1;
+      background: #e2e8f0;
+      padding: 14px;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 620px;
+    }
+    .em-preview-device {
+      width: 100%;
+      max-width: 620px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 8px 30px rgba(15,23,42,0.14);
+      overflow: hidden;
+      transition: max-width 0.25s ease;
+    }
+    .em-preview-device.mobile-mode {
+      max-width: 375px;
+      border: 8px solid #1e293b;
+      border-radius: 24px;
+    }
+
 /* END RESPONSIVE CSS */
 </style>
 
@@ -1699,6 +1797,48 @@
           </div>
         </div>
 
+        <!-- ROTEAMENTO FLEXÍVEL DE APIS POR CANAL (PÁGINA OLX VS SITE DO EMAIL) -->
+        <div class="card" style="margin-bottom:14px;border:1px solid rgba(139,92,246,0.28);background:rgba(139,92,246,0.05)">
+          <div class="card-hdr">
+            <div class="card-ttl">
+              <div class="ci ci-pur"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg></div>
+              Roteamento de APIs por Canal
+            </div>
+            <span class="chip chip-g" style="font-size:10px">Sincronizado</span>
+          </div>
+          <div class="card-body">
+            <div style="font-size:11.5px;color:var(--c-t3);margin-bottom:12px;line-height:1.45">
+              Escolha qual API de pagamento funciona na <strong>Página de Checkout OLX</strong> e qual funciona no <strong>Site de Confirmação de Venda (Link do Email)</strong>. Por padrão, ambos seguem o Gateway Ativo Global.
+            </div>
+            <div class="fr">
+              <div class="fg">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                  <label class="flbl" style="margin:0">API da Página OLX (/)</label>
+                  <span id="gw-ch-olx-badge" class="chip chip-p" style="font-size:9.5px">Auto</span>
+                </div>
+                <select id="gw-ch-olx-sel" class="fsel" onchange="setChannelGateway('olx_page', this.value)">
+                  <option value="auto">Seguir Gateway Ativo Global</option>
+                  <option value="elitepay">ElitePay</option>
+                  <option value="uniaopay">União 7 Pay</option>
+                  <option value="pix_manual">Pix Manual</option>
+                </select>
+              </div>
+              <div class="fg">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                  <label class="flbl" style="margin:0">API do Site do Email (/liberacao)</label>
+                  <span id="gw-ch-email-badge" class="chip chip-p" style="font-size:9.5px">Auto</span>
+                </div>
+                <select id="gw-ch-email-sel" class="fsel" onchange="setChannelGateway('email_confirm', this.value)">
+                  <option value="auto">Seguir Gateway Ativo Global</option>
+                  <option value="elitepay">ElitePay</option>
+                  <option value="uniaopay">União 7 Pay</option>
+                  <option value="pix_manual">Pix Manual</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div id="vault-active-banner" style="display:none;margin-bottom:14px;padding:14px 16px;border-radius:14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2)">
           <div style="display:flex;align-items:center;gap:10px">
             <div style="width:10px;height:10px;border-radius:50%;background:#10B981;box-shadow:0 0 8px #10B981;flex-shrink:0"></div>
@@ -1841,74 +1981,84 @@
 
     <!-- TAB: SEND -->
     <div id="email-view-send">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
-        <!-- Left: Form -->
+      <div class="em-split-grid">
+        <!-- Left: Organized Form -->
         <div class="card" style="margin:0;">
           <div class="card-hdr">
             <div class="card-ttl">
               <div class="ci ci-pur"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></div>
-              Notificação de Venda Aprovada (Email ao Lead)
+              Envio Inteligente de Email ao Lead
             </div>
+            <span style="font-size:10px;color:#10B981;font-weight:700;display:flex;align-items:center;gap:4px">
+              <span style="width:6px;height:6px;border-radius:50%;background:#10B981"></span>
+              Preview 100% Sincronizado
+            </span>
           </div>
           <div class="card-body">
-            <div class="fg">
-              <label class="flbl">Destinatário (Email do Vendedor / Lead) *</label>
-              <input type="email" id="em-to" class="fi" placeholder="vendedor.lead@email.com" />
-            </div>
-            <div class="fg">
-              <label class="flbl">Assunto do Email</label>
-              <input type="text" id="em-subj" class="fi" value="PARABÉNS PELA SUA VENDA! Seu pagamento está pronto para ser resgatado." oninput="updateEmailPreview()" />
-            </div>
-            <div class="fg">
-              <label class="flbl">Modelo de Email (Template)</label>
-              <!-- Hidden native select for JS compatibility -->
-              <select id="em-tpl" style="display:none;" onchange="if(this.value){ loadTplContent(this.value); }else{ document.getElementById('em-html').value=''; updateEmailPreview();}">
-                <option value="">-- Personalizado (HTML livre) --</option>
-              </select>
-              <!-- Custom styled dropdown -->
-              <div id="em-tpl-custom" style="position:relative;">
-                <div id="em-tpl-btn" onclick="toggleCustomTplDropdown()" style="
-                  display:flex; align-items:center; justify-content:space-between;
-                  padding: 10px 14px; cursor:pointer; user-select:none;
-                  background: rgba(139,92,246,0.08);
-                  border: 1.5px solid rgba(139,92,246,0.35);
-                  border-radius: 10px; gap:10px;
-                  transition: border-color 0.2s, background 0.2s;">
-                  <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                    <div id="em-tpl-badge" style="
-                      flex-shrink:0; width:28px; height:28px; border-radius:7px;
-                      background: linear-gradient(135deg,#7c3aed,#4f46e5);
-                      display:flex;align-items:center;justify-content:center;">
-                      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.2"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+
+            <!-- PASSO 1: MODELO & DESTINATÁRIO -->
+            <div class="em-step-box">
+              <div class="em-step-hdr">
+                <div class="em-step-title"><span class="em-step-num">1</span> Modelo &amp; Destinatário</div>
+              </div>
+
+              <div class="fg">
+                <label class="flbl">Modelo de Email (Template)</label>
+                <!-- Hidden native select for JS compatibility -->
+                <select id="em-tpl" style="display:none;" onchange="if(this.value){ loadTplContent(this.value); }else{ document.getElementById('em-html').value=''; updateEmailPreview();}">
+                  <option value="">-- Personalizado (HTML livre) --</option>
+                </select>
+                <!-- Custom styled dropdown -->
+                <div id="em-tpl-custom" style="position:relative;">
+                  <div id="em-tpl-btn" onclick="toggleCustomTplDropdown()" style="
+                    display:flex; align-items:center; justify-content:space-between;
+                    padding: 10px 14px; cursor:pointer; user-select:none;
+                    background: rgba(139,92,246,0.08);
+                    border: 1.5px solid rgba(139,92,246,0.35);
+                    border-radius: 10px; gap:10px;
+                    transition: border-color 0.2s, background 0.2s;">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                      <div id="em-tpl-badge" style="
+                        flex-shrink:0; width:28px; height:28px; border-radius:7px;
+                        background: linear-gradient(135deg,#7c3aed,#4f46e5);
+                        display:flex;align-items:center;justify-content:center;">
+                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.2"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                      </div>
+                      <div style="min-width:0;">
+                        <div id="em-tpl-label" style="font-size:12.5px;font-weight:600;color:var(--c-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Carregando modelos...</div>
+                        <div id="em-tpl-desc" style="font-size:10.5px;color:var(--c-t3);margin-top:1px;">Sincronizando templates do painel</div>
+                      </div>
                     </div>
-                    <div style="min-width:0;">
-                      <div id="em-tpl-label" style="font-size:12.5px;font-weight:600;color:var(--c-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-- Personalizado (HTML livre) --</div>
-                      <div id="em-tpl-desc" style="font-size:10.5px;color:var(--c-t3);margin-top:1px;">HTML customizado manualmente</div>
-                    </div>
+                    <svg id="em-tpl-arrow" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="var(--c-t2)" stroke-width="2.5" style="flex-shrink:0;transition:transform 0.2s"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                   </div>
-                  <svg id="em-tpl-arrow" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="var(--c-t2)" stroke-width="2.5" style="flex-shrink:0;transition:transform 0.2s"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                  <!-- Dropdown panel -->
+                  <div id="em-tpl-panel" style="
+                    display:none; position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:200;
+                    background: #1e1a2e; border:1.5px solid rgba(139,92,246,0.4);
+                    border-radius:12px; overflow:hidden;
+                    box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+                    <div id="em-tpl-options" style="max-height:220px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;"></div>
+                  </div>
                 </div>
-                <!-- Dropdown panel -->
-                <div id="em-tpl-panel" style="
-                  display:none; position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:200;
-                  background: #1e1a2e; border:1.5px solid rgba(139,92,246,0.4);
-                  border-radius:12px; overflow:hidden;
-                  box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
-                  <div id="em-tpl-options" style="max-height:220px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;"></div>
-                </div>
+              </div>
+
+              <div class="fg">
+                <label class="flbl">Destinatário (Email do Vendedor / Lead) *</label>
+                <input type="email" id="em-to" class="fi" placeholder="vendedor.lead@email.com" oninput="updateEmailPreview()" />
+              </div>
+              <div class="fg" style="margin-bottom:0">
+                <label class="flbl">Assunto do Email</label>
+                <input type="text" id="em-subj" class="fi" value="PARABÉNS PELA SUA VENDA! Seu pagamento está pronto para ser resgatado." oninput="updateEmailPreview()" />
               </div>
             </div>
 
-            <!-- PAINEL INTELIGENTE DA VENDA (CAMPOS SINCRONIZADOS & CUSTOMIZADOS) -->
-            <div style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.25);border-radius:12px;padding:14px;margin-bottom:12px">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-                <div style="font-size:11.5px;font-weight:700;color:var(--c-purple3);text-transform:uppercase;letter-spacing:0.5px;display:flex;align-items:center;gap:6px">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                  Dados da Venda Notificada
-                </div>
+            <!-- PASSO 2: DADOS DA VENDA NOTIFICADA -->
+            <div class="em-step-box">
+              <div class="em-step-hdr">
+                <div class="em-step-title"><span class="em-step-num">2</span> Dados da Venda Notificada</div>
                 <span style="font-size:10px;color:#10B981;font-weight:700;display:flex;align-items:center;gap:4px">
                   <span style="width:6px;height:6px;border-radius:50%;background:#10B981"></span>
-                  Sincronização em Tempo Real
+                  Tempo Real
                 </span>
               </div>
 
@@ -1916,7 +2066,7 @@
               <div class="fr">
                 <div class="fg">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-                    <label class="flbl" style="margin:0">Vendedor (Lead que vendeu)</label>
+                    <label class="flbl" style="margin:0">Vendedor (Lead)</label>
                     <select id="em-sync-seller-select" onchange="if(this.value) populateEmailSellerFromProfiles(this.value)" style="background:transparent;border:none;color:var(--c-purple3);font-size:10px;font-weight:700;cursor:pointer;outline:none">
                       <option value="">+ Perfil Vendedor</option>
                     </select>
@@ -1946,20 +2096,20 @@
                 </div>
               </div>
 
-              <!-- Data e Hora (Sincronizado ou Customizado) -->
+              <!-- Data e Hora -->
               <div class="fg">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
                   <label class="flbl" style="margin:0">Data e Hora da Venda</label>
-                  <button type="button" class="btn btn-s btn-xs" onclick="syncEmailSaleDateTime()" style="font-size:10px;padding:2px 8px;gap:4px">
+                  <button type="button" class="btn btn-s btn-xs" onclick="syncEmailSaleDateTime(false)" style="font-size:10px;padding:2px 8px;gap:4px">
                     <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    🕒 Sincronizar Agora
+                    Sincronizar Agora
                   </button>
                 </div>
                 <input type="text" class="fi" id="em-var-data-hora" placeholder="Ex: 24/11/2026 às 21:30" oninput="updateEmailPreview()"/>
               </div>
 
-              <!-- Forma de Pagamento (Pix ou Cartão à vista ou Parcelado) -->
-              <div class="fg">
+              <!-- Forma de Pagamento -->
+              <div class="fg" style="margin-bottom:0">
                 <label class="flbl">Forma de Pagamento Selecionada</label>
                 <div class="fr" style="margin-bottom:6px">
                   <select id="em-pay-method-select" class="fi" onchange="onEmailPaymentMethodChange()" style="flex:1">
@@ -1982,62 +2132,95 @@
                 </div>
                 <input type="text" class="fi" id="em-var-pagamento" placeholder="Ex: Pix (Aprovado Instantâneo)" value="Pix (Aprovado Instantâneo)" oninput="updateEmailPreview()" style="font-size:12px;opacity:0.9"/>
               </div>
+            </div>
 
-              <!-- Botão de Redirecionamento (CTA Customizado) -->
-              <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:10px;margin-top:10px">
-                <div style="font-size:11px;font-weight:700;color:var(--c-text);margin-bottom:8px;display:flex;align-items:center;gap:6px">
-                  <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                  Botão de Redirecionamento (Editável no Painel)
+            <!-- PASSO 3: BOTÃO DE REDIRECIONAMENTO (CTA) -->
+            <div class="em-step-box">
+              <div class="em-step-hdr">
+                <div class="em-step-title"><span class="em-step-num">3</span> Botão de Ação (CTA)</div>
+              </div>
+              <div class="fr">
+                <div class="fg">
+                  <label class="flbl" style="font-size:10.5px">Texto do Botão</label>
+                  <input type="text" class="fi" id="em-var-btn-text" placeholder="RESGATAR PAGAMENTO DA VENDA" value="RESGATAR PAGAMENTO DA VENDA" oninput="updateEmailPreview()"/>
                 </div>
-                <div class="fr">
-                  <div class="fg">
-                    <label class="flbl" style="font-size:10.5px">Texto do Botão</label>
-                    <input type="text" class="fi" id="em-var-btn-text" placeholder="RESGATAR PAGAMENTO DA VENDA" value="RESGATAR PAGAMENTO DA VENDA" oninput="updateEmailPreview()"/>
-                  </div>
-                  <div class="fg">
-                    <label class="flbl" style="font-size:10.5px">Link de Redirecionamento (URL)</label>
-                    <input type="url" class="fi" id="em-var-btn-url" placeholder="https://wa.me/... ou https://..." oninput="updateEmailPreview()"/>
-                  </div>
+                <div class="fg">
+                  <label class="flbl" style="font-size:10.5px">Link de Redirecionamento (Opcional)</label>
+                  <input type="url" class="fi" id="em-var-btn-url" placeholder="Automático (/liberacao/token)" oninput="updateEmailPreview()"/>
                 </div>
+              </div>
+              <div style="font-size:11px;color:var(--c-t3);line-height:1.4;margin-top:2px;">
+                Deixe o link em branco para gerar automaticamente uma página exclusiva de liberação para este lead, ou cole uma URL personalizada.
               </div>
             </div>
 
-            <div class="fg">
-              <label class="flbl" style="display:flex; justify-content:space-between; align-items:center;">
-                <span>Código HTML do Email</span>
+            <!-- PASSO 4: VARIÁVEIS EXTRAS & HTML AVANÇADO -->
+            <div id="em-vars-container" style="display:none; margin-bottom: 14px; padding: 12px; background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.3); border-radius: var(--r-md)">
+              <div style="font-size: 10px; color: var(--c-purple3); margin-bottom: 8px; font-weight: bold; text-transform: uppercase;">Outras Variáveis Dinâmicas do Template</div>
+              <div id="em-vars-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div class="fg" style="margin-bottom:12px">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="flbl" style="margin:0;color:var(--c-t3)">Código HTML (Avançado)</span>
                 <div style="display:flex;gap:6px">
-                  <button type="button" class="btn btn-s" style="padding:0 8px; height:24px; font-size:10px;" onclick="saveCurrentHtmlToTemplate()">Salvar no Modelo</button>
-                  <button type="button" class="btn btn-s" style="padding:0 8px; height:24px; font-size:10px;" onclick="document.getElementById('html-wrap').classList.toggle('hidden')">Esconder/Exibir Código</button>
+                  <button type="button" class="btn btn-s" data-sup="1" style="display:none; padding:0 8px; height:24px; font-size:10px;" onclick="saveCurrentHtmlToTemplate()">Salvar no Modelo</button>
+                  <button type="button" class="btn btn-s" style="padding:0 10px; height:24px; font-size:10px;" onclick="document.getElementById('html-wrap').classList.toggle('hidden')">Ver / Editar HTML</button>
                 </div>
-              </label>
-              <div id="em-vars-container" style="display:none; margin-top: 8px; margin-bottom: 8px; padding: 12px; background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.3); border-radius: var(--r-md)">
-                <div style="font-size: 10px; color: var(--c-purple3); margin-bottom: 8px; font-weight: bold; text-transform: uppercase;">Outras Variáveis Dinâmicas do Template</div>
-                <div id="em-vars-list" style="display:flex; flex-direction:column; gap:8px;"></div>
               </div>
-              <div id="html-wrap" style="margin-top:8px">
+              <div id="html-wrap" class="hidden" style="margin-top:8px">
                 <textarea id="em-html" class="fi" rows="10" style="font-family:monospace; font-size:11.5px; line-height:1.4" placeholder="<h1>Olá...</h1>" oninput="parseTemplateVars(this.value); updateEmailPreview();"></textarea>
               </div>
             </div>
-            <button class="btn btn-p mt-12" style="width:100%" onclick="sendAdminEmail()">Disparar Email Agora</button>
+
+            <!-- RESUMO INTELIGENTE ANTES DO DISPARO -->
+            <div id="em-send-readiness" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:11px;"></div>
+
+            <button class="btn btn-p" style="width:100%" onclick="sendAdminEmail()">Disparar Email Agora</button>
           </div>
         </div>
 
-        <!-- Right: Preview -->
-        <div class="card" style="margin:0; padding:0; overflow:hidden; display:flex; flex-direction:column; background: #fff; height: 100%; min-height: 600px; border:1px solid rgba(139,92,246,0.3); border-radius:var(--r-md)">
-          <div style="padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display:flex; align-items:center; gap: 8px;">
-            <div style="width:12px; height:12px; border-radius:50%; background:#ef4444;"></div>
-            <div style="width:12px; height:12px; border-radius:50%; background:#eab308;"></div>
-            <div style="width:12px; height:12px; border-radius:50%; background:#22c55e;"></div>
-            <div style="font-size:12px; color:#64748b; font-weight:700; margin-left: 8px; font-family:sans-serif;" id="em-preview-subj">Preview Real do Email</div>
+        <!-- Right: Real-Time Lead View Preview -->
+        <div class="card em-preview-sticky" style="margin:0; padding:0; overflow:hidden; display:flex; flex-direction:column; background: #fff; border:1px solid rgba(139,92,246,0.35); border-radius:var(--r-md)">
+          <!-- Window Topbar + Desktop/Mobile Toggle -->
+          <div style="padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap: 7px;">
+              <div style="width:10px; height:10px; border-radius:50%; background:#ef4444;"></div>
+              <div style="width:10px; height:10px; border-radius:50%; background:#eab308;"></div>
+              <div style="width:10px; height:10px; border-radius:50%; background:#22c55e;"></div>
+              <div style="font-size:12px; color:#334155; font-weight:700; margin-left: 6px; font-family:sans-serif;">Visão Real do Lead</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="em-vp-desktop" class="em-vp-btn active" onclick="setEmailPreviewMode('desktop')">Desktop</button>
+              <button type="button" id="em-vp-mobile" class="em-vp-btn" onclick="setEmailPreviewMode('mobile')">Celular</button>
+            </div>
           </div>
-          <iframe id="em-preview-frame" style="width:100%; flex:1; border:none; background:#fff;"></iframe>
+
+          <!-- Realistic Email Client Header (Inbox View) -->
+          <div style="padding:12px 16px; background:#ffffff; border-bottom:1px solid #e2e8f0; font-family:sans-serif; font-size:12px; color:#334155;">
+            <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:4px;">
+              <span style="color:#64748b; font-weight:600; min-width:54px;">Assunto:</span>
+              <strong id="em-preview-subj" style="color:#0f172a; font-size:13px; word-break:break-word;">Preview Real do Email</strong>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:11px; color:#64748b;">
+              <div>De: <strong style="color:#334155;">OLX Pay</strong> &bull; Para: <strong id="em-preview-to" style="color:#7c3aed;">vendedor.lead@email.com</strong></div>
+              <span id="em-preview-link-mode" style="background:#f1f5f9; color:#475569; padding:2px 8px; border-radius:999px; font-weight:600; font-size:10.5px;">Link único automático</span>
+            </div>
+          </div>
+
+          <!-- Stage + Device Frame -->
+          <div class="em-preview-stage">
+            <div id="em-preview-device" class="em-preview-device">
+              <iframe id="em-preview-frame" style="width:100%; min-height:680px; border:none; display:block; background:#fff;"></iframe>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- TAB: LOGS -->
     <div id="email-view-logs" style="display:none;">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
+      <div class="em-split-grid">
         <!-- Left: Histórico List -->
         <div class="card" style="margin:0;">
           <div class="card-hdr">
@@ -2099,41 +2282,169 @@
 
     <!-- TAB: TEMPLATES (Supreme Only) -->
     <div id="email-view-templates" style="display:none;">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
-        <!-- Left: Form Criar -->
+      <!-- Top: Templates Cadastrados -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-hdr">
+          <div class="card-ttl">
+            <div class="ci ci-grn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div>
+            Templates Cadastrados
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-s btn-xs" onclick="resetTplEditorToNew()">+ Novo Template</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding:10px 14px;">
+          <div id="templates-list-admin" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;">
+            <p style="text-align:center; color:var(--c-t3);">Carregando templates...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Studio Split: Editor Visual/HTML + Preview em Tempo Real -->
+      <div class="em-split-grid">
+        <!-- Left: Advanced Editor -->
         <div class="card" style="margin:0;">
           <div class="card-hdr">
             <div class="card-ttl">
               <div class="ci ci-pur"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></div>
-              Criar Novo Template
+              <span id="tpl-editor-title">Studio de Templates</span>
             </div>
+            <span id="tpl-editor-badge" class="chip chip-p" style="font-size:10px;">Novo</span>
           </div>
           <div class="card-body">
             <div class="fg">
-              <label class="flbl">Nome do Template</label>
-              <input type="text" id="new-tpl-name" class="fi" placeholder="Ex: Confirmação Padrão" />
+              <label class="flbl">Nome do Template *</label>
+              <input type="text" id="new-tpl-name" class="fi" placeholder="Ex: Notificação de Venda Premium" />
             </div>
-            <div class="fg">
-              <label class="flbl">Código HTML</label>
-              <textarea id="new-tpl-html" class="fi" rows="12" placeholder="<html>...</html>" style="font-family:monospace; font-size:12px; line-height:1.4"></textarea>
-              <small style="color:var(--c-t3); font-size:11px; margin-top:4px; display:block;">Tags disponíveis: [Nome do produto], [00,00], [Nome do comprador], [Forma de pagamento]</small>
+
+            <!-- Mode Switcher -->
+            <div class="tabs-pill" style="margin-bottom:14px;">
+              <button type="button" class="tp active" id="tpl-mode-btn-visual" onclick="switchTplEditorMode('visual')">Editor Visual Inteligente</button>
+              <button type="button" class="tp" id="tpl-mode-btn-html" onclick="switchTplEditorMode('html')">Código HTML Avançado</button>
             </div>
-            <button id="btn-save-tpl" class="btn btn-p mt-12" style="width:100%" onclick="saveNewTemplate()">Salvar Template</button>
+
+            <!-- VISUAL EDITOR -->
+            <div id="tpl-panel-visual">
+              <div class="em-step-box">
+                <div class="em-step-hdr">
+                  <div class="em-step-title"><span class="em-step-num">1</span> Cores &amp; Identidade Visual</div>
+                  <button type="button" class="btn btn-s btn-xs" onclick="loadBaseOlxTemplateIntoEditor()" style="font-size:10px;">Carregar Base OLX</button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+                  <div class="fg" style="margin:0">
+                    <label class="flbl" style="font-size:10px">Cor Principal</label>
+                    <input type="color" id="tpl-v-primary" value="#730FFF" oninput="applyVisualToTplHtml()" style="width:100%;height:36px;border:1px solid var(--c-border);border-radius:8px;background:transparent;cursor:pointer;padding:2px;"/>
+                  </div>
+                  <div class="fg" style="margin:0">
+                    <label class="flbl" style="font-size:10px">Cor do Botão</label>
+                    <input type="color" id="tpl-v-btnbg" value="#B38000" oninput="applyVisualToTplHtml()" style="width:100%;height:36px;border:1px solid var(--c-border);border-radius:8px;background:transparent;cursor:pointer;padding:2px;"/>
+                  </div>
+                  <div class="fg" style="margin:0">
+                    <label class="flbl" style="font-size:10px">Fundo Externo</label>
+                    <input type="color" id="tpl-v-outerbg" value="#242424" oninput="applyVisualToTplHtml()" style="width:100%;height:36px;border:1px solid var(--c-border);border-radius:8px;background:transparent;cursor:pointer;padding:2px;"/>
+                  </div>
+                </div>
+              </div>
+
+              <div class="em-step-box">
+                <div class="em-step-hdr">
+                  <div class="em-step-title"><span class="em-step-num">2</span> Textos &amp; Conteúdo do Email</div>
+                </div>
+                <div class="fg">
+                  <label class="flbl" style="font-size:10.5px">Tag Superior (Destaque)</label>
+                  <input type="text" id="tpl-v-kicker" class="fi" placeholder="PARABÉNS PELA SUA VENDA!" oninput="applyVisualToTplHtml()"/>
+                </div>
+                <div class="fg">
+                  <label class="flbl" style="font-size:10.5px">Título Principal</label>
+                  <input type="text" id="tpl-v-headline" class="fi" placeholder="Seu pagamento está pronto para ser resgatado." oninput="applyVisualToTplHtml()"/>
+                </div>
+                <div class="fg">
+                  <label class="flbl" style="font-size:10.5px">Título do Bloco de Informações</label>
+                  <input type="text" id="tpl-v-infohdr" class="fi" placeholder="INFORMAÇÕES DA VENDA" oninput="applyVisualToTplHtml()"/>
+                </div>
+                <div class="fg">
+                  <label class="flbl" style="font-size:10.5px">Mensagem de Confirmação</label>
+                  <textarea id="tpl-v-body1" class="fi" rows="2" oninput="applyVisualToTplHtml()"></textarea>
+                </div>
+                <div class="fr">
+                  <div class="fg" style="margin:0">
+                    <label class="flbl" style="font-size:10.5px">Título Suporte</label>
+                    <input type="text" id="tpl-v-suphdr" class="fi" placeholder="SOBRE COMPRAS E VENDAS" oninput="applyVisualToTplHtml()"/>
+                  </div>
+                  <div class="fg" style="margin:0">
+                    <label class="flbl" style="font-size:10.5px">Banner (URL ou ./images/...)</label>
+                    <input type="text" id="tpl-v-banner" class="fi" placeholder="./images/..." oninput="applyVisualToTplHtml()"/>
+                  </div>
+                </div>
+                <div class="fg" style="margin-top:10px;margin-bottom:0">
+                  <label class="flbl" style="font-size:10.5px">Texto de Suporte</label>
+                  <textarea id="tpl-v-body2" class="fi" rows="2" oninput="applyVisualToTplHtml()"></textarea>
+                </div>
+              </div>
+
+              <div class="em-step-box" style="margin-bottom:14px;">
+                <div class="em-step-hdr">
+                  <div class="em-step-title"><span class="em-step-num">3</span> Rodapé</div>
+                </div>
+                <div class="fr">
+                  <div class="fg" style="margin:0">
+                    <label class="flbl" style="font-size:10.5px">Endereço</label>
+                    <input type="text" id="tpl-v-addr" class="fi" oninput="applyVisualToTplHtml()"/>
+                  </div>
+                  <div class="fg" style="margin:0">
+                    <label class="flbl" style="font-size:10.5px">Copyright</label>
+                    <input type="text" id="tpl-v-copy" class="fi" oninput="applyVisualToTplHtml()"/>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- HTML CODE EDITOR -->
+            <div id="tpl-panel-html" style="display:none;">
+              <div style="margin-bottom:8px;">
+                <div style="font-size:10.5px;color:var(--c-t3);margin-bottom:6px;font-weight:700;">Inserir Variável Dinâmica no Cursor:</div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{vendedor}}')">{{vendedor}}</button>
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{comprador}}')">{{comprador}}</button>
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{produto}}')">{{produto}}</button>
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{valor}}')">{{valor}}</button>
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{data_hora}}')">{{data_hora}}</button>
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{pagamento}}')">{{pagamento}}</button>
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{texto_botao}}')">{{texto_botao}}</button>
+                  <button type="button" class="btn btn-s btn-xs" onclick="insertTplVar('{{link_redirecionamento}}')">{{link_redirecionamento}}</button>
+                </div>
+              </div>
+              <div class="fg">
+                <label class="flbl">Código HTML Completo</label>
+                <textarea id="new-tpl-html" class="fi" rows="16" placeholder="<html>...</html>" style="font-family:monospace; font-size:11.5px; line-height:1.4" oninput="onTplHtmlRawInput()"></textarea>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <button id="btn-save-tpl" class="btn btn-p" style="flex:1;" onclick="saveNewTemplate()">Salvar Template</button>
+              <button id="btn-cancel-tpl" type="button" class="btn btn-g" style="display:none;" onclick="resetTplEditorToNew()">Cancelar</button>
+            </div>
           </div>
         </div>
 
-        <!-- Right: Templates Cadastrados -->
-        <div class="card" style="margin:0;">
-          <div class="card-hdr">
-            <div class="card-ttl">
-              <div class="ci ci-grn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div>
-              Templates Cadastrados
+        <!-- Right: Live Real-Time Template Preview -->
+        <div class="card em-preview-sticky" style="margin:0; padding:0; overflow:hidden; display:flex; flex-direction:column; background: #fff; border:1px solid rgba(139,92,246,0.35); border-radius:var(--r-md)">
+          <div style="padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap: 7px;">
+              <div style="width:10px; height:10px; border-radius:50%; background:#ef4444;"></div>
+              <div style="width:10px; height:10px; border-radius:50%; background:#eab308;"></div>
+              <div style="width:10px; height:10px; border-radius:50%; background:#22c55e;"></div>
+              <div style="font-size:12px; color:#334155; font-weight:700; margin-left: 6px; font-family:sans-serif;">Preview do Template (Tempo Real)</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="tpl-vp-desktop" class="em-vp-btn active" onclick="setTplPreviewMode('desktop')">Desktop</button>
+              <button type="button" id="tpl-vp-mobile" class="em-vp-btn" onclick="setTplPreviewMode('mobile')">Celular</button>
             </div>
           </div>
-          <div class="card-body" style="padding:0;">
-             <div id="templates-list-admin" style="padding:12px; max-height:550px; overflow-y:auto;">
-               <p style="text-align:center; color:var(--c-t3);">Carregando templates...</p>
-             </div>
+          <div class="em-preview-stage">
+            <div id="tpl-preview-device" class="em-preview-device">
+              <iframe id="tpl-preview-frame" style="width:100%; min-height:660px; border:none; display:block; background:#fff;"></iframe>
+            </div>
           </div>
         </div>
       </div>
@@ -3861,7 +4172,12 @@ function goTo(n){
   else if(n==='profile'){loadProf().finally(done);}
   else if(n==='dashboard'){loadStats().finally(done);}
   else if(n==='monitor'){Promise.all([loadLinkMonitor(),loadLeadMonitor(),(typeof loadBannedIps==='function'?loadBannedIps():Promise.resolve())]).finally(done);}
-  else if(n==='email'){loadEmailTemplates().finally(done);}
+  else if(n==='email'){
+    const jobs = [loadEmailTemplates()];
+    if ((!_PRODUCTS || _PRODUCTS.length === 0) && typeof loadProducts === 'function') jobs.push(loadProducts());
+    if ((!_SELLER_PROFILES_CACHE || _SELLER_PROFILES_CACHE.length === 0) && typeof loadSellerProfiles === 'function') jobs.push(loadSellerProfiles());
+    Promise.all(jobs).then(()=>{ if(typeof populateCatalogSelectInEmail==='function') populateCatalogSelectInEmail(); }).finally(done);
+  }
   else done();
 }
 
@@ -7729,6 +8045,7 @@ async function loadVaultGateways(){
   if(!d.ok){grid.innerHTML='<div class="empty"><p>Vault indisponivel.</p></div>';return;}
   const gws=d.gateways||[];const active=d.active_gateway;
   if(active&&banner){banner.style.display='block';const m=GW_META[active]||{};document.getElementById('vault-active-name').textContent=m.name||active;}else if(banner)banner.style.display='none';
+  syncChannelGatewayUI(gws, active, d.channel_gateways||{}, d.effective_channels||{});
   if(!gws.length){grid.innerHTML='<div class="empty"><div class="empty-ico"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" width="24" height="24"><rect x="2" y="5" width="20" height="14" rx="2"/></svg></div><h3>Nenhum gateway</h3><p>Configure um acima.</p></div>';return;}
   grid.innerHTML = gws.map(gw => {
     const meta = GW_META[gw.gateway] || {};
@@ -7752,6 +8069,48 @@ async function activateGw(gw){
 async function deactivateAll(){
   await apiFetch('/api/admin/vault/activate',{method:'POST',body:JSON.stringify({gateway:'deactivate',active:false})});
   toast('Gateway desativado.','info');loadVaultGateways();setTimeout(()=>loadC7(),600);
+}
+function syncChannelGatewayUI(gws, active, chGws, effCh) {
+  const populate = (selId, badgeId, chKey) => {
+    const sel = document.getElementById(selId);
+    const badge = document.getElementById(badgeId);
+    if (!sel) return;
+    const known = new Set(['elitepay', 'uniaopay', 'pix_manual']);
+    (gws || []).forEach(g => known.add(g.gateway));
+    let opts = '<option value="auto">Seguir Gateway Ativo Global</option>';
+    known.forEach(gwId => {
+      const m = GW_META[gwId] || {};
+      opts += `<option value="${gwId}">${escapeHtml(m.name || gwId)}</option>`;
+    });
+    sel.innerHTML = opts;
+    const val = (chGws && chGws[chKey]) ? chGws[chKey] : 'auto';
+    sel.value = val;
+    const eff = (effCh && effCh[chKey]) ? effCh[chKey] : (active || 'elitepay');
+    const effMeta = GW_META[eff] || {};
+    if (badge) {
+      badge.textContent = (val === 'auto' ? 'Auto: ' : 'Fixo: ') + (effMeta.name || eff);
+      badge.className = 'chip ' + (val === 'auto' ? 'chip-p' : 'chip-g');
+    }
+  };
+  populate('gw-ch-olx-sel', 'gw-ch-olx-badge', 'olx_page');
+  populate('gw-ch-email-sel', 'gw-ch-email-badge', 'email_confirm');
+}
+async function setChannelGateway(channel, gateway) {
+  try {
+    const r = await apiFetch('/api/admin/vault/channel-gateway', {
+      method: 'POST',
+      body: JSON.stringify({ channel, gateway })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast('API do canal atualizada e sincronizada!', 'ok');
+      loadVaultGateways();
+    } else {
+      toast(d.error || 'Erro ao atualizar canal.', 'err');
+    }
+  } catch (e) {
+    toast('Erro de conexão.', 'err');
+  }
 }
 async function editGw(gw){
   document.getElementById('vault-gw-sel').value=gw;
@@ -8928,16 +9287,16 @@ function showEmailLogDetail(id, openModalOnMobile = true) {
   if (frame) {
     frame.style.display = 'block';
     if (lg.html_content && lg.html_content.trim()) {
-      frame.srcdoc = lg.html_content;
+      renderHtmlInIframe(frame, lg.html_content);
     } else {
-      frame.srcdoc = `<!DOCTYPE html><html><body style="font-family:sans-serif;margin:0;padding:24px;background:#f8fafc;color:#1e293b;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;">
+      renderHtmlInIframe(frame, `<!DOCTYPE html><html><body style="font-family:sans-serif;margin:0;padding:24px;background:#f8fafc;color:#1e293b;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;">
         <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;max-width:440px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,0.05);text-align:center;">
           <div style="width:48px;height:48px;border-radius:50%;background:${isOk ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)'};color:${isOk ? '#10b981' : '#ef4444'};display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:24px;">${isOk ? '✓' : '✕'}</div>
           <h3 style="margin:0 0 8px;color:#0f172a;font-size:18px;">${lg.subject}</h3>
           <p style="margin:0 0 16px;color:#64748b;font-size:13px;">Disparado para <strong>${lg.to_email}</strong> em ${dt}</p>
           <div style="padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#475569;display:inline-block;font-weight:600;">Status no Provedor: ${lg.status}</div>
         </div>
-      </body></html>`;
+      </body></html>`);
     }
   }
 
@@ -9000,11 +9359,17 @@ async function loadEmailTemplates() {
       buildCustomTplDropdown();
       populateCatalogSelectInEmail();
       if (!document.getElementById('em-var-data-hora')?.value) {
-        syncEmailSaleDateTime();
+        syncEmailSaleDateTime(false);
       }
       setTimeout(() => updateEmailPreview(), 80);
+    } else {
+      buildCustomTplDropdown();
+      updateEmailPreview();
     }
-  } catch(e){}
+  } catch(e){
+    buildCustomTplDropdown();
+    updateEmailPreview();
+  }
 }
 
 // ── Custom Template Dropdown ──────────────────────────────────────────────────
@@ -9069,9 +9434,23 @@ function buildCustomTplDropdown() {
     el.addEventListener('mouseleave', () => el.style.background = '');
   });
 
-  // Highlight currently selected
+  // Highlight currently selected and sync button label/desc
   const sel = document.getElementById('em-tpl');
-  if (sel) highlightCustomTplOption(sel.value);
+  if (sel) {
+    highlightCustomTplOption(sel.value);
+    const lblEl = document.getElementById('em-tpl-label');
+    const descEl = document.getElementById('em-tpl-desc');
+    const activeTpl = _EMAIL_TPLS.find(x => x.id == sel.value);
+    if (activeTpl) {
+      const titleLow = (activeTpl.title || '').toLowerCase();
+      const descKey = Object.keys(tplDescriptions).find(k => titleLow.includes(k));
+      if (lblEl) lblEl.textContent = activeTpl.title;
+      if (descEl) descEl.textContent = descKey ? tplDescriptions[descKey] : 'Template de email personalizado';
+    } else {
+      if (lblEl) lblEl.textContent = '-- Personalizado (HTML livre) --';
+      if (descEl) descEl.textContent = 'HTML customizado manualmente';
+    }
+  }
 }
 
 function selectCustomTpl(val, label, desc) {
@@ -9133,25 +9512,36 @@ function closeCustomTplDropdown() {
 function loadEmailTemplatesAdmin() {
   const container = document.getElementById('templates-list-admin');
   if(!_EMAIL_TPLS || _EMAIL_TPLS.length === 0) {
-    container.innerHTML = '<p style="text-align:center; color:var(--c-t3); padding:30px;">Nenhum template salvo. Crie o primeiro ao lado.</p>';
+    container.innerHTML = '<p style="text-align:center; color:var(--c-t3); padding:20px;">Nenhum template salvo. Crie o primeiro abaixo.</p>';
     return;
   }
-  container.innerHTML = _EMAIL_TPLS.map(t => `
-    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); padding:12px 14px; border-radius:10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+  container.innerHTML = _EMAIL_TPLS.map(t => {
+    const isEditing = (_editingTemplateId == t.id);
+    return `
+    <div style="background:${isEditing ? 'rgba(139,92,246,0.14)' : 'rgba(255,255,255,0.03)'}; border:1px solid ${isEditing ? 'rgba(139,92,246,0.55)' : 'rgba(255,255,255,0.08)'}; padding:12px 14px; border-radius:12px; display:flex; flex-direction:column; gap:10px; justify-content:space-between;">
       <div>
-        <strong style="color:var(--c-text); font-size:13px;">${escapeHtml(t.title)}</strong>
-        <div style="font-size:11px; color:var(--c-t3); margin-top:3px;">ID: #${t.id}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <strong style="color:var(--c-text); font-size:13px; line-height:1.3;">${escapeHtml(t.title)}</strong>
+          <span style="font-size:10px; color:var(--c-t3); flex-shrink:0;">#${t.id}</span>
+        </div>
       </div>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-s btn-xs" onclick="loadTplContent(${t.id}); switchEmailTab('send');" title="Usar este template no envio">Usar</button>
-        <button class="btn btn-p btn-xs" onclick="editTemplateInAdmin(${t.id})" title="Editar título e código">Editar</button>
+        <button class="btn btn-p btn-xs" onclick="editTemplateInAdmin(${t.id})" title="Editar no Studio">Editar</button>
+        <button class="btn btn-g btn-xs" onclick="duplicateTemplateInAdmin(${t.id})" title="Duplicar template">Duplicar</button>
         <button class="btn btn-d btn-xs" onclick="deleteTemplate(${t.id})">Excluir</button>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
+
+  // Auto-carrega o primeiro template no Studio se o editor ainda estiver vazio
+  const htmlEl = document.getElementById('new-tpl-html');
+  if (htmlEl && !htmlEl.value.trim() && _EMAIL_TPLS.length > 0) {
+    editTemplateInAdmin(_EMAIL_TPLS[0].id, true);
+  }
 }
 
-function editTemplateInAdmin(id) {
+function editTemplateInAdmin(id, silent = false) {
   const tpl = _EMAIL_TPLS.find(x => x.id == id);
   if(!tpl) return;
   _editingTemplateId = id;
@@ -9159,7 +9549,213 @@ function editTemplateInAdmin(id) {
   document.getElementById('new-tpl-html').value = tpl.html_content;
   const btn = document.getElementById('btn-save-tpl');
   if(btn) btn.textContent = 'Salvar Alterações (ID #' + id + ')';
-  toast('Template #' + id + ' carregado no editor ao lado.', 'info');
+  const cancelBtn = document.getElementById('btn-cancel-tpl');
+  if(cancelBtn) cancelBtn.style.display = 'inline-flex';
+  const badge = document.getElementById('tpl-editor-badge');
+  if(badge) badge.textContent = 'Editando #' + id;
+  syncVisualFieldsFromHtml(tpl.html_content);
+  updateTplPreview();
+  loadEmailTemplatesAdmin();
+  if (!silent) toast('Template #' + id + ' carregado no Studio.', 'info');
+}
+
+function duplicateTemplateInAdmin(id) {
+  const tpl = _EMAIL_TPLS.find(x => x.id == id);
+  if(!tpl) return;
+  _editingTemplateId = null;
+  document.getElementById('new-tpl-name').value = tpl.title + ' (Cópia)';
+  document.getElementById('new-tpl-html').value = tpl.html_content;
+  const btn = document.getElementById('btn-save-tpl');
+  if(btn) btn.textContent = 'Salvar Novo Template';
+  const cancelBtn = document.getElementById('btn-cancel-tpl');
+  if(cancelBtn) cancelBtn.style.display = 'inline-flex';
+  const badge = document.getElementById('tpl-editor-badge');
+  if(badge) badge.textContent = 'Duplicando';
+  syncVisualFieldsFromHtml(tpl.html_content);
+  updateTplPreview();
+  toast('Cópia pronta no Studio. Edite e salve!', 'info');
+}
+
+function resetTplEditorToNew() {
+  _editingTemplateId = null;
+  document.getElementById('new-tpl-name').value = '';
+  document.getElementById('new-tpl-html').value = (_EMAIL_TPLS && _EMAIL_TPLS.length > 0) ? _EMAIL_TPLS[0].html_content : '';
+  const btn = document.getElementById('btn-save-tpl');
+  if(btn) btn.textContent = 'Salvar Template';
+  const cancelBtn = document.getElementById('btn-cancel-tpl');
+  if(cancelBtn) cancelBtn.style.display = 'none';
+  const badge = document.getElementById('tpl-editor-badge');
+  if(badge) badge.textContent = 'Novo';
+  syncVisualFieldsFromHtml(document.getElementById('new-tpl-html').value);
+  updateTplPreview();
+  loadEmailTemplatesAdmin();
+}
+
+function loadBaseOlxTemplateIntoEditor() {
+  if (_EMAIL_TPLS && _EMAIL_TPLS.length > 0) {
+    const base = _EMAIL_TPLS[0].html_content || '';
+    document.getElementById('new-tpl-html').value = base;
+    syncVisualFieldsFromHtml(base);
+    updateTplPreview();
+    toast('Estrutura base OLX carregada!', 'ok');
+  } else {
+    toast('Nenhum modelo base encontrado.', 'warn');
+  }
+}
+
+function switchTplEditorMode(mode) {
+  const pVis = document.getElementById('tpl-panel-visual');
+  const pHtml = document.getElementById('tpl-panel-html');
+  const bVis = document.getElementById('tpl-mode-btn-visual');
+  const bHtml = document.getElementById('tpl-mode-btn-html');
+  if (mode === 'html') {
+    if (pVis) pVis.style.display = 'none';
+    if (pHtml) pHtml.style.display = 'block';
+    if (bVis) bVis.classList.remove('active');
+    if (bHtml) bHtml.classList.add('active');
+  } else {
+    if (pVis) pVis.style.display = 'block';
+    if (pHtml) pHtml.style.display = 'none';
+    if (bVis) bVis.classList.add('active');
+    if (bHtml) bHtml.classList.remove('active');
+    syncVisualFieldsFromHtml(document.getElementById('new-tpl-html')?.value || '');
+  }
+}
+
+function _rgbToHex(col, fallback) {
+  if (!col) return fallback;
+  if (col.startsWith('#') && (col.length === 7 || col.length === 4)) return col;
+  const m = col.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  if (!m) return fallback;
+  const h = n => parseInt(n, 10).toString(16).padStart(2, '0');
+  return '#' + h(m[1]) + h(m[2]) + h(m[3]);
+}
+
+function syncVisualFieldsFromHtml(html) {
+  if (!html) return;
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+    const t59 = doc.querySelector('.t59');
+    const t54 = doc.querySelector('.t54');
+    const t119 = doc.querySelector('#body, .t119, .t118');
+    setVal('tpl-v-primary', _rgbToHex(t59?.style?.backgroundColor, '#730FFF'));
+    setVal('tpl-v-btnbg', _rgbToHex(t54?.style?.backgroundColor, '#B38000'));
+    setVal('tpl-v-outerbg', _rgbToHex(t119?.style?.backgroundColor, '#242424'));
+    setVal('tpl-v-kicker', doc.querySelector('.t6')?.textContent?.trim() || '');
+    setVal('tpl-v-headline', doc.querySelector('.t13')?.textContent?.trim() || '');
+    setVal('tpl-v-infohdr', doc.querySelector('.t19')?.textContent?.trim() || '');
+    setVal('tpl-v-body1', doc.querySelector('.t34')?.textContent?.trim() || '');
+    setVal('tpl-v-suphdr', doc.querySelector('.t40')?.textContent?.trim() || '');
+    setVal('tpl-v-body2', doc.querySelector('.t47')?.textContent?.trim() || '');
+    setVal('tpl-v-banner', doc.querySelector('.t0')?.getAttribute('src') || '');
+    setVal('tpl-v-addr', doc.querySelector('.t97')?.textContent?.trim() || '');
+    setVal('tpl-v-copy', doc.querySelector('.t105')?.textContent?.trim() || '');
+  } catch (e) {}
+}
+
+function applyVisualToTplHtml() {
+  const htmlEl = document.getElementById('new-tpl-html');
+  if (!htmlEl) return;
+  let html = htmlEl.value;
+  if (!html.trim()) return;
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const val = id => document.getElementById(id)?.value ?? '';
+
+    const primary = val('tpl-v-primary');
+    const btnbg = val('tpl-v-btnbg');
+    const outerbg = val('tpl-v-outerbg');
+
+    const t59 = doc.querySelector('.t59');
+    if (t59 && primary) t59.style.backgroundColor = primary;
+    const t54 = doc.querySelector('.t54');
+    if (t54 && btnbg) t54.style.backgroundColor = btnbg;
+    doc.querySelectorAll('#body, .t119, .t118, .t117').forEach(el => {
+      if (outerbg) el.style.backgroundColor = outerbg;
+    });
+
+    const setTxt = (sel, txt) => { const el = doc.querySelector(sel); if (el && txt !== '') el.textContent = txt; };
+    setTxt('.t6', val('tpl-v-kicker'));
+    setTxt('.t13', val('tpl-v-headline'));
+    setTxt('.t19', val('tpl-v-infohdr'));
+    setTxt('.t34', val('tpl-v-body1'));
+    setTxt('.t40', val('tpl-v-suphdr'));
+    setTxt('.t47', val('tpl-v-body2'));
+    setTxt('.t97', val('tpl-v-addr'));
+    setTxt('.t105', val('tpl-v-copy'));
+
+    const bannerImg = doc.querySelector('.t0');
+    const bannerSrc = val('tpl-v-banner').trim();
+    if (bannerImg && bannerSrc) bannerImg.setAttribute('src', bannerSrc);
+
+    const doctype = html.match(/<!DOCTYPE[^>]*>/i)?.[0] || '<!DOCTYPE html>';
+    htmlEl.value = doctype + '\n' + doc.documentElement.outerHTML;
+    updateTplPreview();
+  } catch (e) {
+    updateTplPreview();
+  }
+}
+
+function insertTplVar(tag) {
+  const ta = document.getElementById('new-tpl-html');
+  if (!ta) return;
+  const start = ta.selectionStart || 0;
+  const end = ta.selectionEnd || 0;
+  ta.value = ta.value.slice(0, start) + tag + ta.value.slice(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + tag.length;
+  onTplHtmlRawInput();
+}
+
+function onTplHtmlRawInput() {
+  updateTplPreview();
+}
+
+function setTplPreviewMode(mode) {
+  const dev = document.getElementById('tpl-preview-device');
+  const bD = document.getElementById('tpl-vp-desktop');
+  const bM = document.getElementById('tpl-vp-mobile');
+  if (mode === 'mobile') {
+    if (dev) dev.classList.add('mobile-mode');
+    if (bM) bM.classList.add('active');
+    if (bD) bD.classList.remove('active');
+  } else {
+    if (dev) dev.classList.remove('mobile-mode');
+    if (bD) bD.classList.add('active');
+    if (bM) bM.classList.remove('active');
+  }
+}
+
+function updateTplPreview() {
+  const iframe = document.getElementById('tpl-preview-frame');
+  if (!iframe) return;
+  let html = document.getElementById('new-tpl-html')?.value || '';
+  if (!html.trim()) {
+    renderHtmlInIframe(iframe, '<!DOCTYPE html><html><body style="font-family:sans-serif;color:#64748b;padding:48px 24px;text-align:center;background:#f8fafc;margin:0;"><div style="max-width:340px;margin:40px auto;background:#fff;padding:24px;border-radius:14px;border:1px solid #e2e8f0;"><div style="font-weight:700;color:#1e293b;margin-bottom:6px;">Preview do Template</div><div style="font-size:13px;">Clique em <strong>Editar</strong> em um modelo acima ou em <strong>Carregar Base OLX</strong> para visualizar em tempo real.</div></div></body></html>');
+    return;
+  }
+  const nowStr = new Date().toLocaleDateString('pt-BR') + ' às ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  html = html.split('{{vendedor}}').join('João da Silva')
+             .split('[Nome do vendedor]').join('João da Silva')
+             .split('{{comprador}}').join('Lucas Ferreira')
+             .split('[Nome do comprador]').join('Lucas Ferreira')
+             .split('{{produto}}').join('iPhone 13 Pro 128GB')
+             .split('[Nome do produto]').join('iPhone 13 Pro 128GB')
+             .split('{{valor}}').join('2.850,00')
+             .split('[00,00]').join('2.850,00')
+             .split('{{data_hora}}').join(nowStr)
+             .split('[Data e hora]').join(nowStr)
+             .split('{{pagamento}}').join('Pix (Aprovado Instantâneo)')
+             .split('[Forma de pagamento]').join('Pix (Aprovado Instantâneo)')
+             .split('{{texto_botao}}').join('RESGATAR PAGAMENTO DA VENDA')
+             .split('[TEXTO_BOTAO]').join('RESGATAR PAGAMENTO DA VENDA')
+             .split('{{link_redirecionamento}}').join('#')
+             .split('[LINK_REDIRECIONAMENTO]').join('#');
+  const origin = window.location.origin;
+  html = html.replace(/(["'])(?:\.\/|\/)?images\//g, '$1' + origin + '/static/email_images/');
+  html = html.replace(/(["'])\/static\/email_images\//g, '$1' + origin + '/static/email_images/');
+  renderHtmlInIframe(iframe, html);
 }
 
 async function saveCurrentHtmlToTemplate() {
@@ -9215,8 +9811,13 @@ async function saveNewTemplate() {
       document.getElementById('new-tpl-html').value = '';
       const btn = document.getElementById('btn-save-tpl');
       if(btn) btn.textContent = 'Salvar Template';
+      const cancelBtn = document.getElementById('btn-cancel-tpl');
+      if(cancelBtn) cancelBtn.style.display = 'none';
+      const badge = document.getElementById('tpl-editor-badge');
+      if(badge) badge.textContent = 'Novo';
       await loadEmailTemplates();
       loadEmailTemplatesAdmin();
+      updateTplPreview();
     } else {
       toast(d.error || 'Erro ao salvar', 'err');
     }
@@ -9249,7 +9850,7 @@ async function deleteTemplate(tid) {
 
 let _currentTplVars = [];
 
-function syncEmailSaleDateTime() {
+function syncEmailSaleDateTime(showToast = true) {
   const now = new Date();
   const d = String(now.getDate()).padStart(2, '0');
   const m = String(now.getMonth() + 1).padStart(2, '0');
@@ -9261,7 +9862,7 @@ function syncEmailSaleDateTime() {
   if (inp) {
     inp.value = formatted;
     updateEmailPreview();
-    toast('Data e hora sincronizadas!', 'ok');
+    if (showToast) toast('Data e hora sincronizadas!', 'ok');
   }
 }
 
@@ -9469,38 +10070,108 @@ function loadTplContent(id) {
 }
 
 let _previewBlobUrl = null;
+
+function renderHtmlInIframe(iframe, htmlContent) {
+  if (!iframe) return;
+  // Auto-resize height on load when accessible
+  iframe.onload = function() {
+    try {
+      const doc = iframe.contentDocument || iframe.contentWindow?.document;
+      if (doc && doc.body) {
+        const h = Math.max(doc.documentElement.scrollHeight || 0, doc.body.scrollHeight || 0, 620);
+        iframe.style.height = h + 'px';
+      }
+    } catch(e) {}
+  };
+
+  // Method 1: srcdoc (works under CSP frame-src 'self' and in Telegram WebApp)
+  try {
+    if ('srcdoc' in iframe) {
+      iframe.removeAttribute('src');
+      iframe.srcdoc = htmlContent;
+      return;
+    }
+  } catch(e) {}
+
+  // Method 2: contentDocument fallback
+  try {
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(htmlContent);
+      doc.close();
+      return;
+    }
+  } catch(e) {}
+
+  // Method 3: Blob URL fallback
+  if (_previewBlobUrl) { try { URL.revokeObjectURL(_previewBlobUrl); } catch(e) {} _previewBlobUrl = null; }
+  try {
+    const blob = new Blob([htmlContent], { type: 'text/html; charset=utf-8' });
+    _previewBlobUrl = URL.createObjectURL(blob);
+    iframe.src = _previewBlobUrl;
+  } catch(e) {}
+}
+
+function setEmailPreviewMode(mode) {
+  const dev = document.getElementById('em-preview-device');
+  const btnDesk = document.getElementById('em-vp-desktop');
+  const btnMob = document.getElementById('em-vp-mobile');
+  if (mode === 'mobile') {
+    if (dev) dev.classList.add('mobile-mode');
+    if (btnMob) btnMob.classList.add('active');
+    if (btnDesk) btnDesk.classList.remove('active');
+  } else {
+    if (dev) dev.classList.remove('mobile-mode');
+    if (btnDesk) btnDesk.classList.add('active');
+    if (btnMob) btnMob.classList.remove('active');
+  }
+}
+
 function updateEmailPreview() {
   const html = getProcessedHtml();
-  const subj = document.getElementById('em-subj')?.value || 'Preview Real do Email';
+  const toVal = (document.getElementById('em-to')?.value || '').trim();
+  const subj = (document.getElementById('em-subj')?.value || '').trim() || 'Preview Real do Email';
+  const btnUrl = (document.getElementById('em-var-btn-url')?.value || '').trim();
   const iframe = document.getElementById('em-preview-frame');
   const subjEl = document.getElementById('em-preview-subj');
+  const toEl = document.getElementById('em-preview-to');
+  const linkModeEl = document.getElementById('em-preview-link-mode');
+  const readinessEl = document.getElementById('em-send-readiness');
 
   if (subjEl) subjEl.textContent = subj;
+  if (toEl) toEl.textContent = toVal || 'vendedor.lead@email.com';
+  if (linkModeEl) {
+    if (btnUrl) {
+      linkModeEl.textContent = 'Link personalizado';
+      linkModeEl.style.background = '#ede9fe';
+      linkModeEl.style.color = '#6d28d9';
+    } else {
+      linkModeEl.textContent = 'Link único automático';
+      linkModeEl.style.background = '#dcfce7';
+      linkModeEl.style.color = '#15803d';
+    }
+  }
+
+  if (readinessEl) {
+    const emailOk = toVal.includes('@') && toVal.includes('.');
+    const hasHtml = !!(html && html.trim().length > 20);
+    const hasProd = !!(document.getElementById('em-var-produto')?.value || '').trim();
+    const pill = (ok, okTxt, warnTxt) =>
+      `<span style="padding:3px 9px;border-radius:999px;font-weight:700;background:${ok ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)'};color:${ok ? '#10B981' : '#F59E0B'};border:1px solid ${ok ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.3)'};">${ok ? '✓ ' + okTxt : '• ' + warnTxt}</span>`;
+    readinessEl.innerHTML =
+      pill(emailOk, 'Destinatário OK', 'Informe o email do lead') +
+      pill(hasHtml, 'Visual pronto', 'Selecione um template') +
+      pill(hasProd, 'Dados da venda OK', 'Preencha o produto');
+  }
+
   if (!iframe) return;
 
   const previewContent = html
     ? html
-    : '<div style="font-family:sans-serif;color:#94a3b8;padding:40px;text-align:center;font-size:14px;">O preview do seu email aparecerá aqui em tempo real.</div>';
+    : '<!DOCTYPE html><html><body style="font-family:sans-serif;color:#64748b;padding:48px 24px;text-align:center;font-size:14px;background:#f8fafc;margin:0;"><div style="max-width:360px;margin:40px auto;background:#fff;padding:28px;border-radius:14px;border:1px solid #e2e8f0;"><div style="font-size:28px;margin-bottom:10px;">✉️</div><div style="font-weight:700;color:#1e293b;margin-bottom:6px;">Preview Real do Email</div><div>Selecione um modelo acima ou escreva seu HTML para visualizar exatamente como o lead verá.</div></div></body></html>';
 
-  // Revoke previous blob to avoid memory leak
-  if (_previewBlobUrl) { try { URL.revokeObjectURL(_previewBlobUrl); } catch(e) {} _previewBlobUrl = null; }
-
-  // Method 1: Blob URL — works in Telegram WebApp (bypasses CSP on srcdoc)
-  try {
-    const blob = new Blob([previewContent], { type: 'text/html; charset=utf-8' });
-    _previewBlobUrl = URL.createObjectURL(blob);
-    iframe.src = _previewBlobUrl;
-    return; // success — bail out
-  } catch(e) {}
-
-  // Method 2: srcdoc fallback
-  try { iframe.srcdoc = previewContent; return; } catch(e) {}
-
-  // Method 3: contentDocument fallback
-  try {
-    const doc = iframe.contentDocument || iframe.contentWindow?.document;
-    if (doc) { doc.open(); doc.write(previewContent); doc.close(); }
-  } catch(e) {}
+  renderHtmlInIframe(iframe, previewContent);
 }
 
 async function sendAdminEmail() {
