@@ -1311,30 +1311,55 @@
               <svg fill="none" viewBox="0 0 24 24" stroke="#10B981" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
             </div>
             <div>
-              <div style="font-size:14px;font-weight:800;color:#fff">Membros Permitidos (Whitelist Blindada)</div>
-              <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:1px">Apenas IDs autorizados aqui acessam o painel (abas: Métricas, Páginas e Email)</div>
+              <div style="font-size:14px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span>Membros Permitidos (Whitelist Blindada)</span>
+                <span id="sup-req-badge" style="display:none;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;background:rgba(245,158,11,0.18);color:#FBBF24;border:1px solid rgba(245,158,11,0.35)">0 pendente(s)</span>
+              </div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px">Aprove solicitações ou adicione IDs. Membros aceitos acessam apenas Métricas, Páginas e Email.</div>
             </div>
           </div>
           <button type="button" class="btn btn-g btn-xs" onclick="loadSupremeMembers()" title="Atualizar lista">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           </button>
         </div>
-        <div class="card-body">
-          <div class="fr" style="margin-bottom:10px">
-            <div class="fg" style="margin:0">
-              <label class="flbl" style="font-size:10.5px">Telegram ID do Membro *</label>
-              <input type="text" id="sup-mem-tgid" class="fi" placeholder="Ex: 6220800735" inputmode="numeric" />
+        <div class="card-body" style="padding:16px 18px">
+          <!-- Solicitações de Acesso Pendentes (Reconhecimento Automático) -->
+          <div id="sup-requests-wrap" style="display:none;margin-bottom:16px;padding:12px;border-radius:12px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.22)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <div style="font-size:11px;font-weight:800;color:#FBBF24;text-transform:uppercase;letter-spacing:0.6px;display:flex;align-items:center;gap:6px">
+                <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F59E0B;box-shadow:0 0 8px #F59E0B"></span>
+                Solicitações Aguardando Sua Aprovação
+              </div>
+              <span id="sup-req-count-txt" style="font-size:10.5px;color:rgba(255,255,255,0.5)"></span>
             </div>
-            <div class="fg" style="margin:0">
-              <label class="flbl" style="font-size:10.5px">Nome / Identificação</label>
-              <input type="text" id="sup-mem-name" class="fi" placeholder="Ex: Operador João" />
+            <div id="sup-requests-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <!-- Adicionar Manualmente -->
+          <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px;margin-bottom:14px">
+            <div class="fr" style="margin-bottom:10px">
+              <div class="fg" style="margin:0">
+                <label class="flbl" style="font-size:10.5px">Telegram ID do Membro *</label>
+                <input type="text" id="sup-mem-tgid" class="fi" placeholder="Ex: 6220800735" inputmode="numeric" />
+              </div>
+              <div class="fg" style="margin:0">
+                <label class="flbl" style="font-size:10.5px">Nome / Identificação</label>
+                <input type="text" id="sup-mem-name" class="fi" placeholder="Ex: Operador João" />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end">
+              <div class="fg" style="margin:0;min-width:0">
+                <label class="flbl" style="font-size:10.5px">Observação (opcional)</label>
+                <input type="text" id="sup-mem-note" class="fi" placeholder="Ex: Acesso vendedor padrão" />
+              </div>
+              <button type="button" class="btn" onclick="authorizeSupremeMember()" style="width:auto;height:46px;padding:0 18px;background:linear-gradient(135deg,#10B981,#059669);color:#fff;font-weight:700;border-radius:var(--r-sm);white-space:nowrap;box-shadow:0 4px 14px rgba(16,185,129,0.28)">
+                + Permitir Acesso
+              </button>
             </div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
-            <input type="text" id="sup-mem-note" class="fi" placeholder="Observação (opcional)" style="flex:1" />
-            <button type="button" class="btn btn-p" onclick="authorizeSupremeMember()" style="background:linear-gradient(135deg,#10B981,#059669);white-space:nowrap">
-              + Permitir Acesso
-            </button>
+
+          <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">
+            Membros Cadastrados
           </div>
           <div id="sup-members-list" style="display:flex;flex-direction:column;gap:8px;">
             <div class="empty"><p>Carregando membros permitidos...</p></div>
@@ -4422,6 +4447,7 @@ async function initTWA() {
       });
       const twaData = await res.json();
       if (twaData.ok) {
+        if (window._twaPollTimer) { clearInterval(window._twaPollTimer); window._twaPollTimer = null; }
         document.querySelector('.twa-pulse').style.background = '#10B981';
         document.querySelector('.twa-pulse').style.boxShadow = '0 0 15px #10B981';
         document.getElementById('twa-status-text').textContent = 'Acesso Liberado!';
@@ -4433,6 +4459,20 @@ async function initTWA() {
           _SUP = twaData.is_supreme;
           bootApp(twaData);
         }, 800);
+      } else if (twaData.status === 'pending') {
+        const displayName = twaData.full_name || nameStr;
+        const subTag = twaData.username ? `@${twaData.username} · ID ${twaData.tg_id}` : `ID ${twaData.tg_id}`;
+        document.getElementById('twa-name').textContent = displayName;
+        document.getElementById('twa-status-text').textContent = `Aguardando aprovação do Admin Supremo (${subTag})...`;
+        document.querySelector('.twa-pulse').style.background = '#F59E0B';
+        document.querySelector('.twa-pulse').style.boxShadow = '0 0 12px #F59E0B';
+        startTwaAccessPolling(initData);
+      } else if (twaData.status === 'rejected') {
+        document.getElementById('twa-name').textContent = 'Acesso Recusado';
+        document.getElementById('twa-status-text').textContent = twaData.message || 'Solicitação recusada pelo Admin Supremo.';
+        document.querySelector('.twa-pulse').style.background = '#EF4444';
+        document.querySelector('.twa-pulse').style.boxShadow = '0 0 10px #EF4444';
+        setTimeout(() => closeTelegramWebApp(), 900);
       } else {
         document.getElementById('twa-name').textContent = 'Acesso Restrito';
         document.getElementById('twa-status-text').textContent = twaData.message || 'Acesso Negado';
@@ -4455,6 +4495,47 @@ async function initTWA() {
   }
 }
 
+
+function closeTelegramWebApp() {
+  if (window._twaPollTimer) { clearInterval(window._twaPollTimer); window._twaPollTimer = null; }
+  try {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.close === 'function') {
+      window.Telegram.WebApp.close();
+      return;
+    }
+  } catch(e) {}
+  try { window.close(); } catch(e) {}
+}
+
+function startTwaAccessPolling(initData) {
+  if (!initData || window._twaPollTimer) return;
+  window._twaPollTimer = setInterval(async () => {
+    try {
+      const res = await fetch('/api/admin/twa-access-status', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ initData: initData })
+      });
+      const st = await res.json();
+      if (st.status === 'approved') {
+        clearInterval(window._twaPollTimer);
+        window._twaPollTimer = null;
+        document.querySelector('.twa-pulse').style.background = '#10B981';
+        document.querySelector('.twa-pulse').style.boxShadow = '0 0 15px #10B981';
+        document.getElementById('twa-status-text').textContent = 'Acesso aprovado! Entrando...';
+        initTWA();
+      } else if (st.status === 'rejected') {
+        clearInterval(window._twaPollTimer);
+        window._twaPollTimer = null;
+        document.getElementById('twa-name').textContent = 'Acesso Recusado';
+        document.getElementById('twa-status-text').textContent = st.message || 'Recusado pelo Admin Supremo.';
+        document.querySelector('.twa-pulse').style.background = '#EF4444';
+        document.querySelector('.twa-pulse').style.boxShadow = '0 0 10px #EF4444';
+        setTimeout(() => closeTelegramWebApp(), 700);
+      }
+    } catch(e) {}
+  }, 2500);
+}
 
 function hdrs(){return{'Authorization':'Bearer '+_TK,'Content-Type':'application/json'};}
 async function apiFetch(url,opts={}){return fetch(url,{...opts,headers:{...hdrs(),...(opts.headers||{})}});}
@@ -9213,24 +9294,76 @@ async function loadBannedIps() {
 async function loadSupremeMembers() {
   if (!_SUP) return;
   const el = document.getElementById('sup-members-list');
+  const reqWrap = document.getElementById('sup-requests-wrap');
+  const reqListEl = document.getElementById('sup-requests-list');
+  const reqBadge = document.getElementById('sup-req-badge');
+  const reqCountTxt = document.getElementById('sup-req-count-txt');
   if (!el) return;
   try {
     const r = await apiFetch('/api/admin/supreme/members');
     const d = await r.json();
     if (!d.ok) { el.innerHTML = '<div class="empty"><p>Erro ao carregar membros.</p></div>'; return; }
+
+    // Render pending access requests (cards para aceitar/recusar)
+    const reqs = d.requests || [];
+    if (reqBadge) {
+      if (reqs.length > 0) {
+        reqBadge.textContent = `${reqs.length} pendente(s)`;
+        reqBadge.style.display = 'inline-block';
+      } else {
+        reqBadge.style.display = 'none';
+      }
+    }
+    if (reqWrap && reqListEl) {
+      if (reqs.length > 0) {
+        reqWrap.style.display = 'block';
+        if (reqCountTxt) reqCountTxt.textContent = `${reqs.length} aguardando`;
+        reqListEl.innerHTML = reqs.map(req => {
+          const uname = req.username ? `@${escapeHtml(req.username)}` : 'Sem @username';
+          const fname = escapeHtml(req.full_name || `Usuário ${req.tg_id}`);
+          const initial = escapeHtml((req.full_name || 'U')[0].toUpperCase());
+          const ipTxt = req.ip ? ` &bull; IP: <code>${escapeHtml(req.ip)}</code>` : '';
+          return `<div style="display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:11px;background:rgba(15,23,42,0.72);border:1px solid rgba(245,158,11,0.28);">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:38px;height:38px;border-radius:10px;background:rgba(245,158,11,0.2);display:flex;align-items:center;justify-content:center;font-weight:800;color:#FBBF24;flex-shrink:0;overflow:hidden;">
+                ${req.photo_url ? `<img src="${escapeHtml(req.photo_url)}" style="width:100%;height:100%;object-fit:cover;"/>` : initial}
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13px;color:#fff">${fname}</strong>
+                  <span class="chip" style="font-size:9.5px;background:rgba(245,158,11,0.16);color:#FBBF24;border:1px solid rgba(245,158,11,0.3)">Pedindo Acesso</span>
+                </div>
+                <div style="font-size:11px;color:var(--c-t3);margin-top:2px;">
+                  ${uname} &bull; ID: <code>${req.tg_id}</code>${ipTxt}
+                </div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button type="button" class="btn btn-s btn-xs" style="height:34px;font-weight:700" onclick="approveAccessRequest(${req.tg_id}, '${escapeHtml(req.full_name || '').replace(/'/g, "\\'")}')">✓ Aceitar (Usuário Normal)</button>
+              <button type="button" class="btn btn-d btn-xs" style="height:34px;font-weight:700" onclick="rejectAccessRequest(${req.tg_id})">✕ Recusar e Fechar App</button>
+            </div>
+          </div>`;
+        }).join('');
+      } else {
+        reqWrap.style.display = 'none';
+        reqListEl.innerHTML = '';
+      }
+    }
+
     const list = d.members || [];
     if (!list.length) {
-      el.innerHTML = '<div class="empty"><p style="color:var(--c-t3);font-size:12px">Nenhum membro cadastrado na whitelist ainda. Adicione um Telegram ID acima.</p></div>';
+      el.innerHTML = '<div class="empty"><p style="color:var(--c-t3);font-size:12px">Nenhum membro cadastrado na whitelist ainda. Aprove uma solicitação ou adicione um Telegram ID acima.</p></div>';
       return;
     }
     el.innerHTML = list.map(m => {
       const isActive = m.status === 'active';
       const badge = isActive
-        ? '<span class="chip chip-g" style="font-size:9.5px">Ativo</span>'
+        ? '<span class="chip chip-g" style="font-size:9.5px">Ativo · Usuário Normal</span>'
         : '<span class="chip" style="font-size:9.5px;background:rgba(239,68,68,0.15);color:#F87171;border:1px solid rgba(239,68,68,0.25)">Revogado</span>';
       const actionBtn = isActive
         ? `<button type="button" class="btn btn-d btn-xs" onclick="revokeSupremeMember(${m.tg_id})">Revogar</button>`
         : `<button type="button" class="btn btn-s btn-xs" onclick="authorizeSupremeMember(${m.tg_id})">Reativar</button>`;
+      const uTag = m.username ? `@${escapeHtml(m.username)} &bull; ` : '';
       return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid ${isActive ? 'rgba(16,185,129,0.22)' : 'rgba(239,68,68,0.22)'};">
         <div style="width:34px;height:34px;border-radius:9px;background:rgba(139,92,246,0.18);display:flex;align-items:center;justify-content:center;font-weight:800;color:#C4B5FD;flex-shrink:0;overflow:hidden;">
           ${m.avatar_url ? `<img src="${escapeHtml(m.avatar_url)}" style="width:100%;height:100%;object-fit:cover;"/>` : escapeHtml((m.profile_name||'M')[0].toUpperCase())}
@@ -9241,7 +9374,7 @@ async function loadSupremeMembers() {
             ${badge}
           </div>
           <div style="font-size:10.5px;color:var(--c-t3);margin-top:2px;">
-            ID: <code>${m.tg_id}</code> &bull; ${m.products_count||0} página(s) &bull; ${m.emails_count||0} email(s)
+            ${uTag}ID: <code>${m.tg_id}</code> &bull; ${m.products_count||0} página(s) &bull; ${m.emails_count||0} email(s)
             ${m.note ? ` &bull; ${escapeHtml(m.note)}` : ''}
           </div>
         </div>
@@ -9250,6 +9383,45 @@ async function loadSupremeMembers() {
     }).join('');
   } catch (e) {
     el.innerHTML = '<div class="empty"><p style="color:#F87171;font-size:12px">Erro de rede.</p></div>';
+  }
+}
+
+async function approveAccessRequest(tgId, displayName = '') {
+  if (!_SUP) return;
+  try {
+    const r = await apiFetch('/api/admin/supreme/requests/approve', {
+      method: 'POST',
+      body: JSON.stringify({ tg_id: tgId, display_name: displayName })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast(d.message || 'Acesso liberado!', 'ok');
+      loadSupremeMembers();
+    } else {
+      toast(d.error || 'Erro ao aprovar.', 'err');
+    }
+  } catch (e) {
+    toast('Erro de rede.', 'err');
+  }
+}
+
+async function rejectAccessRequest(tgId) {
+  if (!_SUP) return;
+  if (!confirm('Recusar acesso e fechar o aplicativo para o usuário ' + tgId + '?')) return;
+  try {
+    const r = await apiFetch('/api/admin/supreme/requests/reject', {
+      method: 'POST',
+      body: JSON.stringify({ tg_id: tgId, note: 'Recusado pelo Admin Supremo' })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast(d.message || 'Solicitação recusada.', 'info');
+      loadSupremeMembers();
+    } else {
+      toast(d.error || 'Erro ao recusar.', 'err');
+    }
+  } catch (e) {
+    toast('Erro de rede.', 'err');
   }
 }
 

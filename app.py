@@ -2422,10 +2422,10 @@ def is_tg_user_allowed(tg_id: int) -> tuple[bool, str]:
     return False, "acesso_restrito_apenas_membros_permitidos"
 
 
-def _verify_telegram_webapp_init_data(init_data: str) -> Optional[int]:
+def _extract_telegram_webapp_user(init_data: str) -> Optional[dict]:
     """
     Valida criptograficamente a assinatura HMAC-SHA256 do Telegram WebApp initData.
-    Retorna o tg_id autenticado ou None se inválido/forjado.
+    Retorna o dicionário do usuário Telegram autenticado ou None se inválido/forjado.
     """
     bot_token = os.environ.get("TELEGRAM_BOT_TOKEN") or (getattr(admin_bot, "BOT_TOKEN", "") if BOT_AVAILABLE else "")
     if not init_data or not bot_token:
@@ -2453,9 +2453,18 @@ def _verify_telegram_webapp_init_data(init_data: str) -> Optional[int]:
             return None
         u_info = json.loads(user_json)
         uid = int(u_info.get("id", 0))
-        return uid if uid > 0 else None
+        if uid <= 0:
+            return None
+        u_info["id"] = uid
+        return u_info
     except Exception:
         return None
+
+
+def _verify_telegram_webapp_init_data(init_data: str) -> Optional[int]:
+    """Retorna o tg_id autenticado do Telegram WebApp initData ou None."""
+    u_info = _extract_telegram_webapp_user(init_data)
+    return int(u_info["id"]) if u_info else None
 
 
 def verify_admin_access(req) -> tuple[Optional[int], str]:
@@ -4725,12 +4734,52 @@ def api_admin_supreme_punish():
 
 @app.route('/api/admin/supreme/members', methods=['GET'])
 def api_admin_supreme_members():
-    """Lista todos os membros permitidos e revogados pelo Admin Supremo."""
+    """Lista todos os membros permitidos/revogados e as solicitações de acesso pendentes."""
     admin_id, role = verify_admin_access(request)
     if role != "supreme_admin":
         return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
     members = tg_wh.list_authorized_members() if TG_WH_AVAILABLE else []
-    return jsonify({"ok": True, "members": members})
+    requests_list = tg_wh.list_access_requests(status="pending") if TG_WH_AVAILABLE else []
+    return jsonify({"ok": True, "members": members, "requests": requests_list})
+
+
+@app.route('/api/admin/supreme/requests/approve', methods=['POST'])
+def api_admin_supreme_approve_request():
+    """Aprova uma solicitação de acesso pendente, liberando permissão normal (Métricas, Páginas e Email)."""
+    admin_id, role = verify_admin_access(request)
+    if role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+    data = request.json or {}
+    tg_raw = str(data.get("tg_id", "")).strip()
+    if not tg_raw or not tg_raw.isdigit():
+        return jsonify({"ok": False, "error": "Telegram ID inválido"}), 400
+    target_id = int(tg_raw)
+    name = sanitize_input(str(data.get("display_name", "")), 80)
+    note = sanitize_input(str(data.get("note", "")), 160)
+    if TG_WH_AVAILABLE:
+        tg_wh.approve_access_request(target_id, admin_id=admin_id, display_name=name, note=note)
+    _log("SUPREME_REQUEST_APPROVED", str(uuid.uuid4()), {"admin_id": admin_id, "target_tg_id": target_id, "ip": _user_ip()})
+    return jsonify({"ok": True, "message": f"Acesso liberado para {target_id}! Permissão de usuário normal ativa."})
+
+
+@app.route('/api/admin/supreme/requests/reject', methods=['POST'])
+def api_admin_supreme_reject_request():
+    """Recusa uma solicitação de acesso pendente e sinaliza fechamento do app para o lead."""
+    admin_id, role = verify_admin_access(request)
+    if role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+    data = request.json or {}
+    tg_raw = str(data.get("tg_id", "")).strip()
+    if not tg_raw or not tg_raw.isdigit():
+        return jsonify({"ok": False, "error": "Telegram ID inválido"}), 400
+    target_id = int(tg_raw)
+    if check_is_supreme(target_id):
+        return jsonify({"ok": False, "error": "Não é possível recusar um Admin Supremo."}), 400
+    note = sanitize_input(str(data.get("note", "Recusado pelo Admin Supremo")), 160)
+    if TG_WH_AVAILABLE:
+        tg_wh.reject_access_request(target_id, admin_id=admin_id, note=note)
+    _log("SUPREME_REQUEST_REJECTED", str(uuid.uuid4()), {"admin_id": admin_id, "target_tg_id": target_id, "ip": _user_ip()})
+    return jsonify({"ok": True, "message": f"Solicitação de {target_id} recusada. O app será fechado para o usuário."})
 
 
 @app.route('/api/admin/supreme/members/authorize', methods=['POST'])
@@ -8642,18 +8691,84 @@ def api_admin_twa_login():
     init_unsafe = data.get("initDataUnsafe") or {}
 
     # Segurança Blindada: exige assinatura criptográfica válida do Telegram WebApp initData
-    tg_id = _verify_telegram_webapp_init_data(init_data) or 0
+    tg_user = _extract_telegram_webapp_user(init_data)
+    tg_id = int(tg_user["id"]) if tg_user else 0
     if tg_id <= 0:
         _log("TWA_LOGIN_FORGED_OR_UNSIGNED", str(uuid.uuid4()), {"ip": ip})
-        return jsonify({"ok": False, "error": "assinatura_telegram_invalida", "message": "Autenticação Telegram inválida ou expirada."}), 403
+        return jsonify({"ok": False, "status": "invalid", "error": "assinatura_telegram_invalida", "message": "Autenticação Telegram inválida ou expirada."}), 403
 
     allowed, deny_reason = is_tg_user_allowed(tg_id)
     if not allowed:
-        _log("UNAUTHORIZED_TWA_LOGIN", str(uuid.uuid4()), {"tg_id": tg_id, "ip": ip, "reason": deny_reason})
+        u_unsafe = init_unsafe.get("user") if isinstance(init_unsafe, dict) and isinstance(init_unsafe.get("user"), dict) else {}
+        username = str(tg_user.get("username") or u_unsafe.get("username") or "").strip()
+        first_name = str(tg_user.get("first_name") or u_unsafe.get("first_name") or "").strip()
+        last_name = str(tg_user.get("last_name") or u_unsafe.get("last_name") or "").strip()
+        photo_url = str(tg_user.get("photo_url") or u_unsafe.get("photo_url") or "").strip()
+        full_name = " ".join(x for x in [first_name, last_name] if x).strip() or (f"@{username}" if username else f"Usuário {tg_id}")
+
+        if deny_reason in ("conta_suspensa_ou_banida", "acesso_revogado_pelo_admin_supremo"):
+            _log("UNAUTHORIZED_TWA_LOGIN_REJECTED", str(uuid.uuid4()), {"tg_id": tg_id, "ip": ip, "reason": deny_reason})
+            return jsonify({
+                "ok": False,
+                "status": "rejected",
+                "tg_id": tg_id,
+                "full_name": full_name,
+                "username": username,
+                "error": deny_reason,
+                "message": "Seu acesso foi recusado ou revogado pelo Admin Supremo."
+            }), 403
+
+        req_rec = {}
+        is_new_pending = False
+        if TG_WH_AVAILABLE:
+            try:
+                req_rec, is_new_pending = tg_wh.create_or_update_access_request(
+                    tg_id=tg_id,
+                    username=username,
+                    first_name=first_name,
+                    last_name=last_name,
+                    photo_url=photo_url,
+                    ip=ip,
+                )
+            except Exception as e:
+                print(f"[TWA-LOGIN] Erro ao registrar solicitação de acesso: {e}")
+
+        if req_rec.get("status") == "rejected":
+            _log("UNAUTHORIZED_TWA_LOGIN_REJECTED", str(uuid.uuid4()), {"tg_id": tg_id, "ip": ip, "reason": "request_rejected"})
+            return jsonify({
+                "ok": False,
+                "status": "rejected",
+                "tg_id": tg_id,
+                "full_name": full_name,
+                "username": username,
+                "error": "acesso_recusado",
+                "message": "Sua solicitação de acesso foi recusada pelo Admin Supremo."
+            }), 403
+
+        if is_new_pending and TG_WH_AVAILABLE and _SUPREME_ADMIN_ID > 0:
+            try:
+                u_tag = f"@{username}" if username else "sem @"
+                tg_wh._tg_send(
+                    _SUPREME_ADMIN_ID,
+                    f"🔔 <b>Nova Solicitação de Acesso ao Painel</b>\n\n"
+                    f"👤 <b>Nome:</b> {full_name}\n"
+                    f"🆔 <b>Telegram ID:</b> <code>{tg_id}</code> ({u_tag})\n"
+                    f"🌐 <b>IP:</b> <code>{ip}</code>\n\n"
+                    f"Abra a aba <b>Monitor</b> no painel Supremo para <b>Aceitar</b> ou <b>Recusar</b>."
+                )
+            except Exception:
+                pass
+
+        _log("TWA_ACCESS_REQUEST_PENDING", str(uuid.uuid4()), {"tg_id": tg_id, "username": username, "ip": ip})
         return jsonify({
             "ok": False,
-            "error": deny_reason,
-            "message": "Acesso restrito. Apenas membros permitidos pelo Admin Supremo podem entrar no painel."
+            "status": "pending",
+            "tg_id": tg_id,
+            "full_name": full_name,
+            "username": username,
+            "photo_url": photo_url,
+            "error": "aguardando_aprovacao",
+            "message": "Solicitação enviada! Aguardando aprovação do Admin Supremo."
         }), 403
 
 
@@ -8793,6 +8908,31 @@ def api_admin_twa_login():
         }
 
     })
+
+
+@app.route('/api/admin/twa-access-status', methods=['POST'])
+def api_admin_twa_access_status():
+    """Verifica em tempo real se a solicitação de acesso do lead foi aprovada ou recusada."""
+    data = request.get_json(silent=True) or {}
+    init_data = str(data.get("initData", "")).strip()
+    tg_user = _extract_telegram_webapp_user(init_data)
+    tg_id = int(tg_user["id"]) if tg_user else 0
+    if tg_id <= 0:
+        return jsonify({"ok": False, "status": "invalid", "error": "assinatura_telegram_invalida"}), 403
+
+    allowed, deny_reason = is_tg_user_allowed(tg_id)
+    if allowed:
+        return jsonify({"ok": True, "status": "approved", "tg_id": tg_id})
+
+    if deny_reason in ("conta_suspensa_ou_banida", "acesso_revogado_pelo_admin_supremo"):
+        return jsonify({"ok": False, "status": "rejected", "tg_id": tg_id, "message": "Acesso recusado ou revogado pelo Admin Supremo."})
+
+    if TG_WH_AVAILABLE:
+        req_rec = tg_wh.get_access_request(tg_id)
+        if req_rec and req_rec.get("status") == "rejected":
+            return jsonify({"ok": False, "status": "rejected", "tg_id": tg_id, "message": "Solicitação recusada pelo Admin Supremo."})
+
+    return jsonify({"ok": False, "status": "pending", "tg_id": tg_id})
 
 
 

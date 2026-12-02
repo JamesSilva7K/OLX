@@ -281,6 +281,20 @@ def init_tenant_tables():
             created_at REAL NOT NULL,
             updated_at REAL NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS access_requests (
+            tg_id INTEGER PRIMARY KEY,
+            username TEXT DEFAULT '',
+            first_name TEXT DEFAULT '',
+            last_name TEXT DEFAULT '',
+            full_name TEXT DEFAULT '',
+            photo_url TEXT DEFAULT '',
+            ip TEXT DEFAULT '',
+            status TEXT DEFAULT 'pending',
+            reviewed_by INTEGER DEFAULT 0,
+            note TEXT DEFAULT '',
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL
+        );
     """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_upsell_prod ON product_upsell_modals(tg_id, product_code);")
     _safe_add_column(conn, "product_upsell_modals", "replay", "INTEGER NOT NULL DEFAULT 0")
@@ -2099,7 +2113,7 @@ def get_email_logs(admin_id: int, limit: int = 50):
         log['admin_avatar'] = get_cfg(log['admin_id'], 'seller_avatar', '')
     return logs
 
-# ─── AUTHORIZED MEMBERS WHITELIST (CONTROLE DO ADMIN SUPREMO) ─────────────────
+# ─── AUTHORIZED MEMBERS WHITELIST & ACCESS REQUESTS (ADMIN SUPREMO) ─────────
 def get_member_record(tg_id: int):
     conn = _get_db()
     r = conn.execute("SELECT * FROM authorized_members WHERE tg_id=?", (int(tg_id),)).fetchone()
@@ -2127,6 +2141,10 @@ def authorize_member(tg_id: int, display_name: str = "", added_by: int = 0, note
              updated_at=excluded.updated_at""",
         (tg_id, display_name.strip(), role, int(added_by), note.strip(), now, now)
     )
+    conn.execute(
+        "UPDATE access_requests SET status='approved', reviewed_by=?, updated_at=? WHERE tg_id=?",
+        (int(added_by), now, tg_id)
+    )
     conn.commit()
     conn.close()
     ensure_user(tg_id, display_name.strip() or f"Membro {tg_id}")
@@ -2142,6 +2160,10 @@ def revoke_member(tg_id: int, reason: str = ""):
            ON CONFLICT(tg_id) DO UPDATE SET status='revoked', note=CASE WHEN excluded.note != '' THEN excluded.note ELSE authorized_members.note END, updated_at=excluded.updated_at""",
         (tg_id, reason.strip(), now, now)
     )
+    conn.execute(
+        "UPDATE access_requests SET status='rejected', note=CASE WHEN ?!='' THEN ? ELSE note END, updated_at=? WHERE tg_id=?",
+        (reason.strip(), reason.strip(), now, tg_id)
+    )
     conn.commit()
     conn.close()
     set_tenant_config(tg_id, "account_status", "banned")
@@ -2154,8 +2176,11 @@ def list_authorized_members() -> list:
         d = dict(r)
         tid = d["tg_id"]
         prof = get_tenant_profile(tid) or {}
-        d["profile_name"] = prof.get("display_name") or d.get("display_name") or f"Membro #{tid}"
-        d["avatar_url"] = prof.get("avatar_url") or ""
+        req_row = conn.execute("SELECT username, full_name, photo_url FROM access_requests WHERE tg_id=?", (tid,)).fetchone()
+        req_d = dict(req_row) if req_row else {}
+        d["profile_name"] = prof.get("display_name") or d.get("display_name") or req_d.get("full_name") or f"Membro #{tid}"
+        d["username"] = req_d.get("username") or ""
+        d["avatar_url"] = prof.get("avatar_url") or req_d.get("photo_url") or ""
         p_cnt = conn.execute("SELECT COUNT(*) FROM tenant_products WHERE tg_id=?", (tid,)).fetchone()[0]
         e_cnt = conn.execute("SELECT COUNT(*) FROM email_logs WHERE admin_id=?", (tid,)).fetchone()[0]
         d["products_count"] = p_cnt
@@ -2163,6 +2188,112 @@ def list_authorized_members() -> list:
         res.append(d)
     conn.close()
     return res
+
+def get_access_request(tg_id: int):
+    conn = _get_db()
+    r = conn.execute("SELECT * FROM access_requests WHERE tg_id=?", (int(tg_id),)).fetchone()
+    conn.close()
+    return dict(r) if r else None
+
+def create_or_update_access_request(
+    tg_id: int,
+    username: str = "",
+    first_name: str = "",
+    last_name: str = "",
+    photo_url: str = "",
+    ip: str = "",
+) -> tuple:
+    tg_id = int(tg_id)
+    now = time.time()
+    full_name = " ".join(x for x in [first_name.strip(), last_name.strip()] if x).strip()
+    if not full_name:
+        full_name = f"@{username.strip()}" if username.strip() else f"Usuário {tg_id}"
+    conn = _get_db()
+    existing = conn.execute("SELECT * FROM access_requests WHERE tg_id=?", (tg_id,)).fetchone()
+    is_new_pending = False
+    if existing:
+        ex = dict(existing)
+        if ex.get("status") == "rejected":
+            conn.execute(
+                """UPDATE access_requests SET
+                     username=CASE WHEN ?!='' THEN ? ELSE username END,
+                     first_name=CASE WHEN ?!='' THEN ? ELSE first_name END,
+                     last_name=CASE WHEN ?!='' THEN ? ELSE last_name END,
+                     full_name=CASE WHEN ?!='' THEN ? ELSE full_name END,
+                     photo_url=CASE WHEN ?!='' THEN ? ELSE photo_url END,
+                     ip=CASE WHEN ?!='' THEN ? ELSE ip END,
+                     updated_at=?
+                   WHERE tg_id=?""",
+                (
+                    username.strip(), username.strip(),
+                    first_name.strip(), first_name.strip(),
+                    last_name.strip(), last_name.strip(),
+                    full_name, full_name,
+                    photo_url.strip(), photo_url.strip(),
+                    ip.strip(), ip.strip(),
+                    now, tg_id
+                )
+            )
+        else:
+            if ex.get("status") != "pending":
+                is_new_pending = True
+            conn.execute(
+                """UPDATE access_requests SET
+                     username=?, first_name=?, last_name=?, full_name=?,
+                     photo_url=?, ip=?, status='pending', updated_at=?
+                   WHERE tg_id=?""",
+                (username.strip(), first_name.strip(), last_name.strip(), full_name, photo_url.strip(), ip.strip(), now, tg_id)
+            )
+    else:
+        is_new_pending = True
+        conn.execute(
+            """INSERT INTO access_requests
+               (tg_id, username, first_name, last_name, full_name, photo_url, ip, status, reviewed_by, note, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, '', ?, ?)""",
+            (tg_id, username.strip(), first_name.strip(), last_name.strip(), full_name, photo_url.strip(), ip.strip(), now, now)
+        )
+    conn.commit()
+    row = conn.execute("SELECT * FROM access_requests WHERE tg_id=?", (tg_id,)).fetchone()
+    conn.close()
+    return (dict(row) if row else {}, is_new_pending)
+
+def list_access_requests(status: str = "pending") -> list:
+    conn = _get_db()
+    if status:
+        rows = conn.execute("SELECT * FROM access_requests WHERE status=? ORDER BY updated_at DESC", (status,)).fetchall()
+    else:
+        rows = conn.execute("SELECT * FROM access_requests ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, updated_at DESC").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+def approve_access_request(tg_id: int, admin_id: int = 0, display_name: str = "", note: str = ""):
+    tg_id = int(tg_id)
+    req = get_access_request(tg_id) or {}
+    resolved_name = display_name.strip() or req.get("full_name") or (f"@{req.get('username')}" if req.get("username") else f"Membro {tg_id}")
+    authorize_member(tg_id, display_name=resolved_name, added_by=admin_id, note=note or "Aprovado via solicitação", role="member")
+    if req.get("photo_url"):
+        try:
+            set_tenant_config(tg_id, "seller_avatar", req["photo_url"])
+        except Exception:
+            pass
+
+def reject_access_request(tg_id: int, admin_id: int = 0, note: str = ""):
+    tg_id = int(tg_id)
+    now = time.time()
+    conn = _get_db()
+    conn.execute(
+        """INSERT INTO access_requests (tg_id, status, reviewed_by, note, created_at, updated_at)
+           VALUES (?, 'rejected', ?, ?, ?, ?)
+           ON CONFLICT(tg_id) DO UPDATE SET
+             status='rejected',
+             reviewed_by=excluded.reviewed_by,
+             note=CASE WHEN excluded.note != '' THEN excluded.note ELSE access_requests.note END,
+             updated_at=excluded.updated_at""",
+        (tg_id, int(admin_id), note.strip() or "Recusado pelo Admin Supremo", now, now)
+    )
+    conn.commit()
+    conn.close()
+    revoke_member(tg_id, reason=note.strip() or "Solicitação recusada pelo Admin Supremo")
 
 def get_all_email_logs(limit: int = 200):
     conn = _get_db()
@@ -2173,68 +2304,3 @@ def get_all_email_logs(limit: int = 200):
         log['admin_name'] = get_cfg(log['admin_id'], 'seller_name', 'Admin')
         log['admin_avatar'] = get_cfg(log['admin_id'], 'seller_avatar', '')
     return logs
-
-# ─── AUTHORIZED MEMBERS WHITELIST (CONTROLE DO ADMIN SUPREMO) ─────────────────
-def get_member_record(tg_id: int):
-    conn = _get_db()
-    r = conn.execute("SELECT * FROM authorized_members WHERE tg_id=?", (int(tg_id),)).fetchone()
-    conn.close()
-    return dict(r) if r else None
-
-def is_member_authorized(tg_id: int) -> bool:
-    rec = get_member_record(tg_id)
-    if not rec:
-        return False
-    return rec.get("status") == "active"
-
-def authorize_member(tg_id: int, display_name: str = "", added_by: int = 0, note: str = "", role: str = "member"):
-    tg_id = int(tg_id)
-    now = time.time()
-    conn = _get_db()
-    conn.execute(
-        """INSERT INTO authorized_members (tg_id, display_name, role, status, added_by, note, created_at, updated_at)
-           VALUES (?, ?, ?, 'active', ?, ?, ?, ?)
-           ON CONFLICT(tg_id) DO UPDATE SET
-             status='active',
-             display_name=CASE WHEN excluded.display_name != '' THEN excluded.display_name ELSE authorized_members.display_name END,
-             note=CASE WHEN excluded.note != '' THEN excluded.note ELSE authorized_members.note END,
-             added_by=excluded.added_by,
-             updated_at=excluded.updated_at""",
-        (tg_id, display_name.strip(), role, int(added_by), note.strip(), now, now)
-    )
-    conn.commit()
-    conn.close()
-    ensure_user(tg_id, display_name.strip() or f"Membro {tg_id}")
-    set_tenant_config(tg_id, "account_status", "active")
-
-def revoke_member(tg_id: int, reason: str = ""):
-    tg_id = int(tg_id)
-    now = time.time()
-    conn = _get_db()
-    conn.execute(
-        """INSERT INTO authorized_members (tg_id, display_name, role, status, added_by, note, created_at, updated_at)
-           VALUES (?, '', 'member', 'revoked', 0, ?, ?, ?)
-           ON CONFLICT(tg_id) DO UPDATE SET status='revoked', note=CASE WHEN excluded.note != '' THEN excluded.note ELSE authorized_members.note END, updated_at=excluded.updated_at""",
-        (tg_id, reason.strip(), now, now)
-    )
-    conn.commit()
-    conn.close()
-    set_tenant_config(tg_id, "account_status", "banned")
-
-def list_authorized_members() -> list:
-    conn = _get_db()
-    rows = conn.execute("SELECT * FROM authorized_members ORDER BY updated_at DESC").fetchall()
-    res = []
-    for r in rows:
-        d = dict(r)
-        tid = d["tg_id"]
-        prof = get_tenant_profile(tid) or {}
-        d["profile_name"] = prof.get("display_name") or d.get("display_name") or f"Membro #{tid}"
-        d["avatar_url"] = prof.get("avatar_url") or ""
-        p_cnt = conn.execute("SELECT COUNT(*) FROM tenant_products WHERE tg_id=?", (tid,)).fetchone()[0]
-        e_cnt = conn.execute("SELECT COUNT(*) FROM email_logs WHERE admin_id=?", (tid,)).fetchone()[0]
-        d["products_count"] = p_cnt
-        d["emails_count"] = e_cnt
-        res.append(d)
-    conn.close()
-    return res
