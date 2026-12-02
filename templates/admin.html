@@ -8002,11 +8002,11 @@ function copyU7WebhookCmd() {
 }
 
 async function saveUniaoPayConfig() {
-  const apiKey = document.getElementById('u7-api-key').value.trim();
-  const baseUrl = document.getElementById('u7-base-url').value.trim();
-  const fallback = document.getElementById('u7-fallback-toggle').checked;
+  const apiKey = document.getElementById('u7-api-key')?.value.trim() || '';
+  const baseUrl = document.getElementById('u7-base-url')?.value.trim() || '';
+  const fallback = !!document.getElementById('u7-fallback-toggle')?.checked;
   const btn = document.getElementById('u7-save-btn');
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
   try {
     const r = await apiFetch('/api/admin/uniaopay/config', {
       method: 'POST',
@@ -8015,103 +8015,41 @@ async function saveUniaoPayConfig() {
     const d = await r.json();
     if (d.ok) {
       toast('Configuração da União 7 Pay salva!', 'ok');
-      await loadUniaoPayConfig();
+      if (typeof loadUniaoPayConfig === 'function') await loadUniaoPayConfig();
     } else {
-      toast(d.error || 'Erro ao salvar.', 'err');
+      toast(d.error || 'Erro ao salvar configuração.', 'err');
     }
-  } catch(e) {
-    toast('Erro de conexão.', 'err');
+  } catch (e) {
+    toast('Erro de rede: ' + e.message, 'err');
   } finally {
-    btn.disabled = false;
-  }
-}
-
-async function saveUniaoPayFallbackState(active) {
-  const trk = document.getElementById('u7-fb-trk');
-  if (trk) {
-    trk.style.background = active ? '#22c55e' : 'rgba(255,255,255,0.12)';
-    const thumb = trk.querySelector('.u-sw-thumb');
-    if (thumb) thumb.style.left = active ? '18px' : '2px';
-  }
-  await saveUniaoPayConfig();
-}
-
-async function toggleU7AsPrimary() {
-  const badge = document.getElementById('u7-status-badge');
-  const isPrimary = badge && badge.textContent.includes('PRIMÁRIO');
-  try {
-    const r = await apiFetch('/api/admin/uniaopay/activate', {
-      method: 'POST',
-      body: JSON.stringify({ active: !isPrimary })
-    });
-    const d = await r.json();
-    if (d.ok) {
-      toast(d.message || 'Status alterado!', 'ok');
-      await loadUniaoPayConfig();
-      if (typeof loadVaultGateways === 'function') loadVaultGateways();
-    } else {
-      toast(d.error || 'Erro.', 'err');
-    }
-  } catch(e) {
-    toast('Erro de conexão.', 'err');
+    if (btn) btn.disabled = false;
   }
 }
 
 async function testUniaoPayConn(btn) {
-  if (btn) { btn.disabled = true; btn.textContent = 'Testando...'; }
   const resBox = document.getElementById('u7-test-result');
+  if (!resBox) return;
   resBox.style.display = 'block';
-  resBox.style.background = 'rgba(255,255,255,0.03)';
-  resBox.style.border = '1px solid rgba(255,255,255,0.08)';
-  resBox.style.color = 'var(--c-t2)';
-  resBox.innerHTML = `
-    <div style="display:flex;align-items:center;gap:8px">
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14" style="animation:spin 1s linear infinite;flex-shrink:0"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-      Testando conexão inteligente com a União 7 Pay (bypass anti-bot ativo)...
-    </div>`;
-
-  const apiKey = document.getElementById('u7-api-key').value.trim();
-  const baseUrl = document.getElementById('u7-base-url').value.trim() || 'https://meupagamento.site/api/v1/uniaopay/pix/create';
-
+  resBox.style.background = 'rgba(59,130,246,0.08)';
+  resBox.style.border = '1px solid rgba(59,130,246,0.25)';
+  resBox.style.color = '#93C5FD';
+  resBox.textContent = 'Testando conexão com a União 7 Pay...';
+  if (btn) btn.disabled = true;
+  const t0 = Date.now();
   try {
-    const t0 = performance.now();
-    const r = await apiFetch('/api/admin/uniaopay/test', {
-      method: 'POST',
-      body: JSON.stringify({ api_key: apiKey, base_url: baseUrl, amount: 20.00 })
-    });
-    
-    if (!r) throw new Error('Falha na comunicação com o servidor.');
-    
+    const r = await apiFetch('/api/admin/uniaopay/test', { method: 'POST' });
     const d = await r.json();
-    const elapsed = d.elapsed_ms || Math.round(performance.now() - t0);
-    const methodTag = d.method ? `<span style="font-size:9px;background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:10px;color:var(--c-t3)">${d.method}</span>` : '';
-
-    if (d && d.ok === true) {
-      // ✅ SUCESSO REAL
+    const elapsed = Date.now() - t0;
+    const methodTag = d.method ? `<span style="font-size:9px;opacity:0.6;margin-left:4px">[${d.method}]</span>` : '';
+    if (d.ok) {
       resBox.style.background = 'rgba(16,185,129,0.08)';
       resBox.style.border = '1px solid rgba(16,185,129,0.25)';
       resBox.style.color = '#34D399';
-      resBox.innerHTML = `
-        <div style="font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:7px">
-          <svg fill="none" viewBox="0 0 24 24" stroke="#34D399" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
-          Conexão validada com sucesso! ${methodTag}
-        </div>
-        <div style="font-size:10.5px;color:rgba(255,255,255,0.75);margin-bottom:3px">
-          ${d.message || 'API Key aceita pela União 7 Pay.'}
-        </div>
-        <div style="font-size:10px;color:rgba(255,255,255,0.4)">
-          Latência: <b>${elapsed}ms</b>
-          ${d.endpoint_tested ? ` · Endpoint: <code style="font-size:9px">${d.endpoint_tested}</code>` : ''}
-          ${d.transaction_id ? ` · TX: <code>${d.transaction_id}</code>` : ''}
-          ${d.pix_code ? ` · Pix OK: ${d.pix_code.slice(0, 35)}...` : ''}
-        </div>
-      `;
-      toast('União 7 Pay conectada com sucesso!', 'ok');
-
-    } else if (d && (d.warning === true || d.ok === null)) {
-      // ⚠️ INCONCLUSIVO (Cloudflare bloqueou o teste, mas não significa chave errada)
+      resBox.innerHTML = `<div style="font-weight:800;margin-bottom:4px">Conexão OK ${methodTag}</div><div style="font-size:10.5px;color:rgba(255,255,255,0.75)">${d.message || 'API respondendo normalmente.'}</div><div style="font-size:9.5px;color:rgba(255,255,255,0.35);margin-top:4px">Latência: ${elapsed}ms</div>`;
+      toast('União 7 Pay conectada!', 'ok');
+    } else if (d.inconclusive) {
       resBox.style.background = 'rgba(251,146,60,0.08)';
-      resBox.style.border = '1px solid rgba(251,146,60,0.3)';
+      resBox.style.border = '1px solid rgba(251,146,60,0.25)';
       resBox.style.color = '#FB923C';
       resBox.innerHTML = `
         <div style="font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:7px">
@@ -8127,9 +8065,7 @@ async function testUniaoPayConn(btn) {
         <div style="font-size:9.5px;color:rgba(255,255,255,0.35);margin-top:4px">Latência: ${elapsed}ms</div>
       `;
       toast('Teste inconclusivo — Cloudflare ativo. Veja o painel.', 'warn');
-
     } else {
-      // ❌ ERRO REAL (chave inválida, URL errada, etc.)
       let errMsg = d.error || d.message || 'Falha ao processar teste na União 7 Pay';
       if (errMsg.includes('<') && errMsg.includes('>')) {
         errMsg = errMsg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
