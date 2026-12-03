@@ -10257,9 +10257,11 @@ def api_admin_send_email():
                                    .replace('[TEXTO_BOTAO]', btn_text) \
                                    .replace('{{texto_botao}}', btn_text)
         
-        # Se for template salvo ou contiver imagens relativas
-        html_content = html_content.replace('./images/', f'{host_url}/static/email_images/')
-        html_content = html_content.replace('/static/email_images/', f'{host_url}/static/email_images/')
+        # Se for template salvo ou contiver imagens relativas (sempre usa HTTPS do domínio público)
+        html_content = html_content.replace('./images/', f'{release_base_url}/static/email_images/')
+        html_content = html_content.replace('/static/email_images/', f'{release_base_url}/static/email_images/')
+        if 'http://' in html_content and '/static/email_images/' in html_content:
+            html_content = re.sub(r'https?://[^/]+/static/email_images/', f'{release_base_url}/static/email_images/', html_content)
 
     if not html_content:
         return jsonify({"ok": False, "error": "HTML content missing"}), 400
