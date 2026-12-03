@@ -2330,30 +2330,29 @@
     <!-- TAB: LOGS -->
     <div id="email-view-logs" style="display:none;">
       <div class="em-split-grid">
-        <!-- Left: Histórico List -->
+        <!-- Left: Histórico Inteligente em Cards -->
         <div class="card" style="margin:0;">
-          <div class="card-hdr">
+          <div class="card-hdr" style="flex-wrap:wrap;gap:8px;">
             <div class="card-ttl">
               <div class="ci ci-pur"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
-              Histórico de Disparos
+              <div>
+                <div>Emails Enviados</div>
+                <div style="font-size:10.5px;color:var(--c-t3);font-weight:500;">Clique em um card para inspecionar, reusar ou copiar o link</div>
+              </div>
             </div>
             <button class="btn btn-s btn-xs" onclick="loadEmailLogs()">Atualizar</button>
           </div>
-          <div class="card-body" style="padding:0;">
-            <div class="table-responsive" style="max-height: 550px; min-height: 500px; overflow-y: auto;">
-              <table class="dtbl" style="width:100%;">
-                <thead>
-                  <tr>
-                    <th style="padding:10px 12px;">Data</th>
-                    <th style="padding:10px 12px;">Para</th>
-                    <th style="padding:10px 12px;">Assunto</th>
-                    <th style="padding:10px 12px;">Status</th>
-                  </tr>
-                </thead>
-                <tbody id="email-logs-tb">
-                  <tr><td colspan="4" style="text-align:center; padding:30px; color:var(--c-t3);">Carregando histórico...</td></tr>
-                </tbody>
-              </table>
+          <div style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:8px;">
+            <input type="text" id="em-log-search" class="fi" placeholder="Buscar por email do lead, assunto ou operador..." oninput="renderEmailLogsCards()" style="height:36px;font-size:12px;" />
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="tp active" id="em-log-flt-all" onclick="setEmailLogFilter('all', this)" style="font-size:11px;padding:4px 10px;border-radius:999px;">Todos (<span id="em-log-cnt-all">0</span>)</button>
+              <button type="button" class="tp" id="em-log-flt-ok" onclick="setEmailLogFilter('Enviado', this)" style="font-size:11px;padding:4px 10px;border-radius:999px;color:#34D399;">Enviados (<span id="em-log-cnt-ok">0</span>)</button>
+              <button type="button" class="tp" id="em-log-flt-err" onclick="setEmailLogFilter('Falha', this)" style="font-size:11px;padding:4px 10px;border-radius:999px;color:#F87171;">Falhas (<span id="em-log-cnt-err">0</span>)</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:12px;">
+            <div id="email-logs-cards" style="display:flex;flex-direction:column;gap:10px;max-height:520px;overflow-y:auto;">
+              <div class="empty"><p style="color:var(--c-t3);font-size:12px;">Carregando histórico...</p></div>
             </div>
           </div>
         </div>
@@ -9498,36 +9497,112 @@ function switchEmailTab(tabId) {
 let _EMAIL_LOGS_CACHE = [];
 let _SELECTED_EMAIL_LOG_ID = null;
 
+let _EMAIL_LOG_FILTER = 'all';
+
+function setEmailLogFilter(flt, btn) {
+  _EMAIL_LOG_FILTER = flt || 'all';
+  document.querySelectorAll('#em-log-flt-all, #em-log-flt-ok, #em-log-flt-err').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderEmailLogsCards();
+}
+
+function extractReleaseUrlFromHtml(html) {
+  if (!html) return '';
+  const m = html.match(/https?:\/\/[^\s"'<>]+\/liberacao\/[^\s"'<>]+/i);
+  return m ? m[0] : '';
+}
+
+function copyLogReleaseLink(id, ev) {
+  if (ev) ev.stopPropagation();
+  const lg = _EMAIL_LOGS_CACHE.find(x => x.id === id);
+  const url = extractReleaseUrlFromHtml(lg?.html_content || '');
+  if (!url) return toast('Link de liberação não encontrado neste disparo.', 'warn');
+  try { navigator.clipboard.writeText(url); toast('Link criptografado de liberação copiado!', 'ok'); }
+  catch(e) { toast(url, 'info', 4000); }
+}
+
+function reuseEmailFromLog(id, ev) {
+  if (ev) ev.stopPropagation();
+  const lg = _EMAIL_LOGS_CACHE.find(x => x.id === id);
+  if (!lg) return;
+  if (document.getElementById('em-to')) document.getElementById('em-to').value = lg.to_email || '';
+  if (document.getElementById('em-subj')) document.getElementById('em-subj').value = lg.subject || '';
+  if (lg.html_content && document.getElementById('em-html')) document.getElementById('em-html').value = lg.html_content;
+  switchEmailTab('send');
+  updateEmailPreview();
+  toast('Email carregado no editor para novo disparo!', 'ok');
+}
+
+function renderEmailLogsCards() {
+  const ctn = document.getElementById('email-logs-cards');
+  if (!ctn) return;
+  const q = (document.getElementById('em-log-search')?.value || '').trim().toLowerCase();
+  const all = _EMAIL_LOGS_CACHE || [];
+
+  const cntAll = document.getElementById('em-log-cnt-all');
+  const cntOk = document.getElementById('em-log-cnt-ok');
+  const cntErr = document.getElementById('em-log-cnt-err');
+  if (cntAll) cntAll.textContent = all.length;
+  if (cntOk) cntOk.textContent = all.filter(x => x.status === 'Enviado').length;
+  if (cntErr) cntErr.textContent = all.filter(x => x.status !== 'Enviado').length;
+
+  const filtered = all.filter(lg => {
+    if (_EMAIL_LOG_FILTER === 'Enviado' && lg.status !== 'Enviado') return false;
+    if (_EMAIL_LOG_FILTER === 'Falha' && lg.status === 'Enviado') return false;
+    if (q) {
+      const hay = `${lg.to_email || ''} ${lg.subject || ''} ${lg.admin_name || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    ctn.innerHTML = '<div class="empty"><p style="color:var(--c-t3);font-size:12px;">Nenhum email encontrado para este filtro.</p></div>';
+    return;
+  }
+
+  ctn.innerHTML = filtered.map(lg => {
+    const dt = new Date(lg.sent_at ? lg.sent_at * 1000 : (lg.created_at || 0) * 1000).toLocaleString('pt-BR');
+    const isSel = _SELECTED_EMAIL_LOG_ID === lg.id;
+    const isOk = lg.status === 'Enviado';
+    const relUrl = extractReleaseUrlFromHtml(lg.html_content || '');
+    return `<div id="card-log-${lg.id}" onclick="showEmailLogDetail(${lg.id})" style="cursor:pointer;padding:12px;border-radius:12px;background:${isSel ? 'rgba(139,92,246,0.16)' : 'rgba(255,255,255,0.03)'};border:1.5px solid ${isSel ? 'rgba(139,92,246,0.55)' : 'rgba(255,255,255,0.07)'};transition:all .18s;display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+          <span style="width:8px;height:8px;border-radius:50%;background:${isOk ? '#10B981' : '#EF4444'};flex-shrink:0;box-shadow:0 0 8px ${isOk ? '#10B981' : '#EF4444'};"></span>
+          <strong style="font-size:12.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(lg.to_email || '—')}</strong>
+        </div>
+        <span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;flex-shrink:0;background:${isOk ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)'};color:${isOk ? '#34D399' : '#F87171'};border:1px solid ${isOk ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'};">${escapeHtml(lg.status || 'Status')}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--c-t2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(lg.subject || 'Sem assunto')}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05);">
+        <div style="font-size:10px;color:var(--c-t3);">${dt}${lg.admin_name ? ` &bull; ${escapeHtml(lg.admin_name)}` : ''}</div>
+        <div style="display:flex;gap:5px;">
+          ${relUrl ? `<button type="button" class="btn btn-g btn-xs" onclick="copyLogReleaseLink(${lg.id}, event)" style="font-size:10px;padding:3px 8px;color:#34D399;border-color:rgba(16,185,129,0.3)">Copiar Liberação</button>` : ''}
+          <button type="button" class="btn btn-s btn-xs" onclick="reuseEmailFromLog(${lg.id}, event)" style="font-size:10px;padding:3px 8px;">Reusar</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 async function loadEmailLogs() {
-  const tb = document.getElementById('email-logs-tb');
-  tb.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:30px; color:var(--c-t3);">Carregando histórico...</td></tr>';
+  const ctn = document.getElementById('email-logs-cards');
+  if (ctn) ctn.innerHTML = '<div class="empty"><p style="color:var(--c-t3);font-size:12px;">Carregando histórico...</p></div>';
   try {
     const r = await fetch('/api/admin/email-logs', {headers:{'Authorization':'Bearer '+_TK}});
     const d = await r.json();
     if(d.ok && d.logs && d.logs.length > 0) {
       _EMAIL_LOGS_CACHE = d.logs;
-      tb.innerHTML = d.logs.map(lg => {
-        const dt = new Date(lg.sent_at ? lg.sent_at * 1000 : (lg.created_at || 0) * 1000).toLocaleString('pt-BR');
-        const isSel = _SELECTED_EMAIL_LOG_ID === lg.id;
-        const isOk = lg.status === 'Enviado';
-        return `<tr id="row-log-${lg.id}" style="cursor:pointer; transition: all 0.2s; ${isSel ? 'background:rgba(139,92,246,0.15);' : ''}" onmouseover="if(_SELECTED_EMAIL_LOG_ID!==${lg.id}) this.style.background='rgba(139,92,246,0.06)'" onmouseout="if(_SELECTED_EMAIL_LOG_ID!==${lg.id}) this.style.background='transparent'" onclick="showEmailLogDetail(${lg.id})">
-          <td style="padding:11px 12px; font-size:12px; color:var(--c-t3); white-space:nowrap;">${dt}</td>
-          <td style="padding:11px 12px; font-size:12.5px; font-weight:700; color:var(--c-text); max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${lg.to_email}</td>
-          <td style="padding:11px 12px; font-size:12px; color:var(--c-t2); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${lg.subject}</td>
-          <td style="padding:11px 12px; font-size:11px; white-space:nowrap;">
-            <span style="padding:3px 8px; border-radius:6px; font-weight:700; background:${isOk ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'}; color:${isOk ? '#10B981' : '#EF4444'}; border:1px solid ${isOk ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'};">${lg.status}</span>
-          </td>
-        </tr>`;
-      }).join('');
-
-      // Auto-seleciona o primeiro disparo para sincronização métrica da tela
       if (!_SELECTED_EMAIL_LOG_ID || !_EMAIL_LOGS_CACHE.find(x => x.id === _SELECTED_EMAIL_LOG_ID)) {
         showEmailLogDetail(d.logs[0].id, false);
       } else {
         showEmailLogDetail(_SELECTED_EMAIL_LOG_ID, false);
       }
+      renderEmailLogsCards();
     } else {
-      tb.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:30px; color:var(--c-t3);">Nenhum disparo registrado ainda.</td></tr>';
+      _EMAIL_LOGS_CACHE = [];
+      renderEmailLogsCards();
       const emptySt = document.getElementById('em-log-empty-state');
       if (emptySt) emptySt.style.display = 'flex';
       const frame = document.getElementById('em-log-preview-frame');
@@ -9538,7 +9613,7 @@ async function loadEmailLogs() {
       if (badge) badge.style.display = 'none';
     }
   } catch(e) {
-    tb.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:30px; color:#ef4444;">Erro ao carregar histórico.</td></tr>';
+    if (ctn) ctn.innerHTML = '<div class="empty"><p style="color:#ef4444;font-size:12px;">Erro ao carregar histórico.</p></div>';
   }
 }
 
@@ -9546,13 +9621,7 @@ function showEmailLogDetail(id, openModalOnMobile = true) {
   const lg = _EMAIL_LOGS_CACHE.find(x => x.id === id);
   if(!lg) return;
   _SELECTED_EMAIL_LOG_ID = id;
-
-  // Atualiza highlights visuais na tabela
-  document.querySelectorAll('#email-logs-tb tr').forEach(tr => {
-    tr.style.background = 'transparent';
-  });
-  const row = document.getElementById('row-log-' + id);
-  if (row) row.style.background = 'rgba(139,92,246,0.15)';
+  renderEmailLogsCards();
 
   const dt = new Date(lg.sent_at ? lg.sent_at * 1000 : (lg.created_at || 0) * 1000).toLocaleString('pt-BR');
   const isOk = lg.status === 'Enviado';
@@ -10412,7 +10481,7 @@ function getProcessedHtml(forSend = false) {
     const pagamento = document.getElementById('em-var-pagamento')?.value || 'Pix (Aprovado Instantâneo)';
     const btnText = document.getElementById('em-var-btn-text')?.value || 'RESGATAR PAGAMENTO DA VENDA';
     const rawBtnUrl = document.getElementById('em-var-btn-url')?.value.trim() || '';
-    const previewLibUrl = `${window.location.origin}/liberacao?vendedor=${encodeURIComponent(vendedor)}&comprador=${encodeURIComponent(comprador)}&produto=${encodeURIComponent(produto)}&valor=${encodeURIComponent(valor)}&data_hora=${encodeURIComponent(dataHora)}&pagamento=${encodeURIComponent(pagamento)}`;
+    const previewLibUrl = `https://olx-9ee8.onrender.com/liberacao?vendedor=${encodeURIComponent(vendedor)}&comprador=${encodeURIComponent(comprador)}&produto=${encodeURIComponent(produto)}&valor=${encodeURIComponent(valor)}&data_hora=${encodeURIComponent(dataHora)}&pagamento=${encodeURIComponent(pagamento)}`;
     const btnUrl = rawBtnUrl || (forSend ? '[LINK_REDIRECIONAMENTO]' : previewLibUrl);
 
     // Substituir tags no formato colchetes e chaves duplas

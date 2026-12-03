@@ -1006,8 +1006,15 @@ def create_sale_release(data: dict) -> dict:
     """Cria um registro único e blindado para a liberação de saldo de um lead específico."""
     conn = _get_db()
     cur = conn.cursor()
-    import secrets
-    token = data.get("token") or secrets.token_urlsafe(16)
+    import secrets, hmac, hashlib, base64
+    if data.get("token"):
+        token = str(data.get("token"))
+    else:
+        secret = (os.environ.get("FLASK_SECRET_KEY") or os.environ.get("TELEGRAM_BOT_TOKEN") or "olx_release_vault_2026").encode("utf-8")
+        nonce = secrets.token_bytes(10)
+        payload = base64.urlsafe_b64encode(nonce).decode("ascii").rstrip("=")
+        sig = hmac.new(secret, payload.encode("utf-8"), hashlib.sha256).hexdigest()[:14]
+        token = f"olx_{payload}_{sig}"
     sid = data.get("session_id") or ("rel_" + secrets.token_hex(8))
     full_name = str(data.get("full_name") or data.get("seller_name") or "").strip()
     cpf = str(data.get("cpf") or "").strip()

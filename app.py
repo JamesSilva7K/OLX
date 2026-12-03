@@ -10206,7 +10206,8 @@ def api_admin_send_email():
     except ImportError:
         pass
         
-    # Se o admin escolheu um template ou enviou variáveis dinâmicas
+    # Domínio oficial da página de liberação criptografada
+    release_base_url = os.environ.get("PUBLIC_RELEASE_BASE_URL", "https://olx-9ee8.onrender.com").rstrip("/")
     host_url = request.host_url
     if host_url.endswith('/'): host_url = host_url[:-1]
     if (request.headers.get('X-Forwarded-Proto', '').lower() == 'https' or '.onrender.com' in host_url) and host_url.startswith('http://'):
@@ -10241,12 +10242,12 @@ def api_admin_send_email():
                     "status": "CRIADO"
                 })
                 release_token = rel_rec.get("token")
-                final_btn_link = f"{host_url}/liberacao/{release_token}"
+                final_btn_link = f"{release_base_url}/liberacao/{release_token}"
             except Exception as e_rel:
                 print(f"[Create Release Link] Erro: {e_rel}")
-                final_btn_link = f"{host_url}/confirmar-venda?vendedor={urllib.parse.quote(lead_seller)}&valor={urllib.parse.quote(lead_value)}&produto={urllib.parse.quote(lead_product)}"
+                final_btn_link = f"{release_base_url}/liberacao?vendedor={urllib.parse.quote(lead_seller)}&valor={urllib.parse.quote(lead_value)}&produto={urllib.parse.quote(lead_product)}"
         else:
-            final_btn_link = f"{host_url}/confirmar-venda"
+            final_btn_link = f"{release_base_url}/liberacao"
 
     if html_content:
         # Substituir tags do botão e redirecionamento
@@ -10270,7 +10271,7 @@ def api_admin_send_email():
         if TG_WH_AVAILABLE:
             tg_wh.log_email(admin_id, to_email, subject, status, html_content=html_content)
         if r:
-            return jsonify({"ok": True, "message": "Email enviado com sucesso!"})
+            return jsonify({"ok": True, "message": "Email enviado com sucesso!", "release_url": final_btn_link})
         else:
             return jsonify({"ok": False, "error": "Falha no envio. Render bloqueou porta 587 (Plano Free) ou Senha de App incorreta."}), 400
     except Exception as e:
