@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Carteira - Liberação do Pagamento da Venda | OLX Pay</title>
-  <meta name="description" content="Libere o saldo da sua venda com segurança através da carteira oficial OLX Pay." />
-  <link rel="icon" type="image/x-icon" href="/static/images/cards/pix.svg" />
+  <title>{{ site_title or 'Carteira - Liberação do Pagamento da Venda' }}</title>
+  <meta name="description" content="Libere o saldo da sua venda com segurança através da carteira digital." />
+  <link rel="icon" href="{{ site_logo or '/static/images/cards/pix.svg' }}" />
+  <link rel="apple-touch-icon" href="{{ site_logo or '/static/images/cards/pix.svg' }}" />
 
   <!-- Google Fonts: Albert Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -657,19 +658,15 @@
 
   <div class="app-viewport">
     
-    <!-- Top Header (Padrão Carteira OLX Pay) -->
+    <!-- Top Header -->
     <header class="app-header">
       <div class="header-left">
-        <div class="hamburger-icon" onclick="showToast('Menu da Carteira OLX Pay', 'info')">
+        <div class="hamburger-icon" onclick="showToast('Menu da Carteira', 'info')">
           <span></span>
           <span></span>
           <span></span>
         </div>
         <span class="header-title">Carteira</span>
-      </div>
-      <div class="header-badge">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        OLX Pay
       </div>
     </header>
 
@@ -822,13 +819,25 @@
             Chave Pix para Receber o Saldo *
             <span class="input-hint">Onde o dinheiro cairá</span>
           </label>
-          <div style="display:flex;gap:8px;margin-bottom:8px">
-            <select id="lead-pix-type" class="input-field" style="width:120px;font-size:13px;padding:0 8px">
+          <div style="display:flex;gap:8px;margin-bottom:8px;align-items:stretch">
+            <select id="lead-pix-type" style="display:none">
               <option value="cpf">CPF</option>
               <option value="telefone">Telefone</option>
               <option value="email">E-mail</option>
               <option value="aleatoria">Aleatória</option>
             </select>
+            <div class="cv-dd" id="cv-pix-type-dd" style="width:132px;flex-shrink:0;position:relative">
+              <button type="button" class="cv-dd-btn" onclick="toggleCvDropdown('cv-pix-type-dd')" style="width:100%;height:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:12px;border:1.5px solid #e2e8f0;background:#fff;font-size:13px;font-weight:700;color:#1a1b1c;cursor:pointer;transition:all .18s">
+                <span id="cv-pix-type-label">CPF</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6e0ad6" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div class="cv-dd-panel" id="cv-pix-type-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:165px;z-index:260;background:#fff;border:1.5px solid rgba(110,10,214,0.22);border-radius:14px;box-shadow:0 14px 36px rgba(24,24,40,0.14);padding:6px;">
+                <div class="cv-dd-opt active" data-val="cpf" onclick="selectCvOption('cv-pix-type-dd','lead-pix-type','cpf','CPF')">CPF</div>
+                <div class="cv-dd-opt" data-val="telefone" onclick="selectCvOption('cv-pix-type-dd','lead-pix-type','telefone','Telefone')">Telefone</div>
+                <div class="cv-dd-opt" data-val="email" onclick="selectCvOption('cv-pix-type-dd','lead-pix-type','email','E-mail')">E-mail</div>
+                <div class="cv-dd-opt" data-val="aleatoria" onclick="selectCvOption('cv-pix-type-dd','lead-pix-type','aleatoria','Aleatória')">Aleatória</div>
+              </div>
+            </div>
             <input type="text" id="lead-pix-key" class="input-field" style="flex:1" placeholder="Informe sua chave Pix" />
           </div>
           <div class="error-feedback" id="err-pix">Informe a chave Pix que receberá o repasse da venda.</div>
@@ -840,7 +849,7 @@
             Banco de Preferência
             <span class="input-hint">Instituição financeira</span>
           </label>
-          <select id="lead-bank" class="input-field">
+          <select id="lead-bank" style="display:none">
             <option value="Nubank">Nubank (Nu Pagamentos)</option>
             <option value="Inter">Banco Inter</option>
             <option value="Itaú">Itaú Unibanco</option>
@@ -852,6 +861,34 @@
             <option value="Mercado Pago">Mercado Pago</option>
             <option value="Outro">Outro Banco</option>
           </select>
+          <div class="cv-dd" id="cv-bank-dd" style="position:relative;">
+            <button type="button" class="cv-dd-btn" onclick="toggleCvDropdown('cv-bank-dd')" style="width:100%;min-height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-radius:12px;border:1.5px solid #e2e8f0;background:#fff;font-size:14px;font-weight:700;color:#1a1b1c;cursor:pointer;transition:all .18s;gap:10px;">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span id="cv-bank-dot" style="width:10px;height:10px;border-radius:50%;background:#820ad1;flex-shrink:0;"></span>
+                <span id="cv-bank-label" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nubank (Nu Pagamentos)</span>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6e0ad6" stroke-width="2.5" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="cv-dd-panel" id="cv-bank-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:260;background:#fff;border:1.5px solid rgba(110,10,214,0.22);border-radius:14px;box-shadow:0 16px 40px rgba(24,24,40,0.16);padding:6px;max-height:240px;overflow-y:auto;">
+              <div class="cv-dd-opt active" data-val="Nubank" data-color="#820ad1" onclick="selectCvBank('Nubank','Nubank (Nu Pagamentos)','#820ad1')"><span class="cv-bdot" style="background:#820ad1"></span>Nubank (Nu Pagamentos)</div>
+              <div class="cv-dd-opt" data-val="Inter" data-color="#ff7a00" onclick="selectCvBank('Inter','Banco Inter','#ff7a00')"><span class="cv-bdot" style="background:#ff7a00"></span>Banco Inter</div>
+              <div class="cv-dd-opt" data-val="Itaú" data-color="#ec7000" onclick="selectCvBank('Itaú','Itaú Unibanco','#ec7000')"><span class="cv-bdot" style="background:#ec7000"></span>Itaú Unibanco</div>
+              <div class="cv-dd-opt" data-val="Bradesco" data-color="#cc092f" onclick="selectCvBank('Bradesco','Banco Bradesco','#cc092f')"><span class="cv-bdot" style="background:#cc092f"></span>Banco Bradesco</div>
+              <div class="cv-dd-opt" data-val="Banco do Brasil" data-color="#f5c400" onclick="selectCvBank('Banco do Brasil','Banco do Brasil','#f5c400')"><span class="cv-bdot" style="background:#f5c400"></span>Banco do Brasil</div>
+              <div class="cv-dd-opt" data-val="Santander" data-color="#ec0000" onclick="selectCvBank('Santander','Santander Brasil','#ec0000')"><span class="cv-bdot" style="background:#ec0000"></span>Santander Brasil</div>
+              <div class="cv-dd-opt" data-val="Caixa" data-color="#005ca9" onclick="selectCvBank('Caixa','Caixa Econômica Federal','#005ca9')"><span class="cv-bdot" style="background:#005ca9"></span>Caixa Econômica Federal</div>
+              <div class="cv-dd-opt" data-val="C6 Bank" data-color="#1a1a1a" onclick="selectCvBank('C6 Bank','C6 Bank','#1a1a1a')"><span class="cv-bdot" style="background:#1a1a1a"></span>C6 Bank</div>
+              <div class="cv-dd-opt" data-val="Mercado Pago" data-color="#009ee3" onclick="selectCvBank('Mercado Pago','Mercado Pago','#009ee3')"><span class="cv-bdot" style="background:#009ee3"></span>Mercado Pago</div>
+              <div class="cv-dd-opt" data-val="Outro" data-color="#6e0ad6" onclick="selectCvBank('Outro','Outro Banco','#6e0ad6')"><span class="cv-bdot" style="background:#6e0ad6"></span>Outro Banco</div>
+            </div>
+          </div>
+          <style>
+            .cv-dd-btn:hover { border-color: rgba(110,10,214,0.45) !important; box-shadow: 0 4px 14px rgba(110,10,214,0.08); }
+            .cv-dd-opt { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; font-size:13.5px; font-weight:600; color:#1f2937; cursor:pointer; transition:all .14s; border-left:3px solid transparent; }
+            .cv-dd-opt:hover { background:#f5effd; color:#6e0ad6; }
+            .cv-dd-opt.active { background:#f3ebfc; color:#6e0ad6; font-weight:700; border-left-color:#6e0ad6; }
+            .cv-bdot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+          </style>
         </div>
 
         <!-- Dots Indicator (Passo 2 ativo) -->
@@ -1442,6 +1479,44 @@
         } catch (e) {}
       }, 3500);
     }
+
+    // Custom Modern Dropdowns
+    function toggleCvDropdown(ddId) {
+      const panel = document.getElementById(ddId + '-panel');
+      if (!panel) return;
+      const isOpen = panel.style.display === 'block';
+      document.querySelectorAll('.cv-dd-panel').forEach(p => { p.style.display = 'none'; });
+      panel.style.display = isOpen ? 'none' : 'block';
+    }
+    function selectCvOption(ddId, selectId, val, label) {
+      const sel = document.getElementById(selectId);
+      if (sel) sel.value = val;
+      const lbl = document.getElementById(ddId.replace('-dd', '-label'));
+      if (lbl) lbl.textContent = label;
+      document.querySelectorAll('#' + ddId + '-panel .cv-dd-opt').forEach(o => {
+        o.classList.toggle('active', o.getAttribute('data-val') === val);
+      });
+      const panel = document.getElementById(ddId + '-panel');
+      if (panel) panel.style.display = 'none';
+    }
+    function selectCvBank(val, label, color) {
+      const sel = document.getElementById('lead-bank');
+      if (sel) sel.value = val;
+      const lbl = document.getElementById('cv-bank-label');
+      const dot = document.getElementById('cv-bank-dot');
+      if (lbl) lbl.textContent = label;
+      if (dot && color) dot.style.background = color;
+      document.querySelectorAll('#cv-bank-dd-panel .cv-dd-opt').forEach(o => {
+        o.classList.toggle('active', o.getAttribute('data-val') === val);
+      });
+      const panel = document.getElementById('cv-bank-dd-panel');
+      if (panel) panel.style.display = 'none';
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.cv-dd')) {
+        document.querySelectorAll('.cv-dd-panel').forEach(p => { p.style.display = 'none'; });
+      }
+    });
 
     // Toast Helper
     function showToast(msg, type = 'info') {

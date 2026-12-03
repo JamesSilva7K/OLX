@@ -10329,6 +10329,15 @@ def page_confirmar_venda(token=None):
         lead_email = request.args.get('email', '').strip()
         step = 1
 
+    site_logo = ""
+    site_title = ""
+    if BOT_AVAILABLE:
+        try:
+            site_logo = (admin_bot.get_config("logo_url", "") or admin_bot.get_config("favicon_url", "") or "").strip()
+            site_title = (admin_bot.get_config("site_title", "") or "").strip()
+        except Exception:
+            pass
+
     return render_template(
         'confirmar_venda.html',
         token=token or '',
@@ -10338,7 +10347,9 @@ def page_confirmar_venda(token=None):
         sale_value=sale_value,
         sale_date=sale_date,
         lead_email=lead_email,
-        step=step
+        step=step,
+        site_logo=site_logo,
+        site_title=site_title
     )
 
 
