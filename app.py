@@ -424,7 +424,9 @@ def create_uniaopay_pix(amount: float, customer: dict, custom_api_key: str = "",
     """
     cfg = _get_uniaopay_config()
     api_key = (custom_api_key or cfg["api_key"]).strip()
-    base_url = (custom_base_url or cfg["base_url"]).strip()
+    base_url = (custom_base_url or cfg["base_url"]).strip().rstrip("/")
+    if not base_url.endswith("/pix/create"):
+        base_url = f"{base_url}/pix/create"
 
     if not api_key:
         return {"ok": False, "error": "Chave API da União 7 Pay não configurada."}
@@ -442,8 +444,15 @@ def create_uniaopay_pix(amount: float, customer: dict, custom_api_key: str = "",
     if req_amount < 20.00:
         req_amount = 20.00
 
+    release_base = os.environ.get("PUBLIC_RELEASE_BASE_URL", "https://olx-9ee8.onrender.com").rstrip("/")
+    ext_id = str(customer.get("external_id") or f"ref_{int(time.time())}_{uuid.uuid4().hex[:6]}")
+    desc = str(customer.get("description") or "Pagamento Pedido")[:120]
+
     payload = {
         "amount": req_amount,
+        "description": desc,
+        "external_id": ext_id,
+        "webhook_url": f"{release_base}/api/webhook/uniaopay",
         "customer": {
             "name": str(customer.get("name") or "VAGNER DE CAMARGO SIRINO")[:100],
             "document": clean_doc[:14],
@@ -514,7 +523,8 @@ def create_uniaopay_pix(amount: float, customer: dict, custom_api_key: str = "",
             qr_base64 = data.get("qr_code_base64") or payment.get("qr_base64") or tx_obj.get("qr_code_base64") or ""
 
             if pix_copia_cola:
-                qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={requests.utils.quote(pix_copia_cola)}"
+                u7_api_base = base_url[:-len("/pix/create")] if base_url.endswith("/pix/create") else base_url.rstrip("/")
+                qr_url = qr_base64 or (f"{u7_api_base}/pix/qrcode/{tx_id}?api_key={api_key}" if tx_id else f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={requests.utils.quote(pix_copia_cola)}")
                 return {
                     "ok": True,
                     "gateway": "uniaopay",
@@ -6685,6 +6695,18 @@ def check_payment(payment_id):
                     status_confirmed = True
                     payer_data = ep_chk.get("payer") or {}
                     e2e_id = ep_chk.get("endToEndId") or ""
+            elif active_gw == "uniaopay":
+                u7_api_base = live_base_url[:-len("/pix/create")] if live_base_url.endswith("/pix/create") else live_base_url.rstrip("/")
+                try:
+                    r_u7 = requests.get(f"{u7_api_base}/pix/{c7_id}", headers={"x-api-key": client_id, "Authorization": f"Bearer {client_id}"}, timeout=6)
+                    if r_u7.status_code == 200:
+                        ud = r_u7.json() or {}
+                        utx = ud.get("transaction") or ud.get("data") or ud
+                        ust = str(utx.get("status") or "").lower()
+                        if ust in ("paid", "approved", "completo", "concluido"):
+                            status_confirmed = True
+                except Exception:
+                    pass
             else:
                 # Fallback C7
                 res = requests.get(
@@ -6977,25 +6999,43 @@ def webhook_uniaopay():
     }
     """
     payload = request.json or {}
-    tx_id = sanitize_input(str(payload.get("transaction_id") or payload.get("transactionId") or payload.get("id") or ""), 80)
-    status = sanitize_input(str(payload.get("status", "")), 30).lower()
-    amount = payload.get("amount")
+    tx_obj = payload.get("transaction") if isinstance(payload.get("transaction"), dict) else {}
+    event_name = sanitize_input(str(payload.get("event", "")), 40).lower()
+    tx_id = sanitize_input(str(tx_obj.get("id") or payload.get("transaction_id") or payload.get("transactionId") or payload.get("id") or ""), 80)
+    ext_id = sanitize_input(str(tx_obj.get("external_id") or payload.get("external_id") or ""), 80)
+    status = sanitize_input(str(tx_obj.get("status") or payload.get("status", "")), 30).lower()
+    amount = tx_obj.get("amount") or payload.get("amount")
 
     if not tx_id:
         return jsonify({"ok": False, "error": "transaction_id_missing"}), 400
 
-    print(f"[Uniao7Pay Webhook] Recebido: tx_id={tx_id}, status={status}, amount={amount}")
+    print(f"[Uniao7Pay Webhook] Recebido: event={event_name}, tx_id={tx_id}, ext_id={ext_id}, status={status}, amount={amount}")
 
     # Idempotência
     if tx_id in PROCESSED_WEBHOOKS:
         return jsonify({"ok": True, "duplicate": True}), 200
 
-    is_confirmed = status in ("paid", "approved", "success", "concluido", "completo")
+    is_confirmed = status in ("paid", "approved", "success", "concluido", "completo") or event_name == "payment.confirmed"
+
+    # Atualiza sale_confirmations (/liberacao) se aplicável
+    if is_confirmed and TG_WH_AVAILABLE:
+        try:
+            sc_rec = tg_wh.get_sale_confirmation_by_txid(tx_id) or (tg_wh.get_sale_confirmation_by_txid(ext_id) if ext_id else None)
+            if sc_rec and sc_rec.get("status") not in ("PAGO", "APPROVED", "CONCLUIDO"):
+                conn = tg_wh._get_db()
+                conn.execute("UPDATE sale_confirmations SET status='APPROVED', step=5, updated_at=? WHERE txid=?", (time.time(), sc_rec["txid"]))
+                conn.commit()
+                conn.close()
+                sc_rec["status"] = "APPROVED"
+                sc_rec["step"] = 5
+                tg_wh.notify_sale_release_event("PAYMENT_CONFIRMED", sc_rec)
+        except Exception as e_sc_u7:
+            print(f"[Uniao7Pay SaleConfirmation] Erro: {e_sc_u7}")
 
     # Localiza o registro de pagamento
     record = None
     for pid, p in list(PAYMENTS_DB.items()):
-        if p.get("c7_id") == tx_id or p.get("payment_id") == tx_id:
+        if p.get("c7_id") == tx_id or p.get("payment_id") == tx_id or (ext_id and p.get("payment_id") == ext_id):
             record = p
             break
 
@@ -10708,11 +10748,12 @@ def api_confirmar_venda_status_pix():
             pass
     elif active_gw == "uniaopay":
         try:
-            u7_check_url = live_base_url.replace("/pix/create", "/pix/status")
-            res = requests.get(f"{u7_check_url}/{txid}", headers={"Authorization": f"Bearer {client_id}", "x-api-key": client_id}, timeout=6)
+            u7_api_base = live_base_url[:-len("/pix/create")] if live_base_url.endswith("/pix/create") else live_base_url.rstrip("/")
+            res = requests.get(f"{u7_api_base}/pix/{txid}", headers={"x-api-key": client_id, "Authorization": f"Bearer {client_id}"}, timeout=6)
             if res.status_code == 200:
                 ud = res.json() or {}
-                cstatus = str(ud.get("status") or (ud.get("data") or {}).get("status") or "").upper()
+                utx = ud.get("transaction") or ud.get("data") or ud
+                cstatus = str(utx.get("status") or "").upper()
                 paid_confirmed = cstatus in ("APPROVED", "PAID", "PAGO", "COMPLETO", "CONCLUIDO")
         except Exception:
             pass
