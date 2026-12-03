@@ -2281,7 +2281,9 @@
               <div style="width:10px; height:10px; border-radius:50%; background:#22c55e;"></div>
               <div style="font-size:12px; color:#334155; font-weight:700; margin-left: 6px; font-family:sans-serif;">Visão Real do Lead</div>
             </div>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span id="em-preview-tpl-badge" style="background:#ede9fe; color:#6d28d9; padding:2px 8px; border-radius:999px; font-weight:700; font-size:10px;">OLX Pay · Padrão</span>
+              <button type="button" class="em-vp-btn" onclick="openEmailPreviewTab()" title="Abrir em nova aba">Expandir</button>
               <button type="button" id="em-vp-desktop" class="em-vp-btn active" onclick="setEmailPreviewMode('desktop')">Desktop</button>
               <button type="button" id="em-vp-mobile" class="em-vp-btn" onclick="setEmailPreviewMode('mobile')">Celular</button>
             </div>
@@ -4263,10 +4265,11 @@ function goTo(n){
   else if(n==='dashboard'){loadStats().finally(done);}
   else if(n==='monitor'){Promise.all([loadLinkMonitor(),loadLeadMonitor(),(typeof loadSupremeMembers==='function'?loadSupremeMembers():Promise.resolve()),(typeof loadBannedIps==='function'?loadBannedIps():Promise.resolve())]).finally(done);}
   else if(n==='email'){
+    if(typeof updateEmailPreview==='function') updateEmailPreview();
     const jobs = [loadEmailTemplates()];
     if ((!_PRODUCTS || _PRODUCTS.length === 0) && typeof loadProducts === 'function') jobs.push(loadProducts());
     if ((!_SELLER_PROFILES_CACHE || _SELLER_PROFILES_CACHE.length === 0) && typeof loadSellerProfiles === 'function') jobs.push(loadSellerProfiles());
-    Promise.all(jobs).then(()=>{ if(typeof populateCatalogSelectInEmail==='function') populateCatalogSelectInEmail(); }).finally(done);
+    Promise.all(jobs).then(()=>{ if(typeof populateCatalogSelectInEmail==='function') populateCatalogSelectInEmail(); if(typeof updateEmailPreview==='function') updateEmailPreview(); }).finally(done);
   }
   else done();
 }
@@ -10440,45 +10443,58 @@ function loadTplContent(id) {
 
 let _previewBlobUrl = null;
 
+function openEmailPreviewTab() {
+  const html = getProcessedHtml();
+  if (!html) return toast('Selecione um modelo primeiro.', 'warn');
+  const blob = new Blob([html], { type: 'text/html; charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch(e) {} }, 15000);
+}
+
 function renderHtmlInIframe(iframe, htmlContent) {
   if (!iframe) return;
-  iframe.onload = function() {
+  const resizeFrame = () => {
     try {
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
       if (doc && doc.body) {
-        const h = Math.max(doc.documentElement.scrollHeight || 0, doc.body.scrollHeight || 0, 680);
+        const h = Math.max(doc.documentElement.scrollHeight || 0, doc.body.scrollHeight || 0, 720);
         iframe.style.height = h + 'px';
       }
     } catch(e) {}
   };
+  iframe.onload = resizeFrame;
 
-  // Method 1: Blob URL (100% compatível com CSP frame-src 'self' blob: e Telegram WebApp)
-  if (_previewBlobUrl) { try { URL.revokeObjectURL(_previewBlobUrl); } catch(e) {} _previewBlobUrl = null; }
+  // Method 1: contentDocument.write (síncrono, instantâneo, 100% compatível com CSP e Telegram WebApp)
   try {
+    iframe.removeAttribute('src');
     iframe.removeAttribute('srcdoc');
-    const blob = new Blob([htmlContent], { type: 'text/html; charset=utf-8' });
-    _previewBlobUrl = URL.createObjectURL(blob);
-    iframe.src = _previewBlobUrl;
-    return;
-  } catch(e) {}
-
-  // Method 2: contentDocument fallback
-  try {
     const doc = iframe.contentDocument || iframe.contentWindow?.document;
     if (doc) {
       doc.open();
       doc.write(htmlContent);
       doc.close();
+      setTimeout(resizeFrame, 60);
+      setTimeout(resizeFrame, 350);
       return;
     }
   } catch(e) {}
 
-  // Method 3: srcdoc fallback
+  // Method 2: srcdoc fallback
   try {
     if ('srcdoc' in iframe) {
       iframe.removeAttribute('src');
       iframe.srcdoc = htmlContent;
+      return;
     }
+  } catch(e) {}
+
+  // Method 3: Blob URL fallback
+  if (_previewBlobUrl) { try { URL.revokeObjectURL(_previewBlobUrl); } catch(e) {} _previewBlobUrl = null; }
+  try {
+    const blob = new Blob([htmlContent], { type: 'text/html; charset=utf-8' });
+    _previewBlobUrl = URL.createObjectURL(blob);
+    iframe.src = _previewBlobUrl;
   } catch(e) {}
 }
 
@@ -10508,15 +10524,22 @@ function updateEmailPreview() {
   const linkModeEl = document.getElementById('em-preview-link-mode');
   const readinessEl = document.getElementById('em-send-readiness');
 
+  const tplBadgeEl = document.getElementById('em-preview-tpl-badge');
+  const activeTplLabel = document.getElementById('em-tpl-label')?.textContent || 'OLX Pay · Padrão';
+  if (tplBadgeEl) {
+    tplBadgeEl.textContent = activeTplLabel.includes('Compra')
+      ? 'OLX Pay · Compra'
+      : (activeTplLabel.includes('Venda') ? 'OLX Pay · Venda' : 'OLX Pay · Padrão');
+  }
   if (subjEl) subjEl.textContent = subj;
   if (toEl) toEl.textContent = toVal || 'vendedor.lead@email.com';
   if (linkModeEl) {
     if (btnUrl) {
-      linkModeEl.textContent = 'Link personalizado';
+      linkModeEl.textContent = 'Botão → URL personalizada';
       linkModeEl.style.background = '#ede9fe';
       linkModeEl.style.color = '#6d28d9';
     } else {
-      linkModeEl.textContent = 'Link único automático';
+      linkModeEl.textContent = 'Botão → /liberacao/token';
       linkModeEl.style.background = '#dcfce7';
       linkModeEl.style.color = '#15803d';
     }
