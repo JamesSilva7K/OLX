@@ -2549,7 +2549,13 @@ def admin_panel(slug=None):
 
     _log("ADMIN_PAGE_ENTRY", str(uuid.uuid4()), {"ip": ip, "auth": bool(admin_id), "role": role})
 
-    res = make_response(render_template('admin.html', admin_slug=slug or "", admin_token=token, admin_role=role))
+    res = make_response(render_template(
+        'admin.html',
+        admin_slug=slug or "",
+        admin_token=token,
+        admin_role=role,
+        default_email_tpls=_load_default_email_templates_from_disk()
+    ))
     res.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     res.headers['Pragma'] = 'no-cache'
     res.headers['Expires'] = '0'
