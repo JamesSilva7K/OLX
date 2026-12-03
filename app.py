@@ -5217,20 +5217,69 @@ def api_active_gateway_metrics():
     if role != "supreme_admin":
         return jsonify({"ok": False, "error": "acesso_restrito"}), 403
 
-    keys   = _get_live_gateway_keys(admin_id)
-    active = keys.get("gateway", "elitepay")
-    cid    = keys.get("client_id") or keys.get("api_key", "")
-    csec   = keys.get("client_secret") or keys.get("api_secret", "")
-    burl   = keys.get("base_url", "https://api.elitepaybr.com").rstrip("/")
-
-    # Meta de cada gateway
     GW_META_SERVER = {
-        "elitepay":  {"name": "ElitePay · Saldo & Finanças",  "logo": "EP", "color": "#10B981", "auth_type": "x-client-id / x-client-secret"},
-        "uniaopay":  {"name": "União 7 Pay · Saldo & Finanças","logo": "U7", "color": "#F59E0B", "auth_type": "Bearer API Key"},
-        "mercadopago":{"name": "Mercado Pago · Saldo & Finanças","logo": "MP","color": "#009EE3","auth_type": "Bearer Token"},
-        "pagarme":   {"name": "Pagar.me · Saldo & Finanças",   "logo": "PM", "color": "#7C3AED", "auth_type": "API Key"},
+        "elitepay":   {"name": "ElitePay · Saldo & Finanças",    "short": "ElitePay",    "logo": "EP", "color": "#10B981", "auth_type": "x-client-id / x-client-secret"},
+        "uniaopay":   {"name": "União 7 Pay · Saldo & Finanças", "short": "União 7 Pay", "logo": "U7", "color": "#F59E0B", "auth_type": "x-api-key / Bearer"},
+        "syncpay":    {"name": "SyncPay · Saldo & Finanças",     "short": "SyncPay",     "logo": "SP", "color": "#8B5CF6", "auth_type": "OAuth2 Bearer (client_id / client_secret)"},
+        "pix_manual": {"name": "Pix Manual · Chave Direta",      "short": "Pix Manual",  "logo": "PM", "color": "#06B6D4", "auth_type": "Chave Pix"},
+        "mercadopago":{"name": "Mercado Pago · Saldo & Finanças","short": "Mercado Pago","logo": "MP", "color": "#009EE3", "auth_type": "Bearer Token"},
+        "pagarme":    {"name": "Pagar.me · Saldo & Finanças",    "short": "Pagar.me",    "logo": "PG", "color": "#7C3AED", "auth_type": "API Key"},
     }
-    meta = GW_META_SERVER.get(active, {"name": f"{active} · Saldo & Finanças", "logo": active[:2].upper(), "color": "#6B7280", "auth_type": "API Key"})
+
+    global_active = credential_vault.get_active_gateway(admin_id) if VAULT_AVAILABLE else "elitepay"
+    if not global_active:
+        global_active = "elitepay"
+
+    saved_gws = credential_vault.list_gateways(admin_id) if VAULT_AVAILABLE else []
+    extra_ids = [g["gateway"] for g in saved_gws if g.get("gateway")]
+    force_refresh = request.args.get("refresh") == "1"
+    statuses = _probe_gateway_statuses(admin_id, extra_ids, force_refresh=force_refresh)
+
+    online_gateways = []
+    for gid, st in statuses.items():
+        if st.get("online"):
+            m = GW_META_SERVER.get(gid, {"short": gid, "logo": gid[:2].upper(), "color": "#6B7280"})
+            online_gateways.append({
+                "id": gid,
+                "name": m.get("short", gid),
+                "logo": m.get("logo", gid[:2].upper()),
+                "color": m.get("color", "#6B7280"),
+                "is_active": (gid == global_active),
+                "detail": st.get("detail", "ON"),
+            })
+    online_gateways.sort(key=lambda x: (0 if x["is_active"] else 1, x["name"]))
+
+    req_gw = (request.args.get("gateway") or "").strip().lower()
+    if req_gw and req_gw in statuses:
+        target_gw = req_gw
+    elif statuses.get(global_active, {}).get("online"):
+        target_gw = global_active
+    elif online_gateways:
+        target_gw = online_gateways[0]["id"]
+    else:
+        target_gw = global_active
+
+    creds = (credential_vault.get_gateway_credentials(admin_id, target_gw) or {}) if VAULT_AVAILABLE else {}
+    if target_gw == "elitepay":
+        cid = (creds.get("client_id") or creds.get("api_key") or os.environ.get("ELITEPAY_CLIENT_ID") or ELITEPAY_CLIENT_ID or "").strip()
+        csec = (creds.get("client_secret") or creds.get("api_secret") or os.environ.get("ELITEPAY_CLIENT_SECRET") or ELITEPAY_CLIENT_SECRET or "").strip()
+        burl = (creds.get("base_url") or os.environ.get("ELITEPAY_BASE_URL") or ELITEPAY_BASE_URL or "https://api.elitepaybr.com").strip().rstrip("/")
+    elif target_gw == "syncpay":
+        cid = (creds.get("client_id") or os.environ.get("SYNCPAY_CLIENT_ID") or "").strip()
+        csec = (creds.get("client_secret") or os.environ.get("SYNCPAY_CLIENT_SECRET") or "").strip()
+        burl = (creds.get("base_url") or os.environ.get("SYNCPAY_BASE_URL") or "https://api.syncpayments.com.br/api/partner/v1").strip().rstrip("/")
+    elif target_gw == "uniaopay":
+        u7_cfg = _get_uniaopay_config(admin_id)
+        cid = (u7_cfg.get("api_key") or "").strip()
+        csec = ""
+        burl = (u7_cfg.get("base_url") or UNIAOPAY_DEFAULT_BASE_URL).strip().rstrip("/")
+    else:
+        cid = (creds.get("client_id") or creds.get("api_key") or creds.get("pix_key") or "").strip()
+        csec = (creds.get("client_secret") or creds.get("api_secret") or creds.get("access_token") or "").strip()
+        burl = (creds.get("base_url") or "").strip().rstrip("/")
+
+    meta = GW_META_SERVER.get(target_gw, {"name": f"{target_gw} · Saldo & Finanças", "short": target_gw, "logo": target_gw[:2].upper(), "color": "#6B7280", "auth_type": "API Key"})
+    active = target_gw
 
     balance_info = None
     status       = "disconnected"
@@ -5268,14 +5317,42 @@ def api_active_gateway_metrics():
                 except Exception:
                     pass
 
+            elif active == "syncpay":
+                tok = get_syncpay_token(cid, csec, burl)
+                if tok:
+                    status = "connected"
+                    try:
+                        res = requests.get(
+                            f"{burl}/balance",
+                            headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"},
+                            timeout=6,
+                        )
+                        if res.status_code == 200:
+                            rj = res.json() or {}
+                            bal = rj.get("balance")
+                            if bal is None:
+                                bal = rj.get("available_balance")
+                            if bal is None:
+                                bal = (rj.get("data") or {}).get("balance", 0)
+                            balance_info = {"balance": float(bal or 0)}
+                        else:
+                            balance_info = {"balance": 0.0, "note": f"Saldo SyncPay HTTP {res.status_code}"}
+                    except Exception:
+                        balance_info = {"balance": 0.0, "note": "SyncPay conectada (endpoint de saldo indisponível)"}
+                else:
+                    status = "http_401"
+
             elif active == "uniaopay":
-                u7_cfg = _get_uniaopay_config(admin_id)
-                api_key = u7_cfg.get("api_key", "")
-                if api_key:
-                    # União 7 Pay não tem endpoint de saldo padronizado; reporta como configurado
+                if statuses.get("uniaopay", {}).get("online"):
                     status = "connected"
                     balance_info = {"balance": 0.0, "note": "Saldo não disponível via API União 7 Pay"}
                     rates_data = {"fee_pct": 0, "fee_fixed": 0, "min": 20, "max": 10000}
+                else:
+                    status = "disconnected"
+
+            elif active == "pix_manual":
+                status = "connected"
+                balance_info = {"balance": 0.0, "note": "Pix Manual (recebimento direto na chave)"}
 
             else:
                 # Gateway genérico — tenta GET /balance com auth bearer
@@ -5303,6 +5380,8 @@ def api_active_gateway_metrics():
     return jsonify({
         "ok": True,
         "gateway": active,
+        "active_gateway": global_active,
+        "online_gateways": online_gateways,
         "name": meta["name"],
         "logo": meta["logo"],
         "color": meta["color"],
