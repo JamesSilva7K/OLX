@@ -10209,6 +10209,8 @@ def api_admin_send_email():
     # Se o admin escolheu um template ou enviou variáveis dinâmicas
     host_url = request.host_url
     if host_url.endswith('/'): host_url = host_url[:-1]
+    if (request.headers.get('X-Forwarded-Proto', '').lower() == 'https' or '.onrender.com' in host_url) and host_url.startswith('http://'):
+        host_url = 'https://' + host_url[len('http://'):]
     
     # Resolver URL de redirecionamento do botão
     custom_redirect = data.get('redirect_url', '').strip() or data.get('button_url', '').strip()

@@ -10412,7 +10412,8 @@ function getProcessedHtml(forSend = false) {
     const pagamento = document.getElementById('em-var-pagamento')?.value || 'Pix (Aprovado Instantâneo)';
     const btnText = document.getElementById('em-var-btn-text')?.value || 'RESGATAR PAGAMENTO DA VENDA';
     const rawBtnUrl = document.getElementById('em-var-btn-url')?.value.trim() || '';
-    const btnUrl = rawBtnUrl || (forSend ? '[LINK_REDIRECIONAMENTO]' : '#');
+    const previewLibUrl = `${window.location.origin}/liberacao?vendedor=${encodeURIComponent(vendedor)}&comprador=${encodeURIComponent(comprador)}&produto=${encodeURIComponent(produto)}&valor=${encodeURIComponent(valor)}&data_hora=${encodeURIComponent(dataHora)}&pagamento=${encodeURIComponent(pagamento)}`;
+    const btnUrl = rawBtnUrl || (forSend ? '[LINK_REDIRECIONAMENTO]' : previewLibUrl);
 
     // Substituir tags no formato colchetes e chaves duplas
     html = html.split('[Nome do vendedor]').join(vendedor)
