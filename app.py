@@ -10068,16 +10068,60 @@ def monitor_leads():
 
 # ─── ROTAS DE EMAIL MARKETING E CONFIRMAÇÃO ───────────────────────────────────
 
+def _load_default_email_templates_from_disk():
+    """Carrega os modelos padrão diretamente de Template Email/index.html (apenas alterando os textos)."""
+    tpl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Template Email', 'index.html')
+    if not os.path.exists(tpl_path):
+        return []
+    try:
+        with open(tpl_path, 'r', encoding='utf-8') as f:
+            html_raw = f.read()
+        html_venda = (
+            html_raw.replace('[Nome do vendedor]', '{{vendedor}}')
+                    .replace('[Nome do comprador]', '{{comprador}}')
+                    .replace('[Nome do produto]', '{{produto}}')
+                    .replace('[00,00]', '{{valor}}')
+                    .replace('[Data e hora]', '{{data_hora}}')
+                    .replace('[Forma de pagamento]', '{{pagamento}}')
+                    .replace('[TEXTO_BOTAO]', '{{texto_botao}}')
+                    .replace('[LINK_REDIRECIONAMENTO]', '{{link_redirecionamento}}')
+                    .replace('[LINK_WHATSAPP]', '{{link_redirecionamento}}')
+        )
+        html_compra = (
+            html_venda.replace('PARABÉNS PELA SUA VENDA!', 'PARABÉNS PELA SUA COMPRA!')
+                      .replace('Seu pagamento está pronto para ser resgatado.', 'Seu pagamento foi confirmado com sucesso via OLX Pay.')
+                      .replace('INFORMAÇÕES DA VENDA', 'INFORMAÇÕES DA COMPRA')
+                      .replace('Sua venda foi registrada com sucesso. Confira os dados acima e acompanhe o status do pagamento pelos canais oficiais.',
+                               'Sua compra foi confirmada com sucesso. Confira os dados acima e acompanhe o status do pedido pelos canais oficiais.')
+        )
+        return [
+            {"id": 1, "title": "Template Notificação de Venda (Vendedor / Lead)", "html_content": html_venda},
+            {"id": 2, "title": "Template Confirmação de Compra (Comprador)", "html_content": html_compra},
+        ]
+    except Exception as e:
+        print(f"[EMAIL_TPL] Erro ao ler Template Email/index.html: {e}")
+        return []
+
+
 @app.route('/api/admin/email-templates', methods=['GET', 'POST'])
 def api_admin_email_templates():
     admin_id, role = verify_admin_access(request)
     if not admin_id: return jsonify({"ok": False, "error": "unauthorized"}), 401
 
     if request.method == 'GET':
-        if TG_WH_AVAILABLE:
-            tpls = tg_wh.get_email_templates()
-            return jsonify({"ok": True, "templates": tpls})
-        return jsonify({"ok": True, "templates": []})
+        tpls = tg_wh.get_email_templates() if TG_WH_AVAILABLE else []
+        if not tpls:
+            disk_tpls = _load_default_email_templates_from_disk()
+            if TG_WH_AVAILABLE and disk_tpls:
+                try:
+                    for dt in disk_tpls:
+                        tg_wh.add_email_template(dt["title"], dt["html_content"])
+                    tpls = tg_wh.get_email_templates()
+                except Exception:
+                    tpls = disk_tpls
+            else:
+                tpls = disk_tpls
+        return jsonify({"ok": True, "templates": tpls})
         
     if request.method == 'POST':
         if role != 'supreme_admin':

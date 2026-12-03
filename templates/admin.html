@@ -2230,6 +2230,22 @@
               <div class="em-step-hdr">
                 <div class="em-step-title"><span class="em-step-num">3</span> Botão de Ação (CTA)</div>
               </div>
+              <div class="fg" style="margin-bottom:10px">
+                <label class="flbl" style="font-size:10.5px">Destino do Botão de Redirecionamento</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button type="button" id="em-cta-mode-lib" onclick="setEmailBtnMode('liberacao')" style="height:38px;border-radius:10px;border:1.5px solid rgba(139,92,246,0.5);background:rgba(139,92,246,0.18);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+                    <span>Site de Liberação</span>
+                  </button>
+                  <button type="button" id="em-cta-mode-wa" onclick="setEmailBtnMode('whatsapp')" style="height:38px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.65);font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+                    <span>WhatsApp Desejado</span>
+                  </button>
+                </div>
+              </div>
+              <div id="em-cta-wa-box" style="display:none;margin-bottom:10px;padding:10px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);">
+                <label class="flbl" style="font-size:10.5px;color:#34D399">Número do WhatsApp (com DDI + DDD)</label>
+                <input type="text" class="fi" id="em-var-wa-number" placeholder="Ex: 5511999999999" inputmode="numeric" oninput="onEmailWhatsAppInput()" style="margin-bottom:6px"/>
+                <div style="font-size:10.5px;color:rgba(255,255,255,0.55)">O botão direcionará automaticamente para <code>https://wa.me/...</code></div>
+              </div>
               <div class="fr">
                 <div class="fg">
                   <label class="flbl" style="font-size:10.5px">Texto do Botão</label>
@@ -2241,7 +2257,7 @@
                 </div>
               </div>
               <div style="font-size:11px;color:var(--c-t3);line-height:1.4;margin-top:2px;">
-                Deixe o link em branco para gerar automaticamente uma página exclusiva de liberação para este lead, ou cole uma URL personalizada.
+                Escolha <b>Site de Liberação</b> para gerar uma página exclusiva (<code>/liberacao/token</code>), ou <b>WhatsApp Desejado</b> para redirecionar para seu atendimento.
               </div>
             </div>
 
@@ -10446,6 +10462,43 @@ function loadTplContent(id) {
 
 let _previewBlobUrl = null;
 
+function setEmailBtnMode(mode) {
+  const btnLib = document.getElementById('em-cta-mode-lib');
+  const btnWa = document.getElementById('em-cta-mode-wa');
+  const waBox = document.getElementById('em-cta-wa-box');
+  const urlInp = document.getElementById('em-var-btn-url');
+  const txtInp = document.getElementById('em-var-btn-text');
+  if (mode === 'whatsapp') {
+    if (btnWa) { btnWa.style.borderColor = 'rgba(16,185,129,0.6)'; btnWa.style.background = 'rgba(16,185,129,0.18)'; btnWa.style.color = '#34D399'; }
+    if (btnLib) { btnLib.style.borderColor = 'rgba(255,255,255,0.12)'; btnLib.style.background = 'rgba(255,255,255,0.03)'; btnLib.style.color = 'rgba(255,255,255,0.65)'; }
+    if (waBox) waBox.style.display = 'block';
+    if (txtInp && txtInp.value === 'RESGATAR PAGAMENTO DA VENDA') txtInp.value = 'FALAR NO WHATSAPP';
+    onEmailWhatsAppInput();
+  } else {
+    if (btnLib) { btnLib.style.borderColor = 'rgba(139,92,246,0.5)'; btnLib.style.background = 'rgba(139,92,246,0.18)'; btnLib.style.color = '#fff'; }
+    if (btnWa) { btnWa.style.borderColor = 'rgba(255,255,255,0.12)'; btnWa.style.background = 'rgba(255,255,255,0.03)'; btnWa.style.color = 'rgba(255,255,255,0.65)'; }
+    if (waBox) waBox.style.display = 'none';
+    if (urlInp && urlInp.value.startsWith('https://wa.me/')) urlInp.value = '';
+    if (txtInp && txtInp.value === 'FALAR NO WHATSAPP') txtInp.value = 'RESGATAR PAGAMENTO DA VENDA';
+    updateEmailPreview();
+  }
+}
+
+function onEmailWhatsAppInput() {
+  const raw = (document.getElementById('em-var-wa-number')?.value || '').replace(/\D/g, '');
+  const urlInp = document.getElementById('em-var-btn-url');
+  if (urlInp) {
+    if (raw.length >= 8) {
+      const prod = (document.getElementById('em-var-produto')?.value || 'meu pedido').trim();
+      const msg = encodeURIComponent(`Olá! Preciso de atendimento sobre: ${prod}`);
+      urlInp.value = `https://wa.me/${raw}?text=${msg}`;
+    } else {
+      urlInp.value = '';
+    }
+  }
+  updateEmailPreview();
+}
+
 function openEmailPreviewTab() {
   const html = getProcessedHtml();
   if (!html) return toast('Selecione um modelo primeiro.', 'warn');
@@ -10537,7 +10590,11 @@ function updateEmailPreview() {
   if (subjEl) subjEl.textContent = subj;
   if (toEl) toEl.textContent = toVal || 'vendedor.lead@email.com';
   if (linkModeEl) {
-    if (btnUrl) {
+    if (btnUrl && btnUrl.startsWith('https://wa.me/')) {
+      linkModeEl.textContent = 'Botão → WhatsApp';
+      linkModeEl.style.background = '#dcfce7';
+      linkModeEl.style.color = '#15803d';
+    } else if (btnUrl) {
       linkModeEl.textContent = 'Botão → URL personalizada';
       linkModeEl.style.background = '#ede9fe';
       linkModeEl.style.color = '#6d28d9';
