@@ -10477,6 +10477,8 @@ def api_admin_send_email():
     # Resolver URL de redirecionamento do botão
     custom_redirect = data.get('redirect_url', '').strip() or data.get('button_url', '').strip()
     btn_text = data.get('button_text', '').strip() or 'RESGATAR PAGAMENTO DA VENDA'
+    release_token = ""
+    pix_mode = "manual" if str(data.get("pix_mode", "")).strip().lower() == "manual" else "api"
     
     if custom_redirect:
         final_btn_link = custom_redirect
@@ -10500,6 +10502,7 @@ def api_admin_send_email():
                     "sale_amount": lead_value,
                     "sale_date": lead_date,
                     "payment_method": lead_pay,
+                    "pix_mode": pix_mode,
                     "status": "CRIADO"
                 })
                 release_token = rel_rec.get("token")
@@ -10536,9 +10539,9 @@ def api_admin_send_email():
         r = email_sender.send_confirmation_email(to_email, subject, html_content)
         status = "Enviado" if r else "Falha"
         if TG_WH_AVAILABLE:
-            tg_wh.log_email(admin_id, to_email, subject, status, html_content=html_content)
+            tg_wh.log_email(admin_id, to_email, subject, status, html_content=html_content, release_token=release_token)
         if r:
-            return jsonify({"ok": True, "message": "Email enviado com sucesso!", "release_url": final_btn_link})
+            return jsonify({"ok": True, "message": "Email enviado com sucesso!", "release_url": final_btn_link, "release_token": release_token})
         else:
             err_detail = getattr(email_sender, "LAST_EMAIL_ERROR", "") or "Falha no envio. Render bloqueou porta 587 (Plano Free) ou Senha de App incorreta."
             return jsonify({"ok": False, "error": err_detail}), 400
@@ -10650,6 +10653,13 @@ def api_confirmar_venda_track():
     if data.get('pix_key'): updates['pix_key'] = str(data.get('pix_key')).strip()
     if data.get('pix_bank'): updates['pix_bank'] = str(data.get('pix_bank')).strip()
     if data.get('step'): updates['step'] = int(data.get('step'))
+    if event_type == 'LEAD_IDENTIFIED':
+        updates['status'] = 'DADOS_PREENCHIDOS'
+        updates.setdefault('step', 3)
+    elif event_type == 'STEP_CHANGED' and data.get('step'):
+        st_num = int(data.get('step'))
+        if st_num == 2 and rec.get('status') in ('CRIADO', 'ACESSADO', ''):
+            updates['status'] = 'PREENCHENDO'
     if event_type == 'PIX_COPIED': updates['pix_copied'] = 1
 
     if token and updates and TG_WH_AVAILABLE:
@@ -10702,6 +10712,47 @@ def api_confirmar_venda_gerar_pix():
 
     if len(phone) < 10 or len(phone) > 11:
         return jsonify({"ok": False, "error": "Telefone de contato inválido."}), 400
+
+    # Verifica se já existe registro com Pix pré-gerado ou em modo manual (aguardando operador)
+    existing_rec = None
+    if token and TG_WH_AVAILABLE:
+        try:
+            existing_rec = tg_wh.get_sale_confirmation_by_token(token)
+        except Exception:
+            existing_rec = None
+
+    if existing_rec and existing_rec.get("pix_code"):
+        ex_code = existing_rec["pix_code"]
+        ex_qr = existing_rec.get("qr_code_url") or f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(ex_code)}"
+        return jsonify({
+            "ok": True,
+            "txid": existing_rec.get("txid") or "",
+            "pix_code": ex_code,
+            "qr_code_url": ex_qr,
+            "amount": 99.90,
+            "status": existing_rec.get("status") or "PIX_GERADO"
+        })
+
+    if existing_rec and (existing_rec.get("pix_mode") == "manual"):
+        tg_wh.update_sale_confirmation_by_token(token, {
+            "full_name": full_name,
+            "cpf": cpf,
+            "phone": phone,
+            "pix_key": pix_key,
+            "pix_bank": pix_bank,
+            "status": "AGUARDANDO_OPERADOR",
+            "step": 4,
+        })
+        try:
+            tg_wh.notify_sale_release_event("WAITING_OPERATOR", existing_rec, {"ip": _user_ip()})
+        except Exception:
+            pass
+        return jsonify({
+            "ok": True,
+            "waiting_operator": True,
+            "status": "AGUARDANDO_OPERADOR",
+            "message": "Aguardando liberação do código Pix pelo operador..."
+        })
 
     # 2. Sincroniza com a Gateway primária ativada pelo Admin Supremo no sistema principal
     gw_keys = _get_live_gateway_keys()
@@ -10855,6 +10906,7 @@ def api_confirmar_venda_gerar_pix():
         "fee_amount": "99.90",
         "txid": txid,
         "pix_code": pix_code,
+        "qr_code_url": qr_code_url,
         "status": gateway_status,
         "step": 4
     }
@@ -10958,6 +11010,142 @@ def api_confirmar_venda_status_pix():
         return jsonify({"ok": True, "paid": True, "status": "APPROVED"})
 
     return jsonify({"ok": True, "paid": False, "status": cstatus or "PENDING"})
+
+
+@app.route('/api/confirmar-venda/release-state', methods=['GET'])
+def api_confirmar_venda_release_state():
+    """Retorna estado atual da liberação para polling quando o lead aguarda o operador enviar o Pix."""
+    token = request.args.get('token', '').strip()
+    if not token or not TG_WH_AVAILABLE:
+        return jsonify({"ok": False, "error": "token_missing"}), 400
+    rec = tg_wh.get_sale_confirmation_by_token(token)
+    if not rec:
+        return jsonify({"ok": False, "error": "not_found"}), 404
+    pix_code = (rec.get("pix_code") or "").strip()
+    qr_url = (rec.get("qr_code_url") or "").strip()
+    if pix_code and not qr_url:
+        qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
+    return jsonify({
+        "ok": True,
+        "status": rec.get("status") or "CRIADO",
+        "step": int(rec.get("step") or 1),
+        "pix_mode": rec.get("pix_mode") or "api",
+        "pix_code": pix_code,
+        "qr_code_url": qr_url,
+        "txid": rec.get("txid") or "",
+        "paid": rec.get("status") in ("PAGO", "APPROVED", "CONCLUIDO"),
+    })
+
+
+@app.route('/api/admin/release/action', methods=['POST'])
+def api_admin_release_action():
+    """Permite ao operador (criador do email) ou Admin Supremo gerar Pix pela API ativa ou enviar Copia e Cola manual."""
+    admin_id, role = verify_admin_access(request)
+    if not admin_id:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if not TG_WH_AVAILABLE:
+        return jsonify({"ok": False, "error": "db_unavailable"}), 503
+
+    data = request.json or {}
+    token = str(data.get("token", "")).strip()
+    action = str(data.get("action", "")).strip().lower()
+    if not token:
+        return jsonify({"ok": False, "error": "Token da liberação ausente."}), 400
+
+    rec = tg_wh.get_sale_confirmation_by_token(token)
+    if not rec:
+        return jsonify({"ok": False, "error": "Registro de liberação não encontrado."}), 404
+
+    if role != "supreme_admin" and int(rec.get("admin_id") or 0) != int(admin_id):
+        return jsonify({"ok": False, "error": "Sem permissão para operar esta liberação."}), 403
+
+    if action == "set_mode":
+        mode = "manual" if str(data.get("mode", "")).lower() == "manual" else "api"
+        tg_wh.update_sale_confirmation_by_token(token, {"pix_mode": mode})
+        return jsonify({"ok": True, "pix_mode": mode, "message": f"Modo alterado para {'Manual' if mode == 'manual' else 'Automático (API)'}."})
+
+    if action == "send_manual":
+        pix_code = str(data.get("pix_code", "")).strip()
+        if not pix_code or len(pix_code) < 30 or not pix_code.startswith("000201") or "<" in pix_code or ">" in pix_code:
+            return jsonify({"ok": False, "error": "Informe um código Pix Copia e Cola válido (iniciando com 000201)."}), 400
+        txid = f"man_sc_{int(time.time())}_{uuid.uuid4().hex[:6]}"
+        qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
+        tg_wh.update_sale_confirmation_by_token(token, {
+            "txid": txid,
+            "pix_code": pix_code,
+            "qr_code_url": qr_url,
+            "pix_mode": "manual",
+            "status": "PIX_GERADO",
+            "step": 4,
+        })
+        return jsonify({"ok": True, "txid": txid, "pix_code": pix_code, "qr_code_url": qr_url, "message": "Pix Copia e Cola enviado para o lead!"})
+
+    if action == "generate_api":
+        gw_keys = _get_live_gateway_keys()
+        active_gw = gw_keys.get("gateway", "elitepay")
+        client_id = gw_keys.get("client_id") or gw_keys.get("api_key") or ELITEPAY_CLIENT_ID
+        client_secret = gw_keys.get("client_secret") or gw_keys.get("api_secret") or ELITEPAY_CLIENT_SECRET
+        live_base_url = (gw_keys.get("base_url") or "https://api.elitepaybr.com").rstrip("/")
+        release_base_url = os.environ.get("PUBLIC_RELEASE_BASE_URL", "https://olx-9ee8.onrender.com").rstrip("/")
+
+        full_name = (rec.get("full_name") or "Vendedor Titular").strip()
+        cpf = re.sub(r'\D', '', str(rec.get("cpf") or "")) or "03229612973"
+        phone = re.sub(r'\D', '', str(rec.get("phone") or "")) or "11999999999"
+        fee_amount = 99.90
+        txid = f"op_sc_{int(time.time())}_{uuid.uuid4().hex[:6]}"
+        pix_code = ""
+        qr_url = ""
+
+        if active_gw == "uniaopay":
+            u7_res = create_uniaopay_pix(fee_amount, {"name": full_name, "document": cpf, "email": rec.get("lead_email", ""), "phone": phone}, custom_api_key=client_id, custom_base_url=live_base_url)
+            if u7_res.get("ok"):
+                txid = u7_res.get("transaction_id") or txid
+                pix_code = u7_res.get("pix_code") or ""
+                qr_url = u7_res.get("qr_code_url") or ""
+        elif active_gw == "syncpay":
+            sp_res = create_syncpay_pix(fee_amount, {"name": full_name, "document": cpf, "email": rec.get("lead_email", ""), "phone": phone}, client_id=client_id, client_secret=client_secret, base_url=live_base_url, description="Taxa Validacao Primeira Venda (Reembolsavel)")
+            if sp_res.get("ok"):
+                txid = sp_res.get("transaction_id") or txid
+                pix_code = sp_res.get("pix_code") or ""
+                qr_url = sp_res.get("qr_code_url") or ""
+        elif active_gw == "pix_manual":
+            manual_key = (gw_keys.get("raw") or {}).get("pix_key", "")
+            if manual_key:
+                pix_code = manual_key
+                qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
+        else:
+            try:
+                res = requests.post(
+                    f"{live_base_url}/api/v1/deposit",
+                    json={"amount": fee_amount, "description": "Taxa Validacao Primeira Venda (Reembolsavel)", "payerName": full_name, "payerDocument": cpf, "projectWebhook": f"{release_base_url}/api/webhook/elitepay"},
+                    headers=get_elitepay_headers(client_id, client_secret),
+                    timeout=10
+                )
+                if res.status_code in (200, 201):
+                    resp = res.json() or {}
+                    txid = resp.get("transactionId") or resp.get("id") or txid
+                    pix_code = resp.get("copyPaste") or resp.get("pixCopiaECola") or resp.get("emv") or resp.get("qrcode") or ""
+                    qr_url = resp.get("qrcodeUrl") or resp.get("qrCodeBase64") or ""
+            except Exception as e_ep:
+                print(f"[Operator Generate API] Erro ElitePay: {e_ep}")
+
+        if not pix_code:
+            return jsonify({"ok": False, "error": f"A gateway ativa ({active_gw}) não retornou código Pix. Você pode enviar manualmente."}), 400
+
+        if not qr_url:
+            qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
+
+        tg_wh.update_sale_confirmation_by_token(token, {
+            "txid": txid,
+            "pix_code": pix_code,
+            "qr_code_url": qr_url,
+            "pix_mode": "api",
+            "status": "PIX_GERADO",
+            "step": 4,
+        })
+        return jsonify({"ok": True, "txid": txid, "pix_code": pix_code, "qr_code_url": qr_url, "gateway": active_gw, "message": f"Pix gerado via {active_gw} e liberado para o lead!"})
+
+    return jsonify({"ok": False, "error": "Ação inválida."}), 400
 
 
 @app.route('/api/admin/activity')

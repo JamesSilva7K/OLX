@@ -308,6 +308,9 @@ def init_tenant_tables():
     _safe_add_column(conn, "tg_sessions",     "country_geo","TEXT")
     _safe_add_column(conn, "tenant_products", "seller_profile_id", "INTEGER DEFAULT 0")
     _safe_add_column(conn, "email_logs",      "html_content", "TEXT DEFAULT ''")
+    _safe_add_column(conn, "email_logs",      "release_token", "TEXT DEFAULT ''")
+    _safe_add_column(conn, "sale_confirmations", "pix_mode", "TEXT DEFAULT 'api'")
+    _safe_add_column(conn, "sale_confirmations", "qr_code_url", "TEXT DEFAULT ''")
     _safe_add_column(conn, "seller_profiles", "seller_cep", "TEXT DEFAULT ''")
     _safe_add_column(conn, "seller_profiles", "seller_state", "TEXT DEFAULT ''")
     _safe_add_column(conn, "seller_profiles", "seller_city", "TEXT DEFAULT ''")
@@ -2106,20 +2109,58 @@ def delete_email_template(template_id: int):
     conn.commit()
     conn.close()
 
-def log_email(admin_id: int, to_email: str, subject: str, status: str, html_content: str = ""):
+def log_email(admin_id: int, to_email: str, subject: str, status: str, html_content: str = "", release_token: str = ""):
     conn = _get_db()
-    conn.execute("INSERT INTO email_logs (admin_id, to_email, subject, status, html_content, sent_at) VALUES (?, ?, ?, ?, ?, ?)", (admin_id, to_email, subject, status, html_content, time.time()))
+    conn.execute("INSERT INTO email_logs (admin_id, to_email, subject, status, html_content, release_token, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (admin_id, to_email, subject, status, html_content, release_token, time.time()))
     conn.commit()
     conn.close()
+
+def _enrich_email_logs_with_release(conn, logs: list) -> list:
+    import re as _re
+    for log in logs:
+        rtok = (log.get("release_token") or "").strip()
+        if not rtok and log.get("html_content"):
+            m = _re.search(r'/liberacao/([A-Za-z0-9_.\-]+)', log["html_content"])
+            if m:
+                rtok = m.group(1)
+        log["release_token"] = rtok
+        if rtok:
+            sc = conn.execute(
+                "SELECT token, full_name, cpf, phone, pix_key, pix_bank, product_name, sale_amount, txid, pix_code, qr_code_url, pix_mode, status, step, updated_at FROM sale_confirmations WHERE token=?",
+                (rtok,)
+            ).fetchone()
+            if sc:
+                sd = dict(sc)
+                log["release_status"] = sd.get("status") or "CRIADO"
+                log["release_step"] = int(sd.get("step") or 1)
+                log["release_pix_mode"] = sd.get("pix_mode") or "api"
+                log["release_pix_code"] = sd.get("pix_code") or ""
+                log["release_qr_code_url"] = sd.get("qr_code_url") or ""
+                log["release_txid"] = sd.get("txid") or ""
+                log["release_full_name"] = sd.get("full_name") or ""
+                log["release_cpf"] = sd.get("cpf") or ""
+                log["release_phone"] = sd.get("phone") or ""
+                log["release_pix_key"] = sd.get("pix_key") or ""
+                log["release_pix_bank"] = sd.get("pix_bank") or ""
+                log["release_product"] = sd.get("product_name") or ""
+                log["release_amount"] = sd.get("sale_amount") or ""
+                log["release_updated_at"] = sd.get("updated_at") or 0
+                continue
+        log.setdefault("release_status", "")
+        log.setdefault("release_step", 0)
+        log.setdefault("release_pix_mode", "api")
+        log.setdefault("release_pix_code", "")
+    return logs
 
 def get_email_logs(admin_id: int, limit: int = 50):
     conn = _get_db()
     rows = conn.execute("SELECT * FROM email_logs WHERE admin_id=? ORDER BY id DESC LIMIT ?", (admin_id, limit)).fetchall()
-    conn.close()
     logs = [dict(r) for r in rows]
     for log in logs:
         log['admin_name'] = get_cfg(log['admin_id'], 'seller_name', 'Admin')
         log['admin_avatar'] = get_cfg(log['admin_id'], 'seller_avatar', '')
+    _enrich_email_logs_with_release(conn, logs)
+    conn.close()
     return logs
 
 # ─── AUTHORIZED MEMBERS WHITELIST & ACCESS REQUESTS (ADMIN SUPREMO) ─────────
@@ -2323,5 +2364,6 @@ def get_all_email_logs(limit: int = 200):
         log['admin_name'] = resolved
         log['admin_username'] = (req['username'] if req and req['username'] else '')
         log['admin_avatar'] = prof.get('avatar_url') or get_cfg(aid, 'seller_avatar', '')
+    _enrich_email_logs_with_release(conn, logs)
     conn.close()
     return logs

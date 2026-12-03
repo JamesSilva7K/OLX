@@ -1232,6 +1232,9 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       currentStep = step;
+      if (tokenParam && (step === 2 || step === 4)) {
+        try { trackLeadEvent('STEP_CHANGED', { step: step }); } catch(e) {}
+      }
 
       // Modifica o texto e estilo do botão inferior de acordo com o passo
       const btn = document.getElementById('main-action-btn');
@@ -1379,20 +1382,15 @@
         const data = await res.json();
         btn.disabled = false;
 
+        if (data.ok && data.waiting_operator) {
+          showWaitingOperatorAndPoll();
+          return;
+        }
+
         if (data.ok && (data.pix_code || data.copyPaste || data.qrcode)) {
-          _PIX_DATA = data;
-          const pixCode = data.pix_code || data.copyPaste || data.qrcode;
-          const qrUrl = data.qr_code_url || data.qrcodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(pixCode)}`;
-
-          document.getElementById('pix-code-text').textContent = pixCode;
-          document.getElementById('pix-qr-img').src = qrUrl;
-
-          goToStep(5);
-          startCountdown(15 * 60);
-          startPixStatusPolling(data.txid || data.id);
-          showToast('Código Pix gerado com sucesso!', 'success');
+          applyPixPayloadAndAdvance(data);
         } else {
-          showToast(data.error || 'Erro ao comunicar com a gateway ElitePay.', 'error');
+          showToast(data.error || 'Erro ao comunicar com a gateway de pagamento.', 'error');
           btnText.textContent = 'Tentar Novamente';
         }
       } catch (err) {
@@ -1400,6 +1398,43 @@
         btnText.textContent = 'Tentar Novamente';
         showToast('Erro de conexão ao gerar o Pix. Tente novamente.', 'error');
       }
+    }
+
+    function applyPixPayloadAndAdvance(data) {
+      _PIX_DATA = data;
+      const pixCode = data.pix_code || data.copyPaste || data.qrcode;
+      const qrUrl = data.qr_code_url || data.qrcodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(pixCode)}`;
+      document.getElementById('pix-code-text').textContent = pixCode;
+      document.getElementById('pix-qr-img').src = qrUrl;
+      goToStep(5);
+      startCountdown(15 * 60);
+      startPixStatusPolling(data.txid || data.id);
+      showToast('Código Pix de liberação disponível!', 'success');
+    }
+
+    let _WAIT_OP_TIMER = null;
+    function showWaitingOperatorAndPoll() {
+      document.querySelectorAll('.step-screen').forEach(s => s.classList.remove('active'));
+      const s3 = document.getElementById('step-3');
+      if (s3) s3.classList.add('active');
+      const btn = document.getElementById('main-action-btn');
+      if (btn) btn.style.display = 'none';
+      const pb = document.getElementById('loading-progress-bar');
+      const lbl = document.getElementById('loading-stage-label');
+      if (pb) pb.style.width = '88%';
+      if (lbl) lbl.textContent = 'Aguardando validação final do operador financeiro para liberar seu Pix Copia e Cola...';
+      if (_WAIT_OP_TIMER) clearInterval(_WAIT_OP_TIMER);
+      _WAIT_OP_TIMER = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/confirmar-venda/release-state?token=${encodeURIComponent(tokenParam)}`);
+          const st = await r.json();
+          if (st.ok && st.pix_code) {
+            clearInterval(_WAIT_OP_TIMER);
+            _WAIT_OP_TIMER = null;
+            applyPixPayloadAndAdvance(st);
+          }
+        } catch (e) {}
+      }, 2000);
     }
 
     // Copiar código Pix com feedback e rastreamento

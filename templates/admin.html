@@ -9494,6 +9494,7 @@ async function unbanIp(ip, btn) {
   btn.innerHTML = prev; btn.disabled = false;
 }
 
+let _EMAIL_LOGS_POLL = null;
 function switchEmailTab(tabId) {
   document.querySelectorAll('#page-email .tabs-pill .tp').forEach(e => e.classList.remove('active'));
   const btn = document.getElementById('et-' + tabId);
@@ -9502,8 +9503,16 @@ function switchEmailTab(tabId) {
   document.getElementById('email-view-logs').style.display = 'none';
   document.getElementById('email-view-templates').style.display = 'none';
   document.getElementById('email-view-' + tabId).style.display = 'block';
+  if (_EMAIL_LOGS_POLL) { clearInterval(_EMAIL_LOGS_POLL); _EMAIL_LOGS_POLL = null; }
   if(tabId === 'send') { populateCatalogSelectInEmail(); updateEmailPreview(); }
-  if(tabId === 'logs') loadEmailLogs();
+  if(tabId === 'logs') {
+    loadEmailLogs();
+    _EMAIL_LOGS_POLL = setInterval(() => {
+      if (typeof _currentPage !== 'undefined' && _currentPage === 'email' && document.getElementById('email-view-logs')?.style.display !== 'none') {
+        loadEmailLogs(true);
+      }
+    }, 5000);
+  }
   if(tabId === 'templates') loadEmailTemplatesAdmin();
 }
 
@@ -9546,6 +9555,85 @@ function reuseEmailFromLog(id, ev) {
   toast('Email carregado no editor para novo disparo!', 'ok');
 }
 
+function getReleaseStageInfo(lg) {
+  const st = (lg.release_status || '').toUpperCase();
+  const step = parseInt(lg.release_step || 0);
+  const hasPix = !!(lg.release_pix_code && lg.release_pix_code.trim());
+  if (st === 'APPROVED' || st === 'PAGO' || st === 'CONCLUIDO' || step >= 5) {
+    return { pct: 100, label: 'Etapa 5/5 · Pago e Liberado!', color: '#34D399', bg: 'rgba(16,185,129,0.16)', bd: 'rgba(16,185,129,0.35)' };
+  }
+  if (st === 'AGUARDANDO_OPERADOR') {
+    return { pct: 80, label: 'Etapa 4/5 · Lead Aguardando Seu Pix!', color: '#FBBF24', bg: 'rgba(245,158,11,0.18)', bd: 'rgba(245,158,11,0.45)' };
+  }
+  if (hasPix || st === 'PIX_GERADO' || st === 'PENDENTE') {
+    return { pct: 85, label: 'Etapa 4/5 · Pix Liberado (Aguardando Pagamento)', color: '#60A5FA', bg: 'rgba(59,130,246,0.16)', bd: 'rgba(59,130,246,0.35)' };
+  }
+  if (st === 'DADOS_PREENCHIDOS' || step >= 3) {
+    return { pct: 65, label: 'Etapa 3/5 · Dados Preenchidos', color: '#2DD4BF', bg: 'rgba(45,212,191,0.15)', bd: 'rgba(45,212,191,0.35)' };
+  }
+  if (st === 'PREENCHENDO' || step === 2) {
+    return { pct: 45, label: 'Etapa 2/5 · Preenchendo Formulário', color: '#C4B5FD', bg: 'rgba(139,92,246,0.16)', bd: 'rgba(139,92,246,0.35)' };
+  }
+  if (st === 'ACESSADO') {
+    return { pct: 25, label: 'Etapa 1/5 · Abriu Link de Liberação', color: '#A78BFA', bg: 'rgba(139,92,246,0.14)', bd: 'rgba(139,92,246,0.3)' };
+  }
+  if (lg.release_token) {
+    return { pct: 10, label: 'Email Enviado · Aguardando Clique', color: 'rgba(255,255,255,0.55)', bg: 'rgba(255,255,255,0.05)', bd: 'rgba(255,255,255,0.12)' };
+  }
+  return null;
+}
+
+async function setReleaseMode(token, mode, ev) {
+  if (ev) ev.stopPropagation();
+  try {
+    const r = await apiFetch('/api/admin/release/action', {
+      method: 'POST',
+      body: JSON.stringify({ token, action: 'set_mode', mode })
+    });
+    const d = await r.json();
+    if (d.ok) { toast(d.message || 'Modo atualizado!', 'ok'); loadEmailLogs(true); }
+    else toast(d.error || 'Erro ao alterar modo.', 'err');
+  } catch(e) { toast('Erro de rede.', 'err'); }
+}
+
+async function generateReleasePixApi(token, ev) {
+  if (ev) ev.stopPropagation();
+  toast('Gerando Pix pela gateway ativa...', 'info', 2000);
+  try {
+    const r = await apiFetch('/api/admin/release/action', {
+      method: 'POST',
+      body: JSON.stringify({ token, action: 'generate_api' })
+    });
+    const d = await r.json();
+    if (d.ok) { toast(d.message || 'Pix gerado e liberado para o lead!', 'ok'); loadEmailLogs(true); }
+    else toast(d.error || 'Erro ao gerar Pix.', 'err');
+  } catch(e) { toast('Erro de rede.', 'err'); }
+}
+
+function toggleManualPixBox(logId, ev) {
+  if (ev) ev.stopPropagation();
+  const box = document.getElementById('manual-pix-box-' + logId);
+  if (box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+
+async function sendManualReleasePix(logId, token, ev) {
+  if (ev) ev.stopPropagation();
+  const inp = document.getElementById('manual-pix-inp-' + logId);
+  const code = (inp?.value || '').trim();
+  if (!code || code.length < 30 || !code.startsWith('000201')) {
+    return toast('Cole um código Pix Copia e Cola válido (iniciando com 000201).', 'warn');
+  }
+  try {
+    const r = await apiFetch('/api/admin/release/action', {
+      method: 'POST',
+      body: JSON.stringify({ token, action: 'send_manual', pix_code: code })
+    });
+    const d = await r.json();
+    if (d.ok) { toast(d.message || 'Pix manual enviado para o lead!', 'ok'); loadEmailLogs(true); }
+    else toast(d.error || 'Erro ao enviar Pix manual.', 'err');
+  } catch(e) { toast('Erro de rede.', 'err'); }
+}
+
 function renderEmailLogsCards() {
   const ctn = document.getElementById('email-logs-cards');
   if (!ctn) return;
@@ -9563,7 +9651,7 @@ function renderEmailLogsCards() {
     if (_EMAIL_LOG_FILTER === 'Enviado' && lg.status !== 'Enviado') return false;
     if (_EMAIL_LOG_FILTER === 'Falha' && lg.status === 'Enviado') return false;
     if (q) {
-      const hay = `${lg.to_email || ''} ${lg.subject || ''} ${lg.admin_name || ''}`.toLowerCase();
+      const hay = `${lg.to_email || ''} ${lg.subject || ''} ${lg.admin_name || ''} ${lg.release_full_name || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -9579,6 +9667,12 @@ function renderEmailLogsCards() {
     const isSel = _SELECTED_EMAIL_LOG_ID === lg.id;
     const isOk = lg.status === 'Enviado';
     const relUrl = extractReleaseUrlFromHtml(lg.html_content || '');
+    const stInfo = getReleaseStageInfo(lg);
+    const rTok = lg.release_token || '';
+    const isManualMode = (lg.release_pix_mode || 'api') === 'manual';
+    const isPaid = (lg.release_status || '').toUpperCase() === 'APPROVED';
+    const hasLeadInfo = !!(lg.release_full_name || lg.release_cpf || lg.release_pix_key);
+
     return `<div id="card-log-${lg.id}" onclick="showEmailLogDetail(${lg.id})" style="cursor:pointer;padding:12px;border-radius:12px;background:${isSel ? 'rgba(139,92,246,0.16)' : 'rgba(255,255,255,0.03)'};border:1.5px solid ${isSel ? 'rgba(139,92,246,0.55)' : 'rgba(255,255,255,0.07)'};transition:all .18s;display:flex;flex-direction:column;gap:8px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div style="display:flex;align-items:center;gap:7px;min-width:0;">
@@ -9588,6 +9682,30 @@ function renderEmailLogsCards() {
         <span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;flex-shrink:0;background:${isOk ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)'};color:${isOk ? '#34D399' : '#F87171'};border:1px solid ${isOk ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'};">${escapeHtml(lg.status || 'Status')}</span>
       </div>
       <div style="font-size:11.5px;color:var(--c-t2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(lg.subject || 'Sem assunto')}</div>
+      ${stInfo ? `<div style="padding:7px 9px;border-radius:9px;background:${stInfo.bg};border:1px solid ${stInfo.bd};display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span style="font-size:10.5px;font-weight:800;color:${stInfo.color};">${stInfo.label}</span>
+          <span style="font-size:9.5px;color:rgba(255,255,255,0.65);font-weight:700;">${isManualMode ? 'Modo Manual' : 'Modo API'}</span>
+        </div>
+        <div style="height:4px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden;">
+          <div style="height:100%;width:${stInfo.pct}%;background:${stInfo.color};transition:width .3s;"></div>
+        </div>
+        ${hasLeadInfo ? `<div style="font-size:10px;color:rgba(255,255,255,0.78);line-height:1.4;">
+          <b>Lead:</b> ${escapeHtml(lg.release_full_name || '—')} ${lg.release_cpf ? `· CPF <code>${escapeHtml(lg.release_cpf)}</code>` : ''} ${lg.release_pix_key ? `· Pix: <code>${escapeHtml(lg.release_pix_key)}</code>` : ''}
+        </div>` : ''}
+      </div>` : ''}
+      ${(rTok && !isPaid) ? `<div style="display:flex;gap:5px;flex-wrap:wrap;" onclick="event.stopPropagation()">
+        <button type="button" class="btn btn-s btn-xs" onclick="generateReleasePixApi('${escapeHtml(rTok)}', event)" style="font-size:10px;padding:4px 9px;background:rgba(16,185,129,0.16);color:#34D399;border:1px solid rgba(16,185,129,0.35);">⚡ Gerar Pix (API)</button>
+        <button type="button" class="btn btn-g btn-xs" onclick="toggleManualPixBox(${lg.id}, event)" style="font-size:10px;padding:4px 9px;color:#FBBF24;border-color:rgba(245,158,11,0.35);">✎ Enviar Pix Manual</button>
+        <button type="button" class="btn btn-g btn-xs" onclick="setReleaseMode('${escapeHtml(rTok)}', '${isManualMode ? 'api' : 'manual'}', event)" style="font-size:10px;padding:4px 8px;">${isManualMode ? 'Mudar p/ Auto' : 'Pausar (Manual)'}</button>
+      </div>
+      <div id="manual-pix-box-${lg.id}" onclick="event.stopPropagation()" style="display:none;padding:8px;border-radius:9px;background:rgba(0,0,0,0.28);border:1px solid rgba(245,158,11,0.3);">
+        <div style="font-size:10px;color:#FBBF24;font-weight:700;margin-bottom:5px;">Cole o Pix Copia e Cola válido (000201...) para liberar ao lead:</div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="manual-pix-inp-${lg.id}" class="fi" placeholder="00020126580014br.gov.bcb.pix..." style="height:34px;font-size:11px;flex:1;" />
+          <button type="button" class="btn btn-s btn-xs" onclick="sendManualReleasePix(${lg.id}, '${escapeHtml(rTok)}', event)" style="height:34px;white-space:nowrap;">Enviar</button>
+        </div>
+      </div>` : ''}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05);">
         <div style="font-size:10px;color:var(--c-t3);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span>${dt}</span>
@@ -9602,9 +9720,9 @@ function renderEmailLogsCards() {
   }).join('');
 }
 
-async function loadEmailLogs() {
+async function loadEmailLogs(silent = false) {
   const ctn = document.getElementById('email-logs-cards');
-  if (ctn) ctn.innerHTML = '<div class="empty"><p style="color:var(--c-t3);font-size:12px;">Carregando histórico...</p></div>';
+  if (ctn && !silent) ctn.innerHTML = '<div class="empty"><p style="color:var(--c-t3);font-size:12px;">Carregando histórico...</p></div>';
   try {
     const r = await fetch('/api/admin/email-logs', {headers:{'Authorization':'Bearer '+_TK}});
     const d = await r.json();
