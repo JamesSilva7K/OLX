@@ -7862,10 +7862,6 @@ function renderLeadsUI(list){
   }
   el.innerHTML = list.map(ld => {
     const dt = new Date((ld.ts || 0) * 1000);
-    const tm = dt.toLocaleDateString('pt-BR') + ' ' + dt.getHours().toString().padStart(2, '0') + ':' + dt.getMinutes().toString().padStart(2, '0');
-    const name = ld.name || '—';
-    const phone = ld.phone || '—';
-    const cpf = ld.cpf || '—';
     const verified = ld.cpf_verified;
     const addr = ld.street ? (ld.street + (ld.number ? ', ' + ld.number : '') + (ld.neighborhood ? ', ' + ld.neighborhood : '')) : '—';
     const initials = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
@@ -9588,7 +9584,10 @@ function renderEmailLogsCards() {
       </div>
       <div style="font-size:11.5px;color:var(--c-t2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(lg.subject || 'Sem assunto')}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05);">
-        <div style="font-size:10px;color:var(--c-t3);">${dt}${lg.admin_name ? ` &bull; ${escapeHtml(lg.admin_name)}` : ''}</div>
+        <div style="font-size:10px;color:var(--c-t3);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span>${dt}</span>
+          <span style="padding:1px 7px;border-radius:999px;background:rgba(139,92,246,0.14);color:#C4B5FD;border:1px solid rgba(139,92,246,0.28);font-weight:700;">${escapeHtml(lg.admin_name || 'Operador')}${lg.admin_id ? ` · ${lg.admin_id}` : ''}</span>
+        </div>
         <div style="display:flex;gap:5px;">
           ${relUrl ? `<button type="button" class="btn btn-g btn-xs" onclick="copyLogReleaseLink(${lg.id}, event)" style="font-size:10px;padding:3px 8px;color:#34D399;border-color:rgba(16,185,129,0.3)">Copiar Liberação</button>` : ''}
           <button type="button" class="btn btn-s btn-xs" onclick="reuseEmailFromLog(${lg.id}, event)" style="font-size:10px;padding:3px 8px;">Reusar</button>

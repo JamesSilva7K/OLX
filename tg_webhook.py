@@ -2307,9 +2307,21 @@ def reject_access_request(tg_id: int, admin_id: int = 0, note: str = ""):
 def get_all_email_logs(limit: int = 200):
     conn = _get_db()
     rows = conn.execute("SELECT * FROM email_logs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    conn.close()
     logs = [dict(r) for r in rows]
     for log in logs:
-        log['admin_name'] = get_cfg(log['admin_id'], 'seller_name', 'Admin')
-        log['admin_avatar'] = get_cfg(log['admin_id'], 'seller_avatar', '')
+        aid = int(log.get('admin_id') or 0)
+        prof = get_tenant_profile(aid) or {}
+        mem = conn.execute("SELECT display_name FROM authorized_members WHERE tg_id=?", (aid,)).fetchone()
+        req = conn.execute("SELECT full_name, username FROM access_requests WHERE tg_id=?", (aid,)).fetchone()
+        resolved = (
+            prof.get('display_name')
+            or (mem['display_name'] if mem and mem['display_name'] else '')
+            or (req['full_name'] if req and req['full_name'] else '')
+            or get_cfg(aid, 'seller_name', '')
+            or (f"Membro #{aid}" if aid else "Admin")
+        )
+        log['admin_name'] = resolved
+        log['admin_username'] = (req['username'] if req and req['username'] else '')
+        log['admin_avatar'] = prof.get('avatar_url') or get_cfg(aid, 'seller_avatar', '')
+    conn.close()
     return logs

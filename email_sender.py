@@ -1,8 +1,12 @@
 import os
+import re
+import base64
+import mimetypes
 import requests
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.mime.image import MIMEImage
 
 GMAIL_SENDER = os.environ.get("GMAIL_SENDER", "olxvendaconfirmadasbrasil@gmail.com")
 GMAIL_PASSWORD = os.environ.get("GMAIL_PASSWORD", "")
@@ -34,7 +38,6 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
     # 1. Tentativa via Google Apps Script (Bypass Porta 443)
     if GOOGLE_SCRIPT_URL:
         try:
-            import re, base64, mimetypes
             inline_images = {}
             for m in re.finditer(r'src=["\']([^"\']*?(?:static/email_images|images)/([^"\'\s?]+))["\']', html_content):
                 fname = m.group(2)
@@ -81,10 +84,6 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
     
     msg_alt = MIMEMultipart('alternative')
     msg.attach(msg_alt)
-
-    import re
-    import os
-    from email.mime.image import MIMEImage
 
     # Remove HTML tags to create a plain text version
     plain_text = re.sub('<[^<]+?>', '', html_content).replace('&#8203;', '')
