@@ -1880,30 +1880,56 @@
                   <label class="flbl" style="margin:0">API da Página OLX (/)</label>
                   <span id="gw-ch-olx-badge" class="chip chip-p" style="font-size:9.5px">Auto</span>
                 </div>
-                <select id="gw-ch-olx-sel" class="fsel" onchange="setChannelGateway('olx_page', this.value)">
+                <select id="gw-ch-olx-sel" style="display:none" onchange="setChannelGateway('olx_page', this.value)">
                   <option value="auto">Seguir Gateway Ativo Global</option>
                   <option value="elitepay">ElitePay</option>
                   <option value="uniaopay">União 7 Pay</option>
                   <option value="syncpay">SyncPay</option>
                   <option value="pix_manual">Pix Manual</option>
                 </select>
+                <div class="gw-dd" id="gw-ch-olx-dd"></div>
               </div>
               <div class="fg">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
                   <label class="flbl" style="margin:0">API do Site do Email (/liberacao)</label>
                   <span id="gw-ch-email-badge" class="chip chip-p" style="font-size:9.5px">Auto</span>
                 </div>
-                <select id="gw-ch-email-sel" class="fsel" onchange="setChannelGateway('email_confirm', this.value)">
+                <select id="gw-ch-email-sel" style="display:none" onchange="setChannelGateway('email_confirm', this.value)">
                   <option value="auto">Seguir Gateway Ativo Global</option>
                   <option value="elitepay">ElitePay</option>
                   <option value="uniaopay">União 7 Pay</option>
                   <option value="syncpay">SyncPay</option>
                   <option value="pix_manual">Pix Manual</option>
                 </select>
+                <div class="gw-dd" id="gw-ch-email-dd"></div>
               </div>
             </div>
           </div>
         </div>
+        <style>
+          .gw-dd{position:relative;width:100%}
+          .gw-dd-btn{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(139,92,246,0.08);border:1.5px solid rgba(139,92,246,0.34);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s;text-align:left}
+          .gw-dd-btn:hover,.gw-dd.open .gw-dd-btn{border-color:#A78BFA;background:rgba(139,92,246,0.16);box-shadow:0 0 0 3px rgba(139,92,246,0.14)}
+          .gw-dd-chev{width:15px;height:15px;flex-shrink:0;color:rgba(255,255,255,0.6);transition:transform .18s}
+          .gw-dd.open .gw-dd-chev{transform:rotate(180deg);color:#C4B5FD}
+          .gw-dd-menu{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#140F24;border:1.5px solid rgba(139,92,246,0.42);border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,0.72);max-height:290px;overflow-y:auto}
+          .gw-dd.open .gw-dd-menu{display:flex;flex-direction:column;gap:4px}
+          .gw-dd-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent;background:transparent;color:#fff;width:100%;text-align:left;transition:all .14s}
+          .gw-dd-opt:hover{background:rgba(139,92,246,0.16);border-color:rgba(139,92,246,0.3)}
+          .gw-dd-opt.selected{background:rgba(139,92,246,0.22);border-color:rgba(167,139,250,0.55)}
+          .gw-dd-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+          .gw-dd-ico{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff;flex-shrink:0}
+          .gw-dd-name{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .gw-dd-sub{font-size:10px;color:rgba(255,255,255,0.46);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .gw-st-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.3px;flex-shrink:0;text-transform:uppercase}
+          .gw-st-pill.on{background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);color:#34D399}
+          .gw-st-pill.off{background:rgba(239,68,68,0.11);border:1px solid rgba(239,68,68,0.35);color:#F87171}
+          .gw-st-pill.auto{background:rgba(139,92,246,0.16);border:1px solid rgba(139,92,246,0.45);color:#C4B5FD}
+          .gw-st-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+          .gw-st-pill.on .gw-st-dot{background:#10B981;box-shadow:0 0 6px #10B981}
+          .gw-st-pill.off .gw-st-dot{background:#EF4444}
+          .gw-st-pill.auto .gw-st-dot{background:#A78BFA}
+        </style>
 
         <div id="vault-active-banner" style="display:none;margin-bottom:14px;padding:14px 16px;border-radius:14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2)">
           <div style="display:flex;align-items:center;gap:10px">
@@ -1913,15 +1939,15 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-          <div class="sec-ttl" style="margin:0"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Meus Gateways</div>
-          <button class="btn btn-g btn-xs" onclick="loadVaultGateways()"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+          <div class="sec-ttl" style="margin:0"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Gateways Disponíveis &amp; Status Real</div>
+          <button class="btn btn-g btn-xs" title="Verificar status real agora" onclick="loadVaultGateways(true)"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
         </div>
         <div id="vault-gw-grid" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px"><div class="empty"><p>Carregando...</p></div></div>
         <div class="card" id="vault-add-card">
           <div class="card-hdr"><div class="card-ttl"><div class="ci ci-pur"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>Adicionar / Editar Gateway</div></div>
           <div class="card-body">
             <div class="fg"><label class="flbl">Tipo de Gateway</label>
-              <select class="fsel" id="vault-gw-sel" onchange="onGwSelChange()">
+              <select style="display:none" id="vault-gw-sel" onchange="onGwSelChange()">
                 <option value="elitepay" selected>ElitePay (https://api.elitepaybr.com) [Recomendado]</option>
                 <option value="uniaopay">União 7 Pay (https://meupagamento.site) [Secundária / Fallback Automático]</option>
                 <option value="syncpay">SyncPay (https://api.syncpayments.com.br)</option>
@@ -1932,6 +1958,7 @@
                 <option value="pix_manual">Pix Manual (Chave Direta)</option>
                 <option value="custom">API Personalizada</option>
               </select>
+              <div class="gw-dd" id="vault-gw-dd"></div>
             </div>
             <div id="vault-fields-wrap"></div>
             <button class="btn btn-p btn-w" onclick="saveVaultCreds()" id="vault-save-btn">
@@ -8150,11 +8177,108 @@ cfgTab = function(n, btn) {
   if(n==='sistema'){loadStatus(); if(_SUP) setTimeout(loadSupWaPanel, 300); if(_SUP) setTimeout(loadC7Acquirer, 400);}
   if(n==='financeiro'){loadVaultGateways();loadVaultAudit();loadUniaoPayConfig();}
 };
-function onGwSelChange(){const gw=document.getElementById('vault-gw-sel').value;renderVaultFields(gw,{});}
+let _VAULT_GW_STATUSES = {};
+
+function gwStatusPillHtml(gwId, isAuto) {
+  if (isAuto || gwId === 'auto') {
+    return '<span class="gw-st-pill auto"><span class="gw-st-dot"></span>AUTO</span>';
+  }
+  const st = _VAULT_GW_STATUSES[gwId];
+  const isOn = !!(st && st.online);
+  const titleAttr = st && st.detail ? ` title="${escapeHtml(st.detail)}"` : '';
+  return `<span class="gw-st-pill ${isOn ? 'on' : 'off'}"${titleAttr}><span class="gw-st-dot"></span>${isOn ? 'ON' : 'OFF'}</span>`;
+}
+
+function toggleGwDropdown(ddId) {
+  const target = document.getElementById(ddId);
+  if (!target) return;
+  const wasOpen = target.classList.contains('open');
+  document.querySelectorAll('.gw-dd.open').forEach(el => el.classList.remove('open'));
+  if (!wasOpen) target.classList.add('open');
+}
+
+if (!window._gwDdOutsideBound) {
+  window._gwDdOutsideBound = true;
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.gw-dd')) {
+      document.querySelectorAll('.gw-dd.open').forEach(el => el.classList.remove('open'));
+    }
+  });
+}
+
+function renderGwCustomDropdown(ddId, items, currentVal, onSelectCall) {
+  const wrap = document.getElementById(ddId);
+  if (!wrap) return;
+  const cur = items.find(it => it.value === currentVal) || items[0] || { value: '', label: 'Selecionar', sub: '', logo: '?', color: '#6D28D9', isAuto: false };
+  const chevSvg = '<svg class="gw-dd-chev" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>';
+  const optsHtml = items.map(it => {
+    const selCls = it.value === cur.value ? ' selected' : '';
+    const subHtml = it.sub ? `<div class="gw-dd-sub">${escapeHtml(it.sub)}</div>` : '';
+    const safeVal = escapeHtml(it.value);
+    const clickExpr = typeof onSelectCall === 'function' ? onSelectCall(safeVal) : `${onSelectCall}('${safeVal}')`;
+    return `<button type="button" class="gw-dd-opt${selCls}" onclick="${clickExpr}">
+      <div class="gw-dd-left">
+        <div class="gw-dd-ico" style="background:${it.color || '#6D28D9'}">${escapeHtml(it.logo || '?')}</div>
+        <div style="min-width:0;flex:1">
+          <div class="gw-dd-name">${escapeHtml(it.label)}</div>
+          ${subHtml}
+        </div>
+      </div>
+      ${gwStatusPillHtml(it.value, it.isAuto)}
+    </button>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <button type="button" class="gw-dd-btn" onclick="toggleGwDropdown('${ddId}')">
+      <div class="gw-dd-left">
+        <div class="gw-dd-ico" style="background:${cur.color || '#6D28D9'}">${escapeHtml(cur.logo || '?')}</div>
+        <div style="min-width:0;flex:1">
+          <div class="gw-dd-name">${escapeHtml(cur.label)}</div>
+        </div>
+      </div>
+      ${gwStatusPillHtml(cur.value, cur.isAuto)}
+      ${chevSvg}
+    </button>
+    <div class="gw-dd-menu">${optsHtml}</div>
+  `;
+}
+
+function syncVaultGwTypeDropdown() {
+  const sel = document.getElementById('vault-gw-sel');
+  if (!sel) return;
+  const items = Array.from(sel.options).map(opt => {
+    const gwId = opt.value;
+    const m = GW_META[gwId] || {};
+    const st = _VAULT_GW_STATUSES[gwId];
+    return {
+      value: gwId,
+      label: m.name || opt.textContent,
+      sub: (st && st.detail) ? st.detail : '',
+      logo: m.logo || '?',
+      color: m.color || '#6D28D9',
+      isAuto: false
+    };
+  });
+  renderGwCustomDropdown('vault-gw-dd', items, sel.value, 'selectVaultGwType');
+}
+
+function selectVaultGwType(gwId) {
+  const sel = document.getElementById('vault-gw-sel');
+  if (sel) sel.value = gwId;
+  const dd = document.getElementById('vault-gw-dd');
+  if (dd) dd.classList.remove('open');
+  onGwSelChange();
+}
+
+function onGwSelChange(){
+  const gw=document.getElementById('vault-gw-sel').value;
+  syncVaultGwTypeDropdown();
+  renderVaultFields(gw,{});
+}
 function renderVaultFields(gw,prefill){
   const wrap=document.getElementById('vault-fields-wrap');if(!gw||!GW_FIELDS[gw]){wrap.innerHTML='';return;}
   const meta=GW_META[gw]||{};
-  wrap.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);margin-bottom:14px"><div style="width:28px;height:28px;border-radius:7px;background:'+(meta.color||'#888')+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">'+(meta.logo||'?')+'</div><span style="font-size:13px;font-weight:700;color:#fff">'+(meta.name||gw)+'</span><span class="chip chip-p" style="margin-left:auto;font-size:10px">Configurando</span></div>'+
+  wrap.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);margin-bottom:14px"><div style="width:28px;height:28px;border-radius:7px;background:'+(meta.color||'#888')+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">'+(meta.logo||'?')+'</div><span style="font-size:13px;font-weight:700;color:#fff">'+(meta.name||gw)+'</span>'+gwStatusPillHtml(gw,false)+'<span class="chip chip-p" style="margin-left:auto;font-size:10px">Configurando</span></div>'+
   GW_FIELDS[gw].map(f=>'<div class="fg"><label class="flbl">'+f.label+'</label><input type="'+(f.pw?'password':'text')+'" class="fi vault-field" data-key="'+f.key+'" placeholder="'+(f.hint||'')+'" value="'+(prefill[f.key]||'')+'" autocomplete="off" spellcheck="false"/></div>').join('');
 }
 async function saveVaultCreds(){
@@ -8162,30 +8286,53 @@ async function saveVaultCreds(){
   const fields={};document.querySelectorAll('.vault-field').forEach(el=>{if(el.value.trim())fields[el.dataset.key]=el.value.trim();});
   if(!Object.keys(fields).length){toast('Preencha ao menos um campo.','err');return;}
   const btn=document.getElementById('vault-save-btn');btn.disabled=true;
-  try{const r=await apiFetch('/api/admin/vault/credentials',{method:'POST',body:JSON.stringify({gateway:gw,fields})});const d=await r.json();if(d.ok){toast('Credenciais salvas com AES-256!','ok');loadVaultGateways();loadVaultAudit();}else toast(d.error||'Erro.','err');}catch{toast('Erro.','err');}
+  try{const r=await apiFetch('/api/admin/vault/credentials',{method:'POST',body:JSON.stringify({gateway:gw,fields})});const d=await r.json();if(d.ok){toast('Credenciais salvas com AES-256!','ok');loadVaultGateways(true);loadVaultAudit();}else toast(d.error||'Erro.','err');}catch{toast('Erro.','err');}
   btn.disabled=false;
 }
-async function loadVaultGateways(){
+async function loadVaultGateways(forceRefresh){
   const grid=document.getElementById('vault-gw-grid');const banner=document.getElementById('vault-active-banner');
-  try{const r=await apiFetch('/api/admin/vault/gateways');const d=await r.json();
-  if(!d.ok){grid.innerHTML='<div class="empty"><p>Vault indisponivel.</p></div>';return;}
-  const gws=d.gateways||[];const active=d.active_gateway;
-  if(active&&banner){banner.style.display='block';const m=GW_META[active]||{};document.getElementById('vault-active-name').textContent=m.name||active;}else if(banner)banner.style.display='none';
-  syncChannelGatewayUI(gws, active, d.channel_gateways||{}, d.effective_channels||{});
-  if(!gws.length){grid.innerHTML='<div class="empty"><div class="empty-ico"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" width="24" height="24"><rect x="2" y="5" width="20" height="14" rx="2"/></svg></div><h3>Nenhum gateway</h3><p>Configure um acima.</p></div>';return;}
-  grid.innerHTML = gws.map(gw => {
-    const meta = GW_META[gw.gateway] || {};
-    const isA = gw.gateway === active;
-    const dt = gw.updated_at ? new Date(gw.updated_at * 1000).toLocaleDateString('pt-BR') : '';
-    const borderColor = isA ? 'rgba(16,185,129,0.35)' : 'var(--c-border)';
-    const activateBtn = !isA
-      ? `<button class="btn btn-s btn-xs" onclick="activateGw('${gw.gateway}')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="20 6 9 17 4 12"/></svg>Ativar</button>`
-      : '';
-    const deactivateBtn = isA
-      ? `<button class="btn btn-d btn-xs" onclick="deactivateAll()">Desativar</button>`
-      : '';
-    return `<div style="background:var(--c-card2);border:1.5px solid ${borderColor};border-radius:14px;padding:14px 16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:10px;background:${meta.color||'#888'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0">${meta.logo||'?'}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#fff">${meta.name||gw.gateway}</div><div style="font-size:11px;color:rgba(255,255,255,0.4)">${gw.field_count||0} campo(s) &bull; ${dt}</div></div><span class="chip ${isA?'chip-g':'chip-o'}" style="font-size:10px;flex-shrink:0">${isA?'Ativo':'Inativo'}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} <button class="btn btn-g btn-xs" onclick="editGw('${gw.gateway}')">Editar</button> <button class="btn btn-d btn-xs" onclick="deleteGw('${gw.gateway}')">Excluir</button> ${deactivateBtn}</div></div>`;
-  }).join('');
+  try{
+    const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
+    const r=await apiFetch(url);const d=await r.json();
+    if(!d.ok){grid.innerHTML='<div class="empty"><p>Vault indisponivel.</p></div>';return;}
+    const gws=d.gateways||[];const active=d.active_gateway;
+    _VAULT_GW_STATUSES = d.gateway_statuses || {};
+    if(active&&banner){banner.style.display='block';const m=GW_META[active]||{};document.getElementById('vault-active-name').textContent=m.name||active;}else if(banner)banner.style.display='none';
+    syncChannelGatewayUI(gws, active, d.channel_gateways||{}, d.effective_channels||{});
+    syncVaultGwTypeDropdown();
+
+    const savedMap = {};
+    gws.forEach(g => { savedMap[g.gateway] = g; });
+    const allIds = ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
+    gws.forEach(g => { if (!allIds.includes(g.gateway)) allIds.push(g.gateway); });
+
+    allIds.sort((a, b) => {
+      if (a === active) return -1;
+      if (b === active) return 1;
+      const aOn = !!(_VAULT_GW_STATUSES[a] && _VAULT_GW_STATUSES[a].online);
+      const bOn = !!(_VAULT_GW_STATUSES[b] && _VAULT_GW_STATUSES[b].online);
+      if (aOn !== bOn) return aOn ? -1 : 1;
+      return 0;
+    });
+
+    grid.innerHTML = allIds.map(gwId => {
+      const saved = savedMap[gwId];
+      const meta = GW_META[gwId] || {};
+      const st = _VAULT_GW_STATUSES[gwId] || { online: false, configured: !!saved, status: 'OFF', detail: saved ? 'Salvo' : 'Não configurado' };
+      const isA = gwId === active;
+      const isOn = !!st.online;
+      const isConfigured = !!(saved || st.configured);
+      const dt = saved && saved.updated_at ? new Date(saved.updated_at * 1000).toLocaleDateString('pt-BR') : '';
+      const borderColor = isA ? 'rgba(16,185,129,0.45)' : (isOn ? 'rgba(139,92,246,0.38)' : 'var(--c-border)');
+      const activateBtn = (isConfigured && !isA)
+        ? `<button class="btn btn-s btn-xs" onclick="activateGw('${gwId}')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="20 6 9 17 4 12"/></svg>Ativar</button>`
+        : '';
+      const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" onclick="editGw('${gwId}')">${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button>`;
+      const deleteBtn = saved ? `<button class="btn btn-d btn-xs" onclick="deleteGw('${gwId}')">Excluir</button>` : '';
+      const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" onclick="deactivateAll()">Desativar</button>` : '';
+      const subText = `${escapeHtml(st.detail || '')}${dt ? ' &bull; ' + dt : ''}`;
+      return `<div style="background:var(--c-card2);border:1.5px solid ${borderColor};border-radius:14px;padding:14px 16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:10px;background:${meta.color||'#888'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0">${meta.logo||'?'}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#fff">${meta.name||gwId}</div><div style="font-size:11px;color:rgba(255,255,255,0.48)">${subText}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0">${gwStatusPillHtml(gwId,false)}${isA?'<span class="chip chip-g" style="font-size:10px">Ativo</span>':''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} ${selectBtn} ${deleteBtn} ${deactivateBtn}</div></div>`;
+    }).join('');
   }catch(e){grid.innerHTML='<div class="empty"><p>Erro.</p></div>';}
 }
 async function activateGw(gw){
@@ -8197,20 +8344,38 @@ async function deactivateAll(){
   toast('Gateway desativado.','info');loadVaultGateways();setTimeout(()=>loadC7(),600);
 }
 function syncChannelGatewayUI(gws, active, chGws, effCh) {
-  const populate = (selId, badgeId, chKey) => {
+  const populate = (selId, ddId, badgeId, chKey) => {
     const sel = document.getElementById(selId);
     const badge = document.getElementById(badgeId);
     if (!sel) return;
     const known = new Set(['elitepay', 'uniaopay', 'syncpay', 'pix_manual']);
     (gws || []).forEach(g => known.add(g.gateway));
     let opts = '<option value="auto">Seguir Gateway Ativo Global</option>';
+    const items = [{
+      value: 'auto',
+      label: 'Seguir Gateway Ativo Global',
+      sub: 'Usa o gateway primário ativo',
+      logo: 'AU',
+      color: '#6D28D9',
+      isAuto: true
+    }];
     known.forEach(gwId => {
       const m = GW_META[gwId] || {};
+      const st = _VAULT_GW_STATUSES[gwId];
       opts += `<option value="${gwId}">${escapeHtml(m.name || gwId)}</option>`;
+      items.push({
+        value: gwId,
+        label: m.name || gwId,
+        sub: (st && st.detail) ? st.detail : '',
+        logo: m.logo || '?',
+        color: m.color || '#6D28D9',
+        isAuto: false
+      });
     });
     sel.innerHTML = opts;
     const val = (chGws && chGws[chKey]) ? chGws[chKey] : 'auto';
     sel.value = val;
+    renderGwCustomDropdown(ddId, items, val, (v) => `selectChannelGwDd('${chKey}','${selId}','${ddId}','${v}')`);
     const eff = (effCh && effCh[chKey]) ? effCh[chKey] : (active || 'elitepay');
     const effMeta = GW_META[eff] || {};
     if (badge) {
@@ -8218,8 +8383,15 @@ function syncChannelGatewayUI(gws, active, chGws, effCh) {
       badge.className = 'chip ' + (val === 'auto' ? 'chip-p' : 'chip-g');
     }
   };
-  populate('gw-ch-olx-sel', 'gw-ch-olx-badge', 'olx_page');
-  populate('gw-ch-email-sel', 'gw-ch-email-badge', 'email_confirm');
+  populate('gw-ch-olx-sel', 'gw-ch-olx-dd', 'gw-ch-olx-badge', 'olx_page');
+  populate('gw-ch-email-sel', 'gw-ch-email-dd', 'gw-ch-email-badge', 'email_confirm');
+}
+function selectChannelGwDd(chKey, selId, ddId, gwVal) {
+  const sel = document.getElementById(selId);
+  if (sel) sel.value = gwVal;
+  const dd = document.getElementById(ddId);
+  if (dd) dd.classList.remove('open');
+  setChannelGateway(chKey, gwVal);
 }
 async function setChannelGateway(channel, gateway) {
   try {
@@ -8239,7 +8411,9 @@ async function setChannelGateway(channel, gateway) {
   }
 }
 async function editGw(gw){
-  document.getElementById('vault-gw-sel').value=gw;
+  const sel = document.getElementById('vault-gw-sel');
+  if (sel) sel.value = gw;
+  syncVaultGwTypeDropdown();
   const r=await apiFetch('/api/admin/vault/credentials?gateway='+gw);const d=await r.json();
   renderVaultFields(gw,d.masked||{});
   document.getElementById('vault-add-card').scrollIntoView({behavior:'smooth'});

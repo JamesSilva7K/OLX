@@ -9239,6 +9239,129 @@ def vault_schemas():
 
 
 
+_GW_STATUS_CACHE: dict = {}
+
+
+def _probe_single_gateway(admin_id: int, gw_id: str) -> dict:
+    """Executa verificacao real de credenciais e conectividade para um gateway."""
+    t0 = time.time()
+    try:
+        creds = credential_vault.get_gateway_credentials(admin_id, gw_id) or {}
+    except Exception:
+        creds = {}
+
+    if gw_id == "elitepay":
+        cid = (creds.get("client_id") or creds.get("api_key") or os.environ.get("ELITEPAY_CLIENT_ID") or ELITEPAY_CLIENT_ID or "").strip()
+        csec = (creds.get("client_secret") or creds.get("api_secret") or os.environ.get("ELITEPAY_CLIENT_SECRET") or ELITEPAY_CLIENT_SECRET or "").strip()
+        burl = (creds.get("base_url") or os.environ.get("ELITEPAY_BASE_URL") or ELITEPAY_BASE_URL or "https://api.elitepaybr.com").strip().rstrip("/")
+        if not cid or not csec:
+            return {"online": False, "configured": bool(creds), "status": "OFF", "detail": "Sem credenciais", "latency_ms": 0}
+        try:
+            r = requests.get(
+                f"{burl}/api/v1/balance",
+                headers={"x-client-id": cid, "x-client-secret": csec, "Accept": "application/json"},
+                timeout=3.5,
+            )
+            ms = int((time.time() - t0) * 1000)
+            if r.status_code == 200:
+                return {"online": True, "configured": True, "status": "ON", "detail": "API conectada", "latency_ms": ms}
+            if r.status_code in (401, 403):
+                return {"online": False, "configured": True, "status": "OFF", "detail": "Credenciais inválidas", "latency_ms": ms}
+            return {"online": False, "configured": True, "status": "OFF", "detail": f"HTTP {r.status_code}", "latency_ms": ms}
+        except Exception:
+            return {"online": False, "configured": True, "status": "OFF", "detail": "Timeout / Indisponível", "latency_ms": int((time.time() - t0) * 1000)}
+
+    if gw_id == "uniaopay":
+        cfg = _get_uniaopay_config(admin_id)
+        api_key = (cfg.get("api_key") or "").strip()
+        burl = (cfg.get("base_url") or UNIAOPAY_DEFAULT_BASE_URL).strip().rstrip("/")
+        if not api_key:
+            return {"online": False, "configured": bool(creds), "status": "OFF", "detail": "Sem API Key", "latency_ms": 0}
+        probe_root = burl.split("/pix/")[0]
+        probe_url = f"{probe_root}/pix/probe_status_check"
+        try:
+            if CURL_CFFI_AVAILABLE:
+                r = curl_requests.get(
+                    probe_url,
+                    headers={"x-api-key": api_key, "Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+                    impersonate="chrome110",
+                    timeout=3.5,
+                )
+            else:
+                r = requests.get(
+                    probe_url,
+                    headers={"x-api-key": api_key, "Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+                    timeout=3.5,
+                )
+            ms = int((time.time() - t0) * 1000)
+            body_low = (r.text or "").lower()
+            is_cf = "cloudflare" in body_low or "attention required" in body_low
+            if r.status_code in (200, 400, 404) and not is_cf:
+                return {"online": True, "configured": True, "status": "ON", "detail": "API conectada", "latency_ms": ms}
+            if r.status_code in (401, 403):
+                return {"online": False, "configured": True, "status": "OFF", "detail": "Chave inválida ou bloqueada", "latency_ms": ms}
+            return {"online": False, "configured": True, "status": "OFF", "detail": f"HTTP {r.status_code}", "latency_ms": ms}
+        except Exception:
+            return {"online": False, "configured": True, "status": "OFF", "detail": "Timeout / Indisponível", "latency_ms": int((time.time() - t0) * 1000)}
+
+    if gw_id == "syncpay":
+        cid = (creds.get("client_id") or os.environ.get("SYNCPAY_CLIENT_ID") or "").strip()
+        csec = (creds.get("client_secret") or os.environ.get("SYNCPAY_CLIENT_SECRET") or "").strip()
+        burl = (creds.get("base_url") or os.environ.get("SYNCPAY_BASE_URL") or "https://api.syncpayments.com.br/api/partner/v1").strip().rstrip("/")
+        if not cid or not csec:
+            return {"online": False, "configured": bool(creds), "status": "OFF", "detail": "Sem credenciais", "latency_ms": 0}
+        tok = get_syncpay_token(cid, csec, burl)
+        ms = int((time.time() - t0) * 1000)
+        if tok:
+            return {"online": True, "configured": True, "status": "ON", "detail": "Token OAuth2 ativo", "latency_ms": ms}
+        return {"online": False, "configured": True, "status": "OFF", "detail": "Falha OAuth2", "latency_ms": ms}
+
+    if gw_id == "pix_manual":
+        has_key = bool((creds.get("pix_key") or "").strip())
+        return {
+            "online": has_key,
+            "configured": has_key,
+            "status": "ON" if has_key else "OFF",
+            "detail": "Chave Pix ativa" if has_key else "Sem chave Pix",
+            "latency_ms": 0,
+        }
+
+    has_cred = any(str(v).strip() for k, v in creds.items() if k not in ("base_url",))
+    return {
+        "online": has_cred,
+        "configured": has_cred,
+        "status": "ON" if has_cred else "OFF",
+        "detail": "Credenciais salvas" if has_cred else "Não configurado",
+        "latency_ms": 0,
+    }
+
+
+def _probe_gateway_statuses(admin_id: int, extra_gw_ids: list, force_refresh: bool = False) -> dict:
+    """Retorna status real ON/OFF de cada gateway com cache curto de 20s."""
+    now = time.time()
+    cached = _GW_STATUS_CACHE.get(admin_id)
+    if not force_refresh and cached and (now - cached["ts"] < 20):
+        return cached["data"]
+
+    target_ids = []
+    for gid in ["elitepay", "uniaopay", "syncpay", "pix_manual"] + list(extra_gw_ids):
+        if gid and gid not in target_ids:
+            target_ids.append(gid)
+
+    from concurrent.futures import ThreadPoolExecutor
+    results = {}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = {pool.submit(_probe_single_gateway, admin_id, gid): gid for gid in target_ids}
+        for fut, gid in futs.items():
+            try:
+                results[gid] = fut.result(timeout=4.5)
+            except Exception:
+                results[gid] = {"online": False, "configured": False, "status": "OFF", "detail": "Erro ao verificar", "latency_ms": 0}
+
+    _GW_STATUS_CACHE[admin_id] = {"ts": now, "data": results}
+    return results
+
+
 @app.route('/api/admin/vault/gateways')
 
 def vault_list_gateways():
@@ -9282,6 +9405,12 @@ def vault_list_gateways():
         "olx_page": credential_vault.get_channel_gateway(admin_id, "olx_page"),
         "email_confirm": credential_vault.get_channel_gateway(admin_id, "email_confirm"),
     }
+    force_refresh = request.args.get("refresh") == "1"
+    gateway_statuses = _probe_gateway_statuses(
+        admin_id,
+        [g["gateway"] for g in gws],
+        force_refresh=force_refresh,
+    )
 
     return jsonify({
         "ok": True,
@@ -9289,6 +9418,7 @@ def vault_list_gateways():
         "active_gateway": active,
         "channel_gateways": channel_gateways,
         "effective_channels": effective_channels,
+        "gateway_statuses": gateway_statuses,
     })
 
 
