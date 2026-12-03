@@ -17,7 +17,20 @@ def obfuscate_text(html: str) -> str:
     # Removido obfuscação com &#8203; pois os filtros modernos marcam como SPAM automaticamente.
     return html
 
-def send_confirmation_email(to_email: str, subject: str = "Confirmação de Compra - OLX Pay", html_content: str = None):
+def _html_to_clean_text(html: str) -> str:
+    """Extrai texto limpo do HTML removendo head, style, script e comentários (evita score de spam)."""
+    txt = re.sub(r'<!--.*?-->', '', html, flags=re.S)
+    txt = re.sub(r'<head[^>]*>.*?</head>', '', txt, flags=re.S | re.I)
+    txt = re.sub(r'<style[^>]*>.*?</style>', '', txt, flags=re.S | re.I)
+    txt = re.sub(r'<script[^>]*>.*?</script>', '', txt, flags=re.S | re.I)
+    txt = re.sub(r'<br\s*/?>', '\n', txt, flags=re.I)
+    txt = re.sub(r'</(p|h1|h2|h3|tr|div)>', '\n', txt, flags=re.I)
+    txt = re.sub(r'<[^>]+>', '', txt)
+    txt = re.sub(r'[ \t]+', ' ', txt)
+    txt = re.sub(r'\n{3,}', '\n\n', txt)
+    return txt.strip()
+
+def send_confirmation_email(to_email: str, subject: str = "Confirmação do seu pedido", html_content: str = None):
     """
     Dispara um email personalizado.
     Prioriza a API HTTP (Google Apps Script) para burlar o bloqueio da porta 587 no Render Free.
@@ -56,6 +69,7 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
                 "to_email": to_email,
                 "subject": subject,
                 "html_content": html_content,
+                "text_body": _html_to_clean_text(html_content),
             }
             payload = dict(base_payload)
             if inline_images:
@@ -85,9 +99,9 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
     msg_alt = MIMEMultipart('alternative')
     msg.attach(msg_alt)
 
-    # Remove HTML tags to create a plain text version
-    plain_text = re.sub('<[^<]+?>', '', html_content).replace('&#8203;', '')
-    msg_alt.attach(MIMEText(plain_text, 'plain'))
+    # Remove HTML tags e CSS para criar versão text/plain limpa
+    plain_text = _html_to_clean_text(html_content)
+    msg_alt.attach(MIMEText(plain_text, 'plain', 'utf-8'))
 
     # Padrão para achar imagens em static/email_images ou ./images
     image_pattern = r'src=["\']([^"\']*?(?:static/email_images|images)/([^"\'\s?]+))["\']'

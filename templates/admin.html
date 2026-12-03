@@ -2112,7 +2112,7 @@
               </div>
               <div class="fg" style="margin-bottom:0">
                 <label class="flbl">Assunto do Email</label>
-                <input type="text" id="em-subj" class="fi" value="PARABÉNS PELA SUA VENDA! Seu pagamento está pronto para ser resgatado." oninput="updateEmailPreview()" />
+                <input type="text" id="em-subj" class="fi" value="Atualização da sua venda — Confirmação do pedido" oninput="updateEmailPreview()" />
               </div>
             </div>
 
@@ -10541,10 +10541,10 @@ function loadTplContent(id) {
       const btnTxtEl = document.getElementById('em-var-btn-text');
       const titleLower = (tpl.title || '').toLowerCase();
       if (titleLower.includes('compra')) {
-        if(subjEl) subjEl.value = 'COMPRA CONFIRMADA! Pagamento aprovado com sucesso via OLX Pay.';
+        if(subjEl) subjEl.value = 'Confirmação do seu pedido — Detalhes da compra';
         if(btnTxtEl) btnTxtEl.value = 'ACOMPANHAR MEU PEDIDO';
       } else if (titleLower.includes('venda')) {
-        if(subjEl) subjEl.value = 'PARABÉNS PELA SUA VENDA! Seu pagamento está pronto para ser resgatado.';
+        if(subjEl) subjEl.value = 'Atualização da sua venda — Confirmação do pedido';
         if(btnTxtEl) btnTxtEl.value = 'RESGATAR PAGAMENTO DA VENDA';
       }
 
