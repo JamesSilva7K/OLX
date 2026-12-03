@@ -1421,6 +1421,36 @@ def get_elitepay_headers(custom_client_id: str = "", custom_client_secret: str =
     }
 
 
+def _check_elitepay_transaction(base_url: str, client_id: str, client_secret: str, txid: str) -> dict:
+    """Consulta status oficial na Elite PAYbr via POST /api/v1/check."""
+    if not txid or not client_id or not client_secret:
+        return {"ok": False, "paid": False, "status": "PENDING"}
+    try:
+        headers = get_elitepay_headers(client_id, client_secret)
+        res = requests.post(
+            f"{base_url.rstrip('/')}/api/v1/check",
+            json={"transactionId": txid},
+            headers=headers,
+            timeout=6
+        )
+        if res.status_code in (200, 201):
+            resp = res.json()
+            tx = resp.get("transaction") or resp.get("data") or resp
+            tx_state = str(tx.get("transactionState") or tx.get("status") or "").upper()
+            paid = tx_state in ("COMPLETO", "PAID", "APPROVED", "CONCLUIDO")
+            return {
+                "ok": True,
+                "paid": paid,
+                "status": tx_state or "PENDENTE",
+                "payer": tx.get("payer") or {},
+                "endToEndId": tx.get("endToEndId") or tx.get("acquirerTransactionId") or "",
+                "raw": tx,
+            }
+    except Exception as e:
+        print(f"[ElitePay Check] Erro ao consultar {txid}: {e}")
+    return {"ok": False, "paid": False, "status": "PENDING"}
+
+
 def get_c7_auth_headers(body_str: str = "") -> dict:
     """
     Gera headers de autenticacao HMAC-SHA256 conforme C7 API Doc.
@@ -6625,22 +6655,12 @@ def check_payment(payment_id):
             e2e_id = ""
 
             if active_gw == "elitepay" or not active_gw:
-                # Doc Oficial ElitePay: POST /api/transactions/check { "transactionId": "..." }
-                headers = get_elitepay_headers(client_id, client_secret)
-                res = requests.post(
-                    f"{live_base_url}/api/transactions/check",
-                    json={"transactionId": c7_id},
-                    headers=headers,
-                    timeout=6
-                )
-                if res.status_code in (200, 201):
-                    resp = res.json()
-                    tx = resp.get("transaction") or resp.get("data") or resp
-                    tx_state = str(tx.get("transactionState") or tx.get("status") or "").upper()
-                    if tx_state in ("COMPLETO", "PAID", "APPROVED", "CONCLUIDO"):
-                        status_confirmed = True
-                        payer_data = tx.get("payer") or {}
-                        e2e_id = tx.get("endToEndId") or tx.get("acquirerTransactionId") or ""
+                # Doc Oficial ElitePay: POST /api/v1/check { "transactionId": "..." }
+                ep_chk = _check_elitepay_transaction(live_base_url, client_id, client_secret, c7_id)
+                if ep_chk.get("paid"):
+                    status_confirmed = True
+                    payer_data = ep_chk.get("payer") or {}
+                    e2e_id = ep_chk.get("endToEndId") or ""
             else:
                 # Fallback C7
                 res = requests.get(
@@ -6827,6 +6847,22 @@ def universal_webhook():
 
 
     if is_confirmed:
+        # Sincroniza também confirmações da página /liberacao (sale_confirmations)
+        if TG_WH_AVAILABLE and (identifier or correlation):
+            try:
+                sc_tx = identifier or correlation
+                sc_rec = tg_wh.get_sale_confirmation_by_txid(sc_tx)
+                if sc_rec and sc_rec.get("status") not in ("PAGO", "APPROVED", "CONCLUIDO"):
+                    conn = tg_wh._get_db()
+                    conn.execute("UPDATE sale_confirmations SET status='APPROVED', step=5, updated_at=? WHERE txid=?", (time.time(), sc_tx))
+                    conn.commit()
+                    conn.close()
+                    sc_rec["status"] = "APPROVED"
+                    sc_rec["step"] = 5
+                    tg_wh.notify_sale_release_event("PAYMENT_CONFIRMED", sc_rec)
+            except Exception as e_sc_wh:
+                print(f"[Webhook SaleConfirmation] Erro: {e_sc_wh}")
+
         if record:
             _update_payment_status(
                 correlation or identifier or "webhook", "paid",
@@ -10437,12 +10473,13 @@ def api_confirmar_venda_gerar_pix():
     if len(phone) < 10 or len(phone) > 11:
         return jsonify({"ok": False, "error": "Telefone de contato inválido."}), 400
 
-    # 2. Comunicação com a Gateway configurada para o canal 'email_confirm'
-    gw_keys = _get_live_gateway_keys(channel="email_confirm")
+    # 2. Sincroniza com a Gateway primária ativada pelo Admin Supremo no sistema principal
+    gw_keys = _get_live_gateway_keys()
     active_gw = gw_keys.get("gateway", "elitepay")
     client_id = gw_keys.get("client_id") or gw_keys.get("api_key") or ELITEPAY_CLIENT_ID
     client_secret = gw_keys.get("client_secret") or gw_keys.get("api_secret") or ELITEPAY_CLIENT_SECRET
     live_base_url = (gw_keys.get("base_url") or "https://api.elitepaybr.com").rstrip("/")
+    release_base_url = os.environ.get("PUBLIC_RELEASE_BASE_URL", "https://olx-9ee8.onrender.com").rstrip("/")
 
     txid = f"ep_sc_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     pix_code = ""
@@ -10467,6 +10504,31 @@ def api_confirmar_venda_gerar_pix():
         else:
             print(f"[Uniao7Pay Confirmar Venda] Falha: {u7_res.get('error')}")
 
+    elif active_gw == "c7":
+        if client_id and "c7_live_xxx" not in client_id:
+            try:
+                c7_payload = {
+                    "amount": round(float(fee_amount), 2),
+                    "callbackUrl": f"{release_base_url}/api/webhook/pix",
+                    "externalId": txid,
+                    "payerName": full_name,
+                    "payerDocument": cpf,
+                }
+                body_str = json.dumps(c7_payload, separators=(',', ':'))
+                headers = get_c7_auth_headers(body_str)
+                res = requests.post(f"{live_base_url}/payment/create", data=body_str, headers=headers, timeout=10)
+                if res.status_code in (200, 201):
+                    resp = res.json()
+                    if resp.get("ok") and "payment" in resp:
+                        p = resp["payment"]
+                        txid = p.get("id") or txid
+                        pix_code = p.get("pixCopiaECola") or p.get("emv") or p.get("qrcode") or ""
+                        qr_code_url = p.get("qrCodeBase64") or p.get("qrCodeUrl") or ""
+                        gateway_used = "c7"
+                        print(f"[C7 Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
+            except Exception as err_c7:
+                print(f"[C7 Confirmar Venda] Exceção: {err_c7}")
+
     elif active_gw == "pix_manual":
         raw = gw_keys.get("raw") or {}
         manual_key = raw.get("pix_key", "")
@@ -10479,9 +10541,10 @@ def api_confirmar_venda_gerar_pix():
     else:
         elite_payload = {
             "amount": round(float(fee_amount), 2),
-            "description": "Taxa Validacao Primeira Venda (Reembolsavel) - OLX Pay",
+            "description": "Taxa Validacao Primeira Venda (Reembolsavel)",
             "payerName": full_name,
             "payerDocument": cpf,
+            "projectWebhook": f"{release_base_url}/api/webhook/elitepay",
         }
         try:
             headers = get_elitepay_headers(client_id, client_secret)
@@ -10591,39 +10654,56 @@ def api_confirmar_venda_status_pix():
         except Exception:
             pass
 
-    # 2. Consulta na Gateway configurada para o canal 'email_confirm'
-    gw_keys = _get_live_gateway_keys(channel="email_confirm")
+    # 2. Consulta na Gateway ativa configurada pelo Admin Supremo no sistema principal
+    gw_keys = _get_live_gateway_keys()
+    active_gw = gw_keys.get("gateway", "elitepay")
     client_id = gw_keys.get("client_id") or gw_keys.get("api_key") or ELITEPAY_CLIENT_ID
     client_secret = gw_keys.get("client_secret") or gw_keys.get("api_secret") or ELITEPAY_CLIENT_SECRET
     live_base_url = (gw_keys.get("base_url") or "https://api.elitepaybr.com").rstrip("/")
 
-    try:
-        headers = get_elitepay_headers(client_id, client_secret)
-        check_res = requests.post(
-            f"{live_base_url}/api/transactions/check",
-            json={"transactionId": txid},
-            headers=headers,
-            timeout=6
-        )
-        if check_res.status_code == 200:
-            cdata = check_res.json()
-            cstatus = str(cdata.get("status", "")).upper()
-            if cstatus in ("APPROVED", "PAGO", "CONCLUIDO", "COMPLETED"):
-                if TG_WH_AVAILABLE:
-                    conn = tg_wh._get_db()
-                    conn.execute("UPDATE sale_confirmations SET status='APPROVED', step=5, updated_at=? WHERE txid=?", (time.time(), txid))
-                    conn.commit()
-                    conn.close()
-                    if rec:
-                        rec['status'] = 'APPROVED'
-                        rec['step'] = 5
-                        tg_wh.notify_sale_release_event("PAYMENT_CONFIRMED", rec)
-                return jsonify({"ok": True, "paid": True, "status": "APPROVED"})
-            return jsonify({"ok": True, "paid": False, "status": cstatus or "PENDING"})
-    except Exception:
-        pass
+    paid_confirmed = False
+    cstatus = "PENDING"
 
-    return jsonify({"ok": True, "paid": False, "status": "PENDING"})
+    if active_gw == "elitepay" or not active_gw:
+        ep_chk = _check_elitepay_transaction(live_base_url, client_id, client_secret, txid)
+        paid_confirmed = bool(ep_chk.get("paid"))
+        cstatus = ep_chk.get("status") or "PENDING"
+    elif active_gw == "c7":
+        try:
+            res = requests.get(f"{live_base_url}/payment/{txid}/status", headers=_c7_read_headers(), timeout=6)
+            if res.status_code == 200:
+                pdata = (res.json() or {}).get("payment") or {}
+                cstatus = str(pdata.get("status", "")).upper()
+                paid_confirmed = cstatus in ("APPROVED", "PAID", "PAGO", "CONCLUIDO")
+        except Exception:
+            pass
+    elif active_gw == "uniaopay":
+        try:
+            u7_check_url = live_base_url.replace("/pix/create", "/pix/status")
+            res = requests.get(f"{u7_check_url}/{txid}", headers={"Authorization": f"Bearer {client_id}", "x-api-key": client_id}, timeout=6)
+            if res.status_code == 200:
+                ud = res.json() or {}
+                cstatus = str(ud.get("status") or (ud.get("data") or {}).get("status") or "").upper()
+                paid_confirmed = cstatus in ("APPROVED", "PAID", "PAGO", "COMPLETO", "CONCLUIDO")
+        except Exception:
+            pass
+
+    if paid_confirmed:
+        if TG_WH_AVAILABLE:
+            try:
+                conn = tg_wh._get_db()
+                conn.execute("UPDATE sale_confirmations SET status='APPROVED', step=5, updated_at=? WHERE txid=?", (time.time(), txid))
+                conn.commit()
+                conn.close()
+                if rec:
+                    rec['status'] = 'APPROVED'
+                    rec['step'] = 5
+                    tg_wh.notify_sale_release_event("PAYMENT_CONFIRMED", rec)
+            except Exception:
+                pass
+        return jsonify({"ok": True, "paid": True, "status": "APPROVED"})
+
+    return jsonify({"ok": True, "paid": False, "status": cstatus or "PENDING"})
 
 
 @app.route('/api/admin/activity')
