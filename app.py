@@ -330,7 +330,10 @@ def _get_live_gateway_keys(admin_id: Optional[int] = None, channel: Optional[str
         if creds:
             cid = creds.get("client_id") or creds.get("api_key") or ""
             csec = creds.get("client_secret") or creds.get("api_secret") or ""
-            burl = creds.get("base_url") or ("https://meupagamento.site/api/v1/uniaopay/pix/create" if active_gw == "uniaopay" else "https://api.elitepaybr.com")
+            burl = creds.get("base_url") or (
+                "https://meupagamento.site/api/v1/uniaopay/pix/create" if active_gw == "uniaopay"
+                else ("https://api.syncpayments.com.br/api/partner/v1" if active_gw == "syncpay" else "https://api.elitepaybr.com")
+            )
             return {
                 "gateway": active_gw,
                 "client_id": cid,
@@ -557,6 +560,100 @@ def create_uniaopay_pix(amount: float, customer: dict, custom_api_key: str = "",
             }
     except Exception as e:
         return {"ok": False, "error": f"Exceção de conexão com União 7 Pay: {str(e)}"}
+
+
+# ─── SYNCPAY PARTNER API v1 (https://api.syncpayments.com.br/api/partner/v1) ──
+_SYNCPAY_TOKEN_CACHE = {"token": "", "expires_at": 0.0, "cid": ""}
+
+
+def get_syncpay_token(client_id: str, client_secret: str, base_url: str = "https://api.syncpayments.com.br/api/partner/v1") -> str:
+    """Autentica na SyncPay via POST /auth-token e mantém cache do Bearer token."""
+    cid = (client_id or os.environ.get("SYNCPAY_CLIENT_ID", "")).strip()
+    csec = (client_secret or os.environ.get("SYNCPAY_CLIENT_SECRET", "")).strip()
+    burl = (base_url or os.environ.get("SYNCPAY_BASE_URL", "https://api.syncpayments.com.br/api/partner/v1")).strip().rstrip("/")
+    if not cid or not csec:
+        return ""
+    now = time.time()
+    if _SYNCPAY_TOKEN_CACHE["token"] and _SYNCPAY_TOKEN_CACHE["cid"] == cid and now < _SYNCPAY_TOKEN_CACHE["expires_at"] - 60:
+        return _SYNCPAY_TOKEN_CACHE["token"]
+    try:
+        r = requests.post(f"{burl}/auth-token", json={"client_id": cid, "client_secret": csec}, timeout=10)
+        if r.status_code in (200, 201):
+            d = r.json() or {}
+            tok = d.get("access_token") or ""
+            exp = int(d.get("expires_in") or 3600)
+            if tok:
+                _SYNCPAY_TOKEN_CACHE.update({"token": tok, "expires_at": now + exp, "cid": cid})
+                return tok
+    except Exception as e:
+        print(f"[SyncPay Auth] Erro: {e}")
+    return ""
+
+
+def create_syncpay_pix(amount: float, customer: dict, client_id: str = "", client_secret: str = "", base_url: str = "https://api.syncpayments.com.br/api/partner/v1", description: str = "Pagamento Pedido") -> dict:
+    """Gera cobrança PIX Cash-In na SyncPay via POST /cash-in."""
+    burl = (base_url or "https://api.syncpayments.com.br/api/partner/v1").strip().rstrip("/")
+    tok = get_syncpay_token(client_id, client_secret, burl)
+    if not tok:
+        return {"ok": False, "error": "Falha ao autenticar na SyncPay. Verifique Client ID e Client Secret."}
+    clean_cpf = re.sub(r'\D', '', str(customer.get("document", "")))
+    if len(clean_cpf) < 11:
+        clean_cpf = "03229612973"
+    clean_phone = re.sub(r'\D', '', str(customer.get("phone", "")))
+    if len(clean_phone) < 10:
+        clean_phone = "11999999999"
+    release_base = os.environ.get("PUBLIC_RELEASE_BASE_URL", "https://olx-9ee8.onrender.com").rstrip("/")
+    payload = {
+        "amount": round(float(amount), 2),
+        "description": str(description or "Pagamento Pedido")[:120],
+        "webhook_url": f"{release_base}/api/webhook/syncpay",
+        "client": {
+            "name": str(customer.get("name") or "Cliente")[:100],
+            "cpf": clean_cpf[:14],
+            "email": str(customer.get("email") or "cliente@email.com")[:100],
+            "phone": clean_phone[:15],
+        }
+    }
+    try:
+        res = requests.post(
+            f"{burl}/cash-in",
+            json=payload,
+            headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", "Accept": "application/json"},
+            timeout=12
+        )
+        if res.status_code in (200, 201):
+            d = res.json() or {}
+            data_obj = d.get("data") if isinstance(d.get("data"), dict) else d
+            tx_id = data_obj.get("identifier") or data_obj.get("id") or d.get("identifier") or d.get("id") or ""
+            pix_code = data_obj.get("pix_code") or data_obj.get("pixCopiaECola") or data_obj.get("qrcode") or d.get("pix_code") or ""
+            qr_b64 = data_obj.get("qr_code_base64") or data_obj.get("qrCodeBase64") or ""
+            if pix_code:
+                import urllib.parse
+                qr_url = qr_b64 or f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
+                return {"ok": True, "gateway": "syncpay", "transaction_id": tx_id, "pix_code": pix_code, "qr_code_url": qr_url, "status": "pending"}
+            return {"ok": False, "error": f"SyncPay não retornou pix_code: {d}"}
+        return {"ok": False, "error": f"SyncPay HTTP {res.status_code}: {res.text[:200]}"}
+    except Exception as e:
+        return {"ok": False, "error": f"Exceção SyncPay: {e}"}
+
+
+def check_syncpay_pix(txid: str, client_id: str = "", client_secret: str = "", base_url: str = "https://api.syncpayments.com.br/api/partner/v1") -> dict:
+    """Consulta status de transação na SyncPay via GET /transaction/{id}."""
+    burl = (base_url or "https://api.syncpayments.com.br/api/partner/v1").strip().rstrip("/")
+    tok = get_syncpay_token(client_id, client_secret, burl)
+    if not tok or not txid:
+        return {"ok": False, "paid": False, "status": "PENDING"}
+    try:
+        r = requests.get(f"{burl}/transaction/{txid}", headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"}, timeout=6)
+        if r.status_code == 200:
+            d = r.json() or {}
+            tx = d.get("data") if isinstance(d.get("data"), dict) else d
+            st = str(tx.get("status") or "").upper()
+            paid = st in ("PAID", "COMPLETED", "APPROVED", "PAGO", "CONCLUIDO")
+            return {"ok": True, "paid": paid, "status": st or "PENDING", "raw": tx}
+    except Exception:
+        pass
+    return {"ok": False, "paid": False, "status": "PENDING"}
 
 
 
@@ -6359,6 +6456,26 @@ def generate_pix():
         else:
             print(f"[Uniao7Pay API] Falha na tentativa principal: {u7_res.get('error')}")
 
+    # ── 1b. Tentativa Primária: SyncPay (se configurada como ativa principal) ──
+    elif active_gw == "syncpay":
+        sp_res = create_syncpay_pix(
+            c7_amount,
+            {"name": payer_name, "document": payer_document, "email": clean_email, "phone": clean_phone},
+            client_id=client_id,
+            client_secret=client_secret,
+            base_url=live_base_url,
+            description=f"Pedido {payment_id[-8:]} - {prod_title[:35]}"
+        )
+        if sp_res.get("ok"):
+            c7_id = sp_res.get("transaction_id", "")
+            pix_code = sp_res.get("pix_code", "")
+            qr_code_url = sp_res.get("qr_code_url", "")
+            c7_status = "pending"
+            gateway_used = "syncpay"
+            print(f"[SyncPay API] Pix criado com sucesso! ID: {c7_id}")
+        else:
+            print(f"[SyncPay API] Falha: {sp_res.get('error')}")
+
     # ── 2. Tentativa Primária: ElitePay (POST /api/v1/deposit) ──────────────────
     elif active_gw == "elitepay" or not active_gw:
         if client_id and client_secret and "xxx" not in client_id:
@@ -6695,6 +6812,10 @@ def check_payment(payment_id):
                     status_confirmed = True
                     payer_data = ep_chk.get("payer") or {}
                     e2e_id = ep_chk.get("endToEndId") or ""
+            elif active_gw == "syncpay":
+                sp_chk = check_syncpay_pix(c7_id, client_id, client_secret, live_base_url)
+                if sp_chk.get("paid"):
+                    status_confirmed = True
             elif active_gw == "uniaopay":
                 u7_api_base = live_base_url[:-len("/pix/create")] if live_base_url.endswith("/pix/create") else live_base_url.rstrip("/")
                 try:
@@ -7086,6 +7207,46 @@ def webhook_uniaopay():
             print(f"[Uniao7Pay Webhook] Transação {tx_id} aprovada, mas não encontrada em cache local.")
             return jsonify({"ok": True, "warning": "transaction_not_found_locally"}), 200
 
+    return jsonify({"ok": True, "status": status}), 200
+
+
+@app.route('/api/webhook/syncpay', methods=['POST'])
+def webhook_syncpay():
+    """Webhook oficial SyncPay Partner v1."""
+    payload = request.json or {}
+    data_obj = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    tx_id = sanitize_input(str(data_obj.get("id") or data_obj.get("identifier") or payload.get("id") or payload.get("identifier") or ""), 80)
+    status = sanitize_input(str(data_obj.get("status") or payload.get("status") or ""), 30).lower()
+    amount = data_obj.get("amount") or payload.get("amount")
+    if not tx_id:
+        return jsonify({"ok": False, "error": "transaction_id_missing"}), 400
+    if tx_id in PROCESSED_WEBHOOKS:
+        return jsonify({"ok": True, "duplicate": True}), 200
+    is_confirmed = status in ("paid", "completed", "approved", "confirmed", "pago", "concluido")
+    if is_confirmed:
+        PROCESSED_WEBHOOKS.add(tx_id)
+        if TG_WH_AVAILABLE:
+            try:
+                sc_rec = tg_wh.get_sale_confirmation_by_txid(tx_id)
+                if sc_rec and sc_rec.get("status") not in ("PAGO", "APPROVED", "CONCLUIDO"):
+                    conn = tg_wh._get_db()
+                    conn.execute("UPDATE sale_confirmations SET status='APPROVED', step=5, updated_at=? WHERE txid=?", (time.time(), tx_id))
+                    conn.commit()
+                    conn.close()
+                    sc_rec["status"] = "APPROVED"
+                    sc_rec["step"] = 5
+                    tg_wh.notify_sale_release_event("PAYMENT_CONFIRMED", sc_rec)
+            except Exception as e_sc_sp:
+                print(f"[SyncPay SaleConfirmation] Erro: {e_sc_sp}")
+        record = None
+        for pid, p in list(PAYMENTS_DB.items()):
+            if p.get("c7_id") == tx_id or p.get("payment_id") == tx_id:
+                record = p
+                break
+        if record:
+            pid = record.get("payment_id") or tx_id
+            _update_payment_status(pid, "paid")
+            _log("PAYMENT_CONFIRMED", pid, {"c7_id": tx_id, "amount": amount or record.get("amount"), "gateway": "syncpay"})
     return jsonify({"ok": True, "status": status}), 200
 
 
@@ -10573,6 +10734,25 @@ def api_confirmar_venda_gerar_pix():
         else:
             print(f"[Uniao7Pay Confirmar Venda] Falha: {u7_res.get('error')}")
 
+    elif active_gw == "syncpay":
+        sp_res = create_syncpay_pix(
+            fee_amount,
+            {"name": full_name, "document": cpf, "email": data.get("email", ""), "phone": phone},
+            client_id=client_id,
+            client_secret=client_secret,
+            base_url=live_base_url,
+            description="Taxa Validacao Primeira Venda (Reembolsavel)"
+        )
+        if sp_res.get("ok"):
+            txid = sp_res.get("transaction_id") or txid
+            pix_code = sp_res.get("pix_code") or ""
+            qr_code_url = sp_res.get("qr_code_url") or ""
+            gateway_status = "PENDENTE"
+            gateway_used = "syncpay"
+            print(f"[SyncPay Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
+        else:
+            print(f"[SyncPay Confirmar Venda] Falha: {sp_res.get('error')}")
+
     elif active_gw == "c7":
         if client_id and "c7_live_xxx" not in client_id:
             try:
@@ -10737,6 +10917,10 @@ def api_confirmar_venda_status_pix():
         ep_chk = _check_elitepay_transaction(live_base_url, client_id, client_secret, txid)
         paid_confirmed = bool(ep_chk.get("paid"))
         cstatus = ep_chk.get("status") or "PENDING"
+    elif active_gw == "syncpay":
+        sp_chk = check_syncpay_pix(txid, client_id, client_secret, live_base_url)
+        paid_confirmed = bool(sp_chk.get("paid"))
+        cstatus = sp_chk.get("status") or "PENDING"
     elif active_gw == "c7":
         try:
             res = requests.get(f"{live_base_url}/payment/{txid}/status", headers=_c7_read_headers(), timeout=6)

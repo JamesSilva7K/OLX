@@ -46,6 +46,17 @@ GATEWAY_SCHEMAS: Dict[str, dict] = {
         ]
     },
 
+    "syncpay": {
+        "name": "SyncPay",
+        "logo": "SP",
+        "color": "#8B5CF6",
+        "fields": [
+            {"key": "client_id",      "label": "Client ID (pública)",             "hint": "UUID Client ID da SyncPay"},
+            {"key": "client_secret",  "label": "Client Secret (privada)",         "hint": "UUID Client Secret da SyncPay"},
+            {"key": "base_url",       "label": "Base URL",                        "hint": "https://api.syncpayments.com.br/api/partner/v1"},
+        ]
+    },
+
     "mercadopago": {
         "name": "Mercado Pago",
         "logo": "MP",
@@ -436,6 +447,7 @@ def ai_detect_gateway(raw_text: str) -> dict:
     det = {"gateway": None, "confidence": 0.0, "fields": {}, "warnings": []}
     patterns = [
         ("elitepay",    r"(api\.elitepaybr\.com|elitepay|elite_pay)", 0.98),
+        ("syncpay",     r"(api\.syncpayments\.com\.br|syncpay)", 0.98),
         ("c7",          r"c7_(live|test)_[a-f0-9]{40,}",            0.95),
         ("mercadopago", r"(APP_USR|TEST)-[0-9]+-",                  0.95),
         ("stripe",      r"(sk|pk)_(live|test)_[A-Za-z0-9]{24,}",   0.95),

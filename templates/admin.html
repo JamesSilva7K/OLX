@@ -1884,6 +1884,7 @@
                   <option value="auto">Seguir Gateway Ativo Global</option>
                   <option value="elitepay">ElitePay</option>
                   <option value="uniaopay">União 7 Pay</option>
+                  <option value="syncpay">SyncPay</option>
                   <option value="pix_manual">Pix Manual</option>
                 </select>
               </div>
@@ -1896,6 +1897,7 @@
                   <option value="auto">Seguir Gateway Ativo Global</option>
                   <option value="elitepay">ElitePay</option>
                   <option value="uniaopay">União 7 Pay</option>
+                  <option value="syncpay">SyncPay</option>
                   <option value="pix_manual">Pix Manual</option>
                 </select>
               </div>
@@ -1922,6 +1924,7 @@
               <select class="fsel" id="vault-gw-sel" onchange="onGwSelChange()">
                 <option value="elitepay" selected>ElitePay (https://api.elitepaybr.com) [Recomendado]</option>
                 <option value="uniaopay">União 7 Pay (https://meupagamento.site) [Secundária / Fallback Automático]</option>
+                <option value="syncpay">SyncPay (https://api.syncpayments.com.br)</option>
                 <option value="mercadopago">Mercado Pago</option>
                 <option value="pagseguro">PagSeguro</option>
                 <option value="stripe">Stripe</option>
@@ -7974,6 +7977,7 @@ let _AI_DET = null;
 const GW_META = {
   elitepay:   {name:'ElitePay',       logo:'EP',  color:'#10B981'},
   uniaopay:   {name:'União 7 Pay',    logo:'U7',  color:'#F59E0B'},
+  syncpay:    {name:'SyncPay',        logo:'SP',  color:'#8B5CF6'},
   mercadopago:{name:'Mercado Pago',   logo:'MP',  color:'#009EE3'},
   pagseguro:  {name:'PagSeguro',      logo:'PS',  color:'#00B272'},
   stripe:     {name:'Stripe',         logo:'ST',  color:'#635BFF'},
@@ -7984,6 +7988,7 @@ const GW_META = {
 const GW_FIELDS = {
   elitepay:   [{key:'client_id',label:'Client ID (x-client-id)',pw:false,hint:'seu_client_id'},{key:'client_secret',label:'Client Secret (x-client-secret)',pw:true,hint:'seu_client_secret'},{key:'base_url',label:'Base URL',pw:false,hint:'https://api.elitepaybr.com'}],
   uniaopay:   [{key:'api_key',label:'Chave API (Bearer)',pw:true,hint:'up_live_...'},{key:'base_url',label:'Endpoint PIX',pw:false,hint:'https://meupagamento.site/api/v1/uniaopay/pix/create'},{key:'fallback_enabled',label:'Fallback Automático (1 ou 0)',pw:false,hint:'1 = ativa se a primária falhar'}],
+  syncpay:    [{key:'client_id',label:'Client ID (pública)',pw:false,hint:'UUID Client ID da SyncPay'},{key:'client_secret',label:'Client Secret (privada)',pw:true,hint:'UUID Client Secret da SyncPay'},{key:'base_url',label:'Base URL',pw:false,hint:'https://api.syncpayments.com.br/api/partner/v1'}],
   mercadopago:[{key:'access_token',label:'Access Token',pw:true,hint:'APP_USR-...'},{key:'public_key',label:'Public Key',pw:false,hint:'APP_USR-...'}],
   pagseguro:  [{key:'token',label:'Token',pw:true,hint:'UUID token'},{key:'email',label:'E-mail',pw:false,hint:'seu@email.com'}],
   stripe:     [{key:'secret_key',label:'Secret Key',pw:true,hint:'sk_live_...'},{key:'publishable_key',label:'Publishable Key',pw:false,hint:'pk_live_...'},{key:'webhook_secret',label:'Webhook Secret',pw:true,hint:'whsec_...'}],
@@ -8196,7 +8201,7 @@ function syncChannelGatewayUI(gws, active, chGws, effCh) {
     const sel = document.getElementById(selId);
     const badge = document.getElementById(badgeId);
     if (!sel) return;
-    const known = new Set(['elitepay', 'uniaopay', 'pix_manual']);
+    const known = new Set(['elitepay', 'uniaopay', 'syncpay', 'pix_manual']);
     (gws || []).forEach(g => known.add(g.gateway));
     let opts = '<option value="auto">Seguir Gateway Ativo Global</option>';
     known.forEach(gwId => {
