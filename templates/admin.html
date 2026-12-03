@@ -8915,6 +8915,7 @@ function saveBotRoutes() {
 </html>
 
 <script>
+{% raw %}
 function escapeHtml(unsafe) { return (unsafe||'').toString().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
 
 let _currentAdminProfileId = null;
@@ -10975,6 +10976,7 @@ async function saveAndActivateRecognized(btn){
 
   if(btn){ btn.disabled = false; btn.innerHTML = oTxt; }
 }
+{% endraw %}
 </script>
 
 <style>
