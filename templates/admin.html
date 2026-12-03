@@ -4248,6 +4248,9 @@ function skelKpi() { return `<div class="page-loading"><div style="display:grid;
 function skelCards(n=3) { return '<div class="page-loading">' + Array(n).fill('<div class="skel skel-card"></div>').join('') + '</div>'; }
 function skelRows(n=5) { return '<div class="page-loading">' + Array(n).fill('<div class="skel skel-row"></div>').join('') + '</div>'; }
 
+var _EMAIL_TPLS = [];
+var _PRODUCTS = [];
+
 function goTo(n){
   if((n === 'config' || n === 'monitor' || n === 'events' || n === 'profile') && !_SUP) { toast('Acesso restrito ao Admin Supremo.', 'err'); return; }
   if(typeof _currentPage !== 'undefined' && _currentPage === n) return;
@@ -4265,10 +4268,10 @@ function goTo(n){
   else if(n==='dashboard'){loadStats().finally(done);}
   else if(n==='monitor'){Promise.all([loadLinkMonitor(),loadLeadMonitor(),(typeof loadSupremeMembers==='function'?loadSupremeMembers():Promise.resolve()),(typeof loadBannedIps==='function'?loadBannedIps():Promise.resolve())]).finally(done);}
   else if(n==='email'){
-    if(typeof updateEmailPreview==='function') updateEmailPreview();
+    try { if(typeof updateEmailPreview==='function') updateEmailPreview(); } catch(e) { console.error('updateEmailPreview init err:', e); }
     const jobs = [loadEmailTemplates()];
-    if ((!_PRODUCTS || _PRODUCTS.length === 0) && typeof loadProducts === 'function') jobs.push(loadProducts());
-    if ((!_SELLER_PROFILES_CACHE || _SELLER_PROFILES_CACHE.length === 0) && typeof loadSellerProfiles === 'function') jobs.push(loadSellerProfiles());
+    if ((typeof _PRODUCTS === 'undefined' || !_PRODUCTS || _PRODUCTS.length === 0) && typeof loadProducts === 'function') jobs.push(loadProducts());
+    if ((typeof _SELLER_PROFILES_CACHE === 'undefined' || !_SELLER_PROFILES_CACHE || _SELLER_PROFILES_CACHE.length === 0) && typeof loadSellerProfiles === 'function') jobs.push(loadSellerProfiles());
     Promise.all(jobs).then(()=>{ if(typeof populateCatalogSelectInEmail==='function') populateCatalogSelectInEmail(); if(typeof updateEmailPreview==='function') updateEmailPreview(); }).finally(done);
   }
   else done();
@@ -10369,7 +10372,7 @@ function parseTemplateVars(html) {
 
 function getProcessedHtml(forSend = false) {
     let html = document.getElementById('em-html')?.value || '';
-    if (!html && _EMAIL_TPLS && _EMAIL_TPLS.length > 0) {
+    if (!html && typeof _EMAIL_TPLS !== 'undefined' && _EMAIL_TPLS && _EMAIL_TPLS.length > 0) {
       html = _EMAIL_TPLS[0].html_content || '';
     }
 
