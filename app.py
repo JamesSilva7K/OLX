@@ -1303,7 +1303,7 @@ def validate_request_security():
     # Exceções críticas: webhooks de pagamento (ElitePay/C7, União 7 Pay, etc.) e rotas do Telegram (/tg/)
     _waf_bypass_paths = ('/api/webhook/pix', '/api/webhook/uniaopay', f'/tg/{_TG_WEBHOOK_SECRET}', '/tg/callback', '/tg/login')
 
-    is_wh_route = request.path.startswith('/api/webhook') or request.path.startswith('/tg/')
+    is_wh_route = request.path.startswith('/api/webhook') or request.path.startswith('/tg/') or request.path.startswith('/static/')
     if is_bot_request(ua) and request.path not in _waf_bypass_paths and not is_wh_route:
         _log("SECURITY_BLOCKED_BOT", str(uuid.uuid4()), {"ip": ip, "ua": ua, "reason": "Bot/Crawler User-Agent detected"})
         return jsonify({"error": "Access denied for automated agents."}), 403
