@@ -1274,6 +1274,9 @@ def validate_request_security():
 
 
 
+    if request.path.startswith('/static/'):
+        return None
+
     # ─── VERIFICAÇÃO DE BAN PERMANENTE POR IP (compradores banidos pelo Admin Supremo) ──
     # Admin e webhook routes ficam isentos para não bloquear operação
     _admin_exempt = request.path.startswith('/api/admin') or request.path.startswith('/tg/') \

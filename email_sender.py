@@ -31,10 +31,26 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
     # 1. Tentativa via Google Apps Script (Bypass Porta 443)
     if GOOGLE_SCRIPT_URL:
         try:
+            import re, base64, mimetypes
+            inline_images = {}
+            for m in re.finditer(r'src=["\']([^"\']*?(?:static/email_images|images)/([^"\'\s?]+))["\']', html_content):
+                fname = m.group(2)
+                if fname in inline_images:
+                    continue
+                fpath = os.path.join(os.path.dirname(__file__), 'static', 'email_images', fname)
+                if os.path.exists(fpath):
+                    try:
+                        with open(fpath, 'rb') as f:
+                            b64 = base64.b64encode(f.read()).decode('ascii')
+                        mtype = mimetypes.guess_type(fpath)[0] or 'image/png'
+                        inline_images[fname] = {"mimeType": mtype, "base64": b64}
+                    except Exception:
+                        pass
             payload = {
                 "to_email": to_email,
                 "subject": subject,
-                "html_content": html_content
+                "html_content": html_content,
+                "inline_images": inline_images,
             }
             # Envia via HTTP/443! Render não bloqueia isso!
             resp = requests.post(GOOGLE_SCRIPT_URL, json=payload, timeout=15)
@@ -66,8 +82,8 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
     plain_text = re.sub('<[^<]+?>', '', html_content).replace('&#8203;', '')
     msg_alt.attach(MIMEText(plain_text, 'plain'))
 
-    # Padrão para achar imagens em static/email_images
-    image_pattern = r'src=["\']([^"\']*?static/email_images/([^"\']+))["\']'
+    # Padrão para achar imagens em static/email_images ou ./images
+    image_pattern = r'src=["\']([^"\']*?(?:static/email_images|images)/([^"\'\s?]+))["\']'
     
     # Função para trocar URL por cid:
     def replace_image(match):
@@ -75,11 +91,15 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
         return f'src="cid:{filename}"'
 
     new_html = re.sub(image_pattern, replace_image, html_content)
-    msg_alt.attach(MIMEText(new_html, 'html'))
+    msg_alt.attach(MIMEText(new_html, 'html', 'utf-8'))
 
-    # Anexa as imagens encontradas no email
+    # Anexa as imagens encontradas no email (deduplicado)
+    attached_files = set()
     for match in re.finditer(image_pattern, html_content):
         filename = match.group(2)
+        if filename in attached_files:
+            continue
+        attached_files.add(filename)
         filepath = os.path.join(os.path.dirname(__file__), 'static', 'email_images', filename)
         if os.path.exists(filepath):
             try:
@@ -87,6 +107,7 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
                     img_data = f.read()
                 img = MIMEImage(img_data)
                 img.add_header('Content-ID', f'<{filename}>')
+                img.add_header('X-Attachment-Id', filename)
                 img.add_header('Content-Disposition', 'inline', filename=filename)
                 msg.attach(img)
             except Exception as e:
