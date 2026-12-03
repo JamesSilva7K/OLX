@@ -4263,7 +4263,8 @@ function skelKpi() { return `<div class="page-loading"><div style="display:grid;
 function skelCards(n=3) { return '<div class="page-loading">' + Array(n).fill('<div class="skel skel-card"></div>').join('') + '</div>'; }
 function skelRows(n=5) { return '<div class="page-loading">' + Array(n).fill('<div class="skel skel-row"></div>').join('') + '</div>'; }
 
-var _DEFAULT_EMAIL_TPLS = {{ (default_email_tpls or []) | tojson | safe }};
+var _DEFAULT_EMAIL_TPLS = [];
+try { _DEFAULT_EMAIL_TPLS = JSON.parse(document.getElementById('default-email-tpls-data')?.textContent || '[]'); } catch(e) { _DEFAULT_EMAIL_TPLS = []; }
 var _EMAIL_TPLS = Array.isArray(_DEFAULT_EMAIL_TPLS) ? _DEFAULT_EMAIL_TPLS.slice() : [];
 var _PRODUCTS = [];
 
@@ -7865,14 +7866,6 @@ function renderLeadsUI(list){
     const name = ld.name || '—';
     const phone = ld.phone || '—';
     const cpf = ld.cpf || '—';
-    const email = ld.email || '';
-    const city = ld.city ? (ld.city + (ld.state ? '/' + ld.state : '')) : '—';
-    const product = ld.product || '—';
-    const rawAmt = ld.amount ? parseFloat(ld.amount) : 0;
-    const amountStr = rawAmt > 0 ? 'R$ ' + rawAmt.toFixed(2).replace('.', ',') : '—';
-    const isPaid = !!ld.is_paid;
-    const paidAmt = ld.paid_amount ? parseFloat(ld.paid_amount) : rawAmt;
-    const paidAmtStr = 'R$ ' + paidAmt.toFixed(2).replace('.', ',');
     const verified = ld.cpf_verified;
     const addr = ld.street ? (ld.street + (ld.number ? ', ' + ld.number : '') + (ld.neighborhood ? ', ' + ld.neighborhood : '')) : '—';
     const initials = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
@@ -8932,8 +8925,8 @@ function saveBotRoutes() {
 </body>
 </html>
 
+<script type="application/json" id="default-email-tpls-data">{{ (default_email_tpls or []) | tojson | safe }}</script>
 <script>
-{% raw %}
 function escapeHtml(unsafe) { return (unsafe||'').toString().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
 
 let _currentAdminProfileId = null;
@@ -10503,33 +10496,34 @@ function getProcessedHtml(forSend = false) {
     const previewLibUrl = `https://olx-9ee8.onrender.com/liberacao?vendedor=${encodeURIComponent(vendedor)}&comprador=${encodeURIComponent(comprador)}&produto=${encodeURIComponent(produto)}&valor=${encodeURIComponent(valor)}&data_hora=${encodeURIComponent(dataHora)}&pagamento=${encodeURIComponent(pagamento)}`;
     const btnUrl = rawBtnUrl || (forSend ? '[LINK_REDIRECIONAMENTO]' : previewLibUrl);
 
+    const _mkTag = k => '{' + '{' + k + '}' + '}';
     // Substituir tags no formato colchetes e chaves duplas
     html = html.split('[Nome do vendedor]').join(vendedor)
-               .split('{{vendedor}}').join(vendedor)
+               .split(_mkTag('vendedor')).join(vendedor)
                .split('[Nome do comprador]').join(comprador)
-               .split('{{comprador}}').join(comprador)
+               .split(_mkTag('comprador')).join(comprador)
                .split('[Nome do produto]').join(produto)
-               .split('{{produto}}').join(produto)
+               .split(_mkTag('produto')).join(produto)
                .split('[00,00]').join(valor)
-               .split('{{valor}}').join(valor)
+               .split(_mkTag('valor')).join(valor)
                .split('[Data e hora]').join(dataHora)
-               .split('{{data_hora}}').join(dataHora)
+               .split(_mkTag('data_hora')).join(dataHora)
                .split('[Forma de pagamento]').join(pagamento)
-               .split('{{pagamento}}').join(pagamento)
+               .split(_mkTag('pagamento')).join(pagamento)
                .split('[TEXTO_BOTAO]').join(btnText)
-               .split('{{texto_botao}}').join(btnText);
+               .split(_mkTag('texto_botao')).join(btnText);
 
     if (!forSend || rawBtnUrl) {
       html = html.split('[LINK_REDIRECIONAMENTO]').join(btnUrl)
                  .split('[LINK_WHATSAPP]').join(btnUrl)
-                 .split('{{link_redirecionamento}}').join(btnUrl);
+                 .split(_mkTag('link_redirecionamento')).join(btnUrl);
     }
 
     const inputs = document.querySelectorAll('#em-vars-list .var-input');
     inputs.forEach(inp => {
         const v = inp.getAttribute('data-var');
-        const val = inp.value || ('{{' + v + '}}');
-        html = html.split('{{' + v + '}}').join(val);
+        const val = inp.value || (_mkTag(v));
+        html = html.split(_mkTag(v)).join(val);
     });
 
     // Fix imagens locais para URL absoluta baseada no servidor atual
@@ -11065,7 +11059,6 @@ async function saveAndActivateRecognized(btn){
 
   if(btn){ btn.disabled = false; btn.innerHTML = oTxt; }
 }
-{% endraw %}
 </script>
 
 <style>
@@ -11304,7 +11297,7 @@ async function saveAndActivateRecognized(btn){
     </div>
     <div class="modal-body">
       <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-bottom:16px;line-height:1.5">
-        Ao punir este admin, ele perderá acesso a gerenciar produtos e links. Selecione o tempo de punição:
+          Ao punir este admin, ele perderá acesso a gerenciar produtos e links. Selecione o tempo de punição:
       </div>
       <div class="fg">
         <label class="flbl">Duração da Punição</label>
