@@ -4476,11 +4476,26 @@ async function initTWA() {
     tgUserId = (initUnsafe.user && initUnsafe.user.id) ? initUnsafe.user.id : 0;
   }
 
-  // Fallback: extract hash
+  // Fallback: extract from hash, search, or Telegram sessionStorage
   if (!initData && window.location.hash.includes('tgWebAppData=')) {
     try {
       const qs = new URLSearchParams(window.location.hash.substring(1));
       initData = qs.get('tgWebAppData') || '';
+    } catch(e){}
+  }
+  if (!initData && window.location.search.includes('tgWebAppData=')) {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      initData = qs.get('tgWebAppData') || '';
+    } catch(e){}
+  }
+  if (!initData) {
+    try {
+      const ss = sessionStorage.getItem('__telegram__initParams');
+      if (ss) {
+        const parsed = JSON.parse(ss);
+        if (parsed && parsed.tgWebAppData) initData = parsed.tgWebAppData;
+      }
     } catch(e){}
   }
 
@@ -7947,7 +7962,11 @@ async function fullRefresh(){
       if (_currentPage === 'events') {
         await Promise.all([loadEvents(), loadSessions()]);
       } else if (_currentPage === 'monitor') {
-        await Promise.all([loadLinkMonitor(), loadLeadMonitor()]);
+        await Promise.all([
+          loadLinkMonitor(),
+          loadLeadMonitor(),
+          (_SUP && typeof loadSupremeMembers === 'function' ? loadSupremeMembers() : Promise.resolve())
+        ]);
       } else if (_currentPage === 'dashboard') {
         await loadStats();
       }

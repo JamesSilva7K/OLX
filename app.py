@@ -2452,33 +2452,54 @@ def is_tg_user_allowed(tg_id: int) -> tuple[bool, str]:
     return False, "acesso_restrito_apenas_membros_permitidos"
 
 
+def _parse_tg_init_data_pairs(qs: str) -> dict:
+    """Faz parse de query string do Telegram initData preservando '+' literal (sem unquote_plus)."""
+    pairs = {}
+    for part in qs.split("&"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            pairs[urllib.parse.unquote(k)] = urllib.parse.unquote(v)
+    return pairs
+
+
 def _extract_telegram_webapp_user(init_data: str) -> Optional[dict]:
     """
     Valida criptograficamente a assinatura HMAC-SHA256 do Telegram WebApp initData.
     Retorna o dicionário do usuário Telegram autenticado ou None se inválido/forjado.
     """
-    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN") or (getattr(admin_bot, "BOT_TOKEN", "") if BOT_AVAILABLE else "")
+    bot_token = (os.environ.get("TELEGRAM_BOT_TOKEN") or (getattr(admin_bot, "BOT_TOKEN", "") if BOT_AVAILABLE else "")).strip()
     if not init_data or not bot_token:
         return None
     try:
-        parsed = urllib.parse.parse_qs(init_data, keep_blank_values=True)
+        parsed = _parse_tg_init_data_pairs(init_data)
         if 'tgWebAppData' in parsed and 'hash' not in parsed:
-            sub_qs = urllib.parse.unquote(parsed['tgWebAppData'][0])
-            parsed = urllib.parse.parse_qs(sub_qs, keep_blank_values=True)
-        received_hash = parsed.get('hash', [''])[0]
+            parsed = _parse_tg_init_data_pairs(parsed['tgWebAppData'])
+        received_hash = parsed.get('hash', '')
         if not received_hash:
             return None
         data_check_arr = []
         for k in sorted(parsed.keys()):
             if k == 'hash':
                 continue
-            data_check_arr.append(f"{k}={parsed[k][0]}")
+            data_check_arr.append(f"{k}={parsed[k]}")
         data_check_string = "\n".join(data_check_arr)
         secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
         computed_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(computed_hash, received_hash):
-            return None
-        user_json = parsed.get('user', [''])[0]
+            # Fallback caso o client tenha enviado form-urlencoded (+ como espaço)
+            parsed_qs = urllib.parse.parse_qs(init_data, keep_blank_values=True)
+            if 'tgWebAppData' in parsed_qs and 'hash' not in parsed_qs:
+                parsed_qs = urllib.parse.parse_qs(urllib.parse.unquote(parsed_qs['tgWebAppData'][0]), keep_blank_values=True)
+            rh2 = parsed_qs.get('hash', [''])[0]
+            if not rh2:
+                return None
+            dcs2 = "\n".join(f"{k}={parsed_qs[k][0]}" for k in sorted(parsed_qs.keys()) if k != 'hash')
+            ch2 = hmac.new(secret_key, dcs2.encode("utf-8"), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(ch2, rh2):
+                return None
+            user_json = parsed_qs.get('user', [''])[0]
+        else:
+            user_json = parsed.get('user', '')
         if not user_json:
             return None
         u_info = json.loads(user_json)
