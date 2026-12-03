@@ -7515,7 +7515,7 @@ def elitepay_test_adquirers():
         {"id": "deposit", "name": "Adquirente PIX (Cash-In)",   "url": f"{base_url}/api/v1/deposit",                "method": "POST", "auth": True,  "body": {"amount": 10.00, "description": "Ping Test", "payerName": "VAGNER DE CAMARGO SIRINO", "payerDocument": "03229612973"}},
         {"id": "balance", "name": "Adquirente Saldo (Cash-Out)", "url": f"{base_url}/api/v1/balance",                "method": "GET",  "auth": True},
         {"id": "quote",   "name": "Rede Blockchain USDT BEP20", "url": f"{base_url}/api/v1/crypto/quote",           "method": "GET",  "auth": False},
-        {"id": "check",   "name": "Consulta Status Transação",  "url": f"{base_url}/api/v1/transactions/check",    "method": "POST", "auth": True,  "body": {"transactionId": "api_ping_test"}},
+        {"id": "check",   "name": "Consulta Status Transação",  "url": f"{base_url}/api/v1/check",               "method": "POST", "auth": True,  "body": {"transactionId": "api_ping_test"}},
     ]
 
     results = {}
