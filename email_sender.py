@@ -7,6 +7,7 @@ from email.mime.text import MIMEText
 GMAIL_SENDER = os.environ.get("GMAIL_SENDER", "olxvendaconfirmadasbrasil@gmail.com")
 GMAIL_PASSWORD = os.environ.get("GMAIL_PASSWORD", "")
 GOOGLE_SCRIPT_URL = os.environ.get("GOOGLE_SCRIPT_URL", "").strip()
+LAST_EMAIL_ERROR = ""
 
 def obfuscate_text(html: str) -> str:
     # Removido obfuscação com &#8203; pois os filtros modernos marcam como SPAM automaticamente.
@@ -18,6 +19,8 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
     Prioriza a API HTTP (Google Apps Script) para burlar o bloqueio da porta 587 no Render Free.
     Faz fallback automático para SMTP se a URL do script não estiver configurada.
     """
+    global LAST_EMAIL_ERROR
+    LAST_EMAIL_ERROR = ""
     if not html_content:
         html_content = """
         <div style="font-family: Arial, sans-serif; padding: 20px;">
@@ -46,22 +49,27 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
                         inline_images[fname] = {"mimeType": mtype, "base64": b64}
                     except Exception:
                         pass
-            payload = {
+            base_payload = {
                 "to_email": to_email,
                 "subject": subject,
                 "html_content": html_content,
-                "inline_images": inline_images,
             }
-            # Envia via HTTP/443! Render não bloqueia isso!
-            resp = requests.post(GOOGLE_SCRIPT_URL, json=payload, timeout=15)
+            payload = dict(base_payload)
+            if inline_images:
+                payload["inline_images"] = inline_images
+            resp = requests.post(GOOGLE_SCRIPT_URL, json=payload, timeout=20)
+            if resp.status_code != 200 and inline_images:
+                resp = requests.post(GOOGLE_SCRIPT_URL, json=base_payload, timeout=20)
             if resp.status_code == 200:
                 print(f"[OK] Email enviado com sucesso via APPS SCRIPT para {to_email}.")
                 return True
             else:
-                print(f"[ERRO] Apps Script retornou erro {resp.status_code}: {resp.text}")
+                LAST_EMAIL_ERROR = f"Apps Script HTTP {resp.status_code}: {resp.text[:160]}"
+                print(f"[ERRO] {LAST_EMAIL_ERROR}")
                 return False
         except Exception as e:
-            print(f"[ERRO] Falha de conexão com o Apps Script: {e}")
+            LAST_EMAIL_ERROR = f"Falha Apps Script: {e}"
+            print(f"[ERRO] {LAST_EMAIL_ERROR}")
             return False
 
     # 2. Fallback via SMTP (Trava na porta 587 no Render Free)
@@ -145,5 +153,6 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação de Comp
             print(f"[OK] Email enviado com sucesso via SMTP ({alt_port}) para {to_email}.")
             return True
         except Exception as e_sec:
+            LAST_EMAIL_ERROR = f"SMTP ({smtp_port}/{alt_port}): {e_sec}"
             print(f"[ERRO] Erro ao enviar via SMTP (portas 465 e 587 falharam): {e_sec}")
             return False

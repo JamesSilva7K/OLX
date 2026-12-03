@@ -10335,7 +10335,8 @@ def api_admin_send_email():
         if r:
             return jsonify({"ok": True, "message": "Email enviado com sucesso!", "release_url": final_btn_link})
         else:
-            return jsonify({"ok": False, "error": "Falha no envio. Render bloqueou porta 587 (Plano Free) ou Senha de App incorreta."}), 400
+            err_detail = getattr(email_sender, "LAST_EMAIL_ERROR", "") or "Falha no envio. Render bloqueou porta 587 (Plano Free) ou Senha de App incorreta."
+            return jsonify({"ok": False, "error": err_detail}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": f"Erro interno ao enviar email: {str(e)}"}), 400
 
