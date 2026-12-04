@@ -7,10 +7,14 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.image import MIMEImage
+from email.utils import formatdate, make_msgid
 
-GMAIL_SENDER = os.environ.get("GMAIL_SENDER", "olxvendaconfirmadasbrasil@gmail.com")
+GMAIL_SENDER = os.environ.get("GMAIL_SENDER", "olxvendaconfirmadasbrasil@gmail.com").strip()
+EMAIL_SENDER_NAME = os.environ.get("EMAIL_SENDER_NAME", "Central de Pedidos").strip()
 GMAIL_PASSWORD = os.environ.get("GMAIL_PASSWORD", "")
 GOOGLE_SCRIPT_URL = os.environ.get("GOOGLE_SCRIPT_URL", "").strip()
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+RESEND_FROM = os.environ.get("RESEND_FROM", "").strip()
 LAST_EMAIL_ERROR = ""
 
 def obfuscate_text(html: str) -> str:
@@ -18,17 +22,40 @@ def obfuscate_text(html: str) -> str:
     return html
 
 def _html_to_clean_text(html: str) -> str:
-    """Extrai texto limpo do HTML removendo head, style, script e comentários (evita score de spam)."""
+    """Extrai texto limpo do HTML preservando links e removendo style/script (evita score de spam)."""
     txt = re.sub(r'<!--.*?-->', '', html, flags=re.S)
     txt = re.sub(r'<head[^>]*>.*?</head>', '', txt, flags=re.S | re.I)
     txt = re.sub(r'<style[^>]*>.*?</style>', '', txt, flags=re.S | re.I)
     txt = re.sub(r'<script[^>]*>.*?</script>', '', txt, flags=re.S | re.I)
+    txt = re.sub(
+        r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',
+        lambda m: f"{re.sub(r'<[^>]+>', '', m.group(2)).strip()} ({m.group(1)})",
+        txt,
+        flags=re.S | re.I,
+    )
     txt = re.sub(r'<br\s*/?>', '\n', txt, flags=re.I)
     txt = re.sub(r'</(p|h1|h2|h3|tr|div)>', '\n', txt, flags=re.I)
     txt = re.sub(r'<[^>]+>', '', txt)
     txt = re.sub(r'[ \t]+', ' ', txt)
     txt = re.sub(r'\n{3,}', '\n\n', txt)
     return txt.strip()
+
+
+def _ensure_deliverable_html(html: str, subject: str) -> str:
+    """Garante estrutura HTML5 válida e título compatível com o assunto (reduz pontuação anti-spam)."""
+    if not html:
+        return html
+    low = html.lower()
+    if '<html' not in low:
+        safe_subj = re.sub(r'[<>"&]', '', subject or 'Notificação de Pedido')
+        return (
+            f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1.0">'
+            f'<title>{safe_subj}</title></head>'
+            f'<body style="margin:0;padding:0;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;">'
+            f'{html}</body></html>'
+        )
+    return html
 
 def send_confirmation_email(to_email: str, subject: str = "Confirmação do seu pedido", html_content: str = None):
     """
@@ -46,7 +73,35 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação do seu 
         </div>
         """
         
-    html_content = obfuscate_text(html_content)
+    html_content = _ensure_deliverable_html(obfuscate_text(html_content), subject)
+    plain_text = _html_to_clean_text(html_content)
+
+    # 0. Resend HTTP API (melhor entregabilidade inbox quando configurado com domínio próprio DKIM/SPF)
+    if RESEND_API_KEY and RESEND_FROM:
+        try:
+            r_res = requests.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {RESEND_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": RESEND_FROM,
+                    "to": [to_email],
+                    "subject": subject,
+                    "html": html_content,
+                    "text": plain_text,
+                    "reply_to": GMAIL_SENDER,
+                },
+                timeout=15,
+            )
+            if r_res.status_code in (200, 201):
+                print(f"[OK] Email enviado via Resend para {to_email}.")
+                return True
+            else:
+                print(f"[WARN] Resend HTTP {r_res.status_code}: {r_res.text[:160]}")
+        except Exception as e_res:
+            print(f"[WARN] Falha Resend: {e_res}")
 
     # 1. Tentativa via Google Apps Script (Bypass Porta 443)
     if GOOGLE_SCRIPT_URL:
@@ -69,7 +124,9 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação do seu 
                 "to_email": to_email,
                 "subject": subject,
                 "html_content": html_content,
-                "text_body": _html_to_clean_text(html_content),
+                "text_body": plain_text,
+                "sender_name": EMAIL_SENDER_NAME,
+                "reply_to": GMAIL_SENDER,
             }
             payload = dict(base_payload)
             if inline_images:
@@ -91,16 +148,20 @@ def send_confirmation_email(to_email: str, subject: str = "Confirmação do seu 
 
     # 2. Fallback via SMTP (Trava na porta 587 no Render Free)
     # Usa 'related' para embutir imagens e 'alternative' para texto puro e HTML
+    sender_domain = GMAIL_SENDER.split('@')[-1] if '@' in GMAIL_SENDER else 'gmail.com'
     msg = MIMEMultipart('related')
     msg['Subject'] = subject
-    msg['From'] = f"OLX Pay Seguro <{GMAIL_SENDER}>"
+    msg['From'] = f"{EMAIL_SENDER_NAME} <{GMAIL_SENDER}>"
+    msg['Reply-To'] = GMAIL_SENDER
     msg['To'] = to_email
+    msg['Date'] = formatdate(localtime=True)
+    msg['Message-ID'] = make_msgid(domain=sender_domain)
+    msg['MIME-Version'] = '1.0'
     
     msg_alt = MIMEMultipart('alternative')
     msg.attach(msg_alt)
 
-    # Remove HTML tags e CSS para criar versão text/plain limpa
-    plain_text = _html_to_clean_text(html_content)
+    # Versão text/plain limpa com links preservados
     msg_alt.attach(MIMEText(plain_text, 'plain', 'utf-8'))
 
     # Padrão para achar imagens em static/email_images ou ./images
