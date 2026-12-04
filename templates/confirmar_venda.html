@@ -953,14 +953,14 @@
           </div>
 
           <div style="font-size:12.5px;color:var(--text-secondary);font-weight:700;text-transform:uppercase;letter-spacing:0.5px">Tarifa Temporária de Ativação</div>
-          <div class="fee-price-large">R$ 99,90</div>
+          <div class="fee-price-large">R$ {{ fee_display or '99,90' }}</div>
 
           <!-- Alerta Obrigatório de Devolução Integral -->
           <div class="refund-statement-alert">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97300" stroke-width="2.2" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <div>
               <strong>Garantia de Devolução Imediata:</strong><br />
-              O valor de <strong>R$ 99,90 será 100% REEMBOLSADO e creditado de volta</strong> diretamente na sua chave Pix junto com o valor integral da sua venda (<span id="txt-calc-sum">R$ 99,90 + R$ {{ sale_value or '2.850,00' }}</span>).
+              O valor de <strong>R$ {{ fee_display or '99,90' }} será 100% REEMBOLSADO e creditado de volta</strong> diretamente na sua chave Pix junto com o valor integral da sua venda (<span id="txt-calc-sum">R$ {{ fee_display or '99,90' }} + R$ {{ sale_value or '2.850,00' }}</span>).
             </div>
           </div>
 
@@ -972,11 +972,11 @@
             </div>
             <div class="breakdown-line">
               <span>Taxa Temporária de Verificação:</span>
-              <span>R$ 99,90</span>
+              <span id="bk-fee-val">R$ {{ fee_display or '99,90' }}</span>
             </div>
             <div class="breakdown-line" style="color:#00a650">
               <span>Reembolso Integral Imediato:</span>
-              <strong>+ R$ 99,90</strong>
+              <strong id="bk-refund-val">+ R$ {{ fee_display or '99,90' }}</strong>
             </div>
             <div class="breakdown-line total">
               <span>Total a Receber na sua Chave Pix:</span>
@@ -1004,7 +1004,7 @@
       ═════════════════════════════════════════════════════════════════════════ -->
       <section class="step-screen" id="step-5">
         <h2 class="form-section-title" style="text-align:center">Pagamento Seguro Pix</h2>
-        <p class="form-section-subtitle" style="text-align:center">Escaneie o QR Code ou copie a chave para efetuar a validação reembolsável de <strong>R$ 99,90</strong>.</p>
+        <p class="form-section-subtitle" style="text-align:center">Escaneie o QR Code ou copie a chave para efetuar a validação reembolsável de <strong>R$ {{ fee_display or '99,90' }}</strong>.</p>
 
         <div class="pix-container-box">
           
@@ -1065,6 +1065,14 @@
     const productParam = urlParams.get('produto') || '{{ product_name }}' || 'iPhone 13 Pro 128GB Grafite';
     const dateParam = urlParams.get('data') || '{{ sale_date }}' || '24/11/2026';
     const valueParam = urlParams.get('valor') || '{{ sale_value }}' || '2.850,00';
+    const parseBrlVal = (v, def) => {
+      const s = String(v || '').trim();
+      if (!s) return def;
+      const n = s.includes(',') ? parseFloat(s.replace(/\./g, '').replace(',', '.')) : parseFloat(s);
+      return (!isNaN(n) && n >= 1) ? n : def;
+    };
+    const feeNum = parseBrlVal(urlParams.get('taxa') || '{{ fee_amount or "99.90" }}', 99.90);
+    const feeDisplay = feeNum.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // Rastreamento em tempo real de cada movimentação para o Telegram
     async function trackLeadEvent(eventType, extraData = {}) {
@@ -1101,10 +1109,16 @@
     // Calcula o somatório final com o reembolso
     function calcTotalRefund() {
       const cleanVal = parseFloat(valueParam.replace(/\./g, '').replace(',', '.')) || 2850.0;
-      const total = cleanVal + 99.90;
+      const total = cleanVal + feeNum;
       const totalFmt = total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const feeLg = document.querySelector('.fee-price-large');
+      if (feeLg) feeLg.textContent = 'R$ ' + feeDisplay;
+      const bkFee = document.getElementById('bk-fee-val');
+      if (bkFee) bkFee.textContent = 'R$ ' + feeDisplay;
+      const bkRef = document.getElementById('bk-refund-val');
+      if (bkRef) bkRef.textContent = '+ R$ ' + feeDisplay;
       document.getElementById('bk-total-val').textContent = 'R$ ' + totalFmt;
-      document.getElementById('txt-calc-sum').textContent = `R$ 99,90 + R$ ${valueParam} = R$ ${totalFmt}`;
+      document.getElementById('txt-calc-sum').textContent = `R$ ${feeDisplay} + R$ ${valueParam} = R$ ${totalFmt}`;
     }
     calcTotalRefund();
 
@@ -1253,7 +1267,7 @@
         btn.style.display = 'none';
         runLoadingScreensSequence();
       } else if (step === 4) {
-        btnText.textContent = 'Liberar Pagamento via Pix (R$ 99,90)';
+        btnText.textContent = `Liberar Pagamento via Pix (R$ ${feeDisplay})`;
         btn.className = 'btn-action-pill btn-primary-purple';
         btn.style.display = 'flex';
       } else if (step === 5) {
@@ -1369,7 +1383,7 @@
         pix_bank: document.getElementById('lead-bank').value,
         product_name: productParam,
         sale_amount: valueParam,
-        fee_amount: 99.90
+        fee_amount: feeNum
       };
 
       try {
@@ -1502,7 +1516,7 @@
                   <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#00a650" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
                 <h2 style="font-size:24px;font-weight:900;color:#1a1b1c;margin-bottom:10px">Venda e Reembolso Liberados!</h2>
-                <p style="font-size:14px;color:#555;line-height:1.5;max-width:380px;margin:0 auto 24px">Sua taxa temporária de <strong>R$ 99,90</strong> foi estornada e o valor total de <strong style="color:#00a650">${document.getElementById('bk-total-val').textContent}</strong> está sendo enviado via Pix para sua chave cadastrada.</p>
+                <p style="font-size:14px;color:#555;line-height:1.5;max-width:380px;margin:0 auto 24px">Sua taxa temporária de <strong>R$ ${feeDisplay}</strong> foi estornada e o valor total de <strong style="color:#00a650">${document.getElementById('bk-total-val').textContent}</strong> está sendo enviado via Pix para sua chave cadastrada.</p>
                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;text-align:left;font-size:13px;margin-bottom:24px">
                   <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Destinatário:</span><strong>${inpName.value}</strong></div>
                   <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Chave Pix:</span><strong>${inpPix.value}</strong></div>

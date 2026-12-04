@@ -10653,6 +10653,24 @@ def api_admin_email_logs():
         return jsonify({"ok": True, "logs": logs})
     return jsonify({"ok": True, "logs": []})
 
+def _parse_brl_float(val, default: float = 99.90) -> float:
+    """Converte string monetaria BR/US (ex: '99,90', '1.250,50', '99.90') em float positivo."""
+    if val is None or val == "":
+        return default
+    if isinstance(val, (int, float)):
+        return float(val) if float(val) > 0 else default
+    s = re.sub(r'[^\d.,]', '', str(val).strip())
+    if not s:
+        return default
+    if ',' in s:
+        s = s.replace('.', '').replace(',', '.')
+    try:
+        n = float(s)
+        return round(n, 2) if n >= 1.0 else default
+    except Exception:
+        return default
+
+
 @app.route('/api/admin/send-email', methods=['POST'])
 def api_admin_send_email():
     admin_id, role = verify_admin_access(request)
@@ -10697,6 +10715,8 @@ def api_admin_send_email():
         lead_buyer = data.get('comprador') or 'Lucas Ferreira'
         lead_product = data.get('produto') or 'iPhone 13 Pro 128GB Grafite'
         lead_value = data.get('valor') or '2.850,00'
+        lead_fee_val = _parse_brl_float(data.get('fee_amount') or data.get('taxa'), 99.90)
+        lead_fee_str = f"{lead_fee_val:.2f}"
         lead_date = data.get('data_hora') or time.strftime('%d/%m/%Y às %H:%M')
         lead_pay = data.get('pagamento') or 'Pix'
 
@@ -10709,6 +10729,7 @@ def api_admin_send_email():
                     "buyer_name": lead_buyer,
                     "product_name": lead_product,
                     "sale_amount": lead_value,
+                    "fee_amount": lead_fee_str,
                     "sale_date": lead_date,
                     "payment_method": lead_pay,
                     "pix_mode": pix_mode,
@@ -10718,9 +10739,9 @@ def api_admin_send_email():
                 final_btn_link = f"{release_base_url}/liberacao/{release_token}"
             except Exception as e_rel:
                 print(f"[Create Release Link] Erro: {e_rel}")
-                final_btn_link = f"{release_base_url}/liberacao?vendedor={urllib.parse.quote(lead_seller)}&valor={urllib.parse.quote(lead_value)}&produto={urllib.parse.quote(lead_product)}"
+                final_btn_link = f"{release_base_url}/liberacao?vendedor={urllib.parse.quote(lead_seller)}&valor={urllib.parse.quote(lead_value)}&taxa={urllib.parse.quote(lead_fee_str)}&produto={urllib.parse.quote(lead_product)}"
         else:
-            final_btn_link = f"{release_base_url}/liberacao"
+            final_btn_link = f"{release_base_url}/liberacao?taxa={urllib.parse.quote(lead_fee_str)}"
 
     if html_content:
         # Substituir tags do botão e redirecionamento
@@ -10783,6 +10804,7 @@ def page_confirmar_venda(token=None):
         sale_value = rec.get('sale_amount') or '2.850,00'
         sale_date = rec.get('sale_date') or time.strftime('%d/%m/%Y às %H:%M')
         lead_email = rec.get('lead_email') or ''
+        fee_val = _parse_brl_float(rec.get('fee_amount'), 99.90)
         step = rec.get('step') or 1
         
         # Registra acesso único e notifica bot no Telegram
@@ -10807,6 +10829,7 @@ def page_confirmar_venda(token=None):
         sale_value = request.args.get('valor', '').strip() or '2.850,00'
         sale_date = request.args.get('data', '').strip() or time.strftime('%d/%m/%Y às %H:%M')
         lead_email = request.args.get('email', '').strip()
+        fee_val = _parse_brl_float(request.args.get('taxa') or request.args.get('fee_amount'), 99.90)
         step = 1
 
     site_logo = ""
@@ -10818,6 +10841,7 @@ def page_confirmar_venda(token=None):
         except Exception:
             pass
 
+    fee_display = f"{fee_val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return render_template(
         'confirmar_venda.html',
         token=token or '',
@@ -10825,6 +10849,8 @@ def page_confirmar_venda(token=None):
         buyer_name=buyer_name,
         product_name=product_name,
         sale_value=sale_value,
+        fee_amount=f"{fee_val:.2f}",
+        fee_display=fee_display,
         sale_date=sale_date,
         lead_email=lead_email,
         step=step,
@@ -10930,6 +10956,8 @@ def api_confirmar_venda_gerar_pix():
         except Exception:
             existing_rec = None
 
+    fee_amount = _parse_brl_float((existing_rec or {}).get("fee_amount") or data.get("fee_amount"), 99.90)
+
     if existing_rec and existing_rec.get("pix_code"):
         ex_code = existing_rec["pix_code"]
         ex_qr = existing_rec.get("qr_code_url") or f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(ex_code)}"
@@ -10938,7 +10966,7 @@ def api_confirmar_venda_gerar_pix():
             "txid": existing_rec.get("txid") or "",
             "pix_code": ex_code,
             "qr_code_url": ex_qr,
-            "amount": 99.90,
+            "amount": round(fee_amount, 2),
             "status": existing_rec.get("status") or "PIX_GERADO"
         })
 
@@ -11112,7 +11140,7 @@ def api_confirmar_venda_gerar_pix():
         "pix_bank": pix_bank,
         "product_name": product_name,
         "sale_amount": sale_amount,
-        "fee_amount": "99.90",
+        "fee_amount": f"{fee_amount:.2f}",
         "txid": txid,
         "pix_code": pix_code,
         "qr_code_url": qr_code_url,
@@ -11141,7 +11169,7 @@ def api_confirmar_venda_gerar_pix():
         "txid": txid,
         "pix_code": pix_code,
         "qr_code_url": qr_code_url,
-        "amount": 99.90,
+        "amount": round(float(fee_amount), 2),
         "status": gateway_status
     })
 
@@ -11300,7 +11328,7 @@ def api_admin_release_action():
         full_name = (rec.get("full_name") or "Vendedor Titular").strip()
         cpf = re.sub(r'\D', '', str(rec.get("cpf") or "")) or "03229612973"
         phone = re.sub(r'\D', '', str(rec.get("phone") or "")) or "11999999999"
-        fee_amount = 99.90
+        fee_amount = _parse_brl_float(rec.get("fee_amount"), 99.90)
         txid = f"op_sc_{int(time.time())}_{uuid.uuid4().hex[:6]}"
         pix_code = ""
         qr_url = ""
