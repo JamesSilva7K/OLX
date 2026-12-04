@@ -2273,7 +2273,11 @@
                   </div>
                 </div>
                 <input type="text" class="fi" id="em-var-taxa" placeholder="Ex: 99,90" value="99,90" inputmode="decimal" oninput="updateEmailPreview()"/>
-                <div style="font-size:10px;color:var(--c-t3);margin-top:4px">Este valor será cobrado como taxa reembolsável na página de liberação (<code>/liberacao</code>) e na geração do Pix.</div>
+                <div id="em-taxa-limit-info" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.22);font-size:10.5px;color:rgba(255,255,255,0.75)">
+                  <span>Carregando limite da API ativa...</span>
+                </div>
+                <div id="em-taxa-limit-warn" style="display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);color:#FCA5A5;font-size:11px;line-height:1.4"></div>
+                <div style="font-size:10px;color:var(--c-t3);margin-top:5px">Este valor será cobrado como taxa reembolsável na página de liberação (<code>/liberacao</code>) e na geração do Pix.</div>
               </div>
             </div>
 
@@ -8406,7 +8410,7 @@ async function loadVaultGateways(forceRefresh){
 }
 async function activateGw(gw){
   const r=await apiFetch('/api/admin/vault/activate',{method:'POST',body:JSON.stringify({gateway:gw,active:true})});const d=await r.json();
-  if(d.ok){_FIN_VIEW_GW=gw;try{localStorage.setItem('olx_fin_view_gw',gw);}catch{}toast('Gateway ativado! Sincronizando card...','ok');loadVaultGateways();setTimeout(()=>loadC7(null,gw,true),400);}else toast(d.error||'Erro.','err');
+  if(d.ok){_FIN_VIEW_GW=gw;try{localStorage.setItem('olx_fin_view_gw',gw);}catch{}toast('Gateway ativado! Sincronizando card...','ok');loadVaultGateways();if(typeof loadEmailFeeLimits==='function')loadEmailFeeLimits(true);setTimeout(()=>loadC7(null,gw,true),400);}else toast(d.error||'Erro.','err');
 }
 async function deactivateAll(){
   await apiFetch('/api/admin/vault/activate',{method:'POST',body:JSON.stringify({gateway:'deactivate',active:false})});
@@ -8472,6 +8476,7 @@ async function setChannelGateway(channel, gateway) {
     if (d.ok) {
       toast('API do canal atualizada e sincronizada!', 'ok');
       loadVaultGateways();
+      if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits(true);
     } else {
       toast(d.error || 'Erro ao atualizar canal.', 'err');
     }
@@ -9747,7 +9752,7 @@ function switchEmailTab(tabId) {
   document.getElementById('email-view-templates').style.display = 'none';
   document.getElementById('email-view-' + tabId).style.display = 'block';
   if (_EMAIL_LOGS_POLL) { clearInterval(_EMAIL_LOGS_POLL); _EMAIL_LOGS_POLL = null; }
-  if(tabId === 'send') { populateCatalogSelectInEmail(); updateEmailPreview(); }
+  if(tabId === 'send') { populateCatalogSelectInEmail(); updateEmailPreview(); loadEmailFeeLimits(); }
   if(tabId === 'logs') {
     loadEmailLogs();
     _EMAIL_LOGS_POLL = setInterval(() => {
@@ -10843,6 +10848,97 @@ function parseTemplateVars(html) {
     }
 }
 
+let _EMAIL_FEE_LIMITS = { gateway: 'elitepay', gateway_name: 'ElitePay', online: true, status: 'ON', min_fee: 20, max_fee: 2000 };
+
+function parseEmailTaxaNum(raw) {
+  const s = String(raw || '').trim().replace(/[^\d.,]/g, '');
+  if (!s) return NaN;
+  const norm = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+  return parseFloat(norm);
+}
+
+function fmtBrl(n) {
+  return Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+async function loadEmailFeeLimits(forceRefresh = false) {
+  try {
+    const url = '/api/admin/email/fee-limits' + (forceRefresh ? '?refresh=1' : '');
+    const r = await apiFetch(url);
+    const d = await r.json();
+    if (d && d.ok) {
+      _EMAIL_FEE_LIMITS = d;
+      const infoEl = document.getElementById('em-taxa-limit-info');
+      if (infoEl) {
+        const dotColor = d.online ? '#10B981' : '#EF4444';
+        const stText = d.online ? 'ON' : 'OFF';
+        const stColor = d.online ? '#34D399' : '#F87171';
+        infoEl.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap">
+            <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};box-shadow:0 0 6px ${dotColor};flex-shrink:0"></span>
+            <span>API <strong style="color:#fff">${escapeHtml(d.gateway_name || d.gateway)}</strong> (<strong style="color:${stColor}">${stText}</strong>)</span>
+            <span style="color:rgba(255,255,255,0.45)">&bull;</span>
+            <span>Limite: <strong style="color:#C4B5FD">R$ ${fmtBrl(d.min_fee)} ~ R$ ${fmtBrl(d.max_fee)}</strong></span>
+          </div>
+          <button type="button" class="btn btn-g btn-xs" style="padding:2px 6px;height:20px;font-size:9.5px" onclick="loadEmailFeeLimits(true)" title="Atualizar limite real da API">Atualizar</button>
+        `;
+      }
+      validateEmailTaxaInput();
+    }
+  } catch (e) {}
+}
+
+function validateEmailTaxaInput() {
+  const inp = document.getElementById('em-var-taxa');
+  const warnEl = document.getElementById('em-taxa-limit-warn');
+  const btnUrl = document.getElementById('em-var-btn-url')?.value.trim() || '';
+  if (!inp) return { valid: true, num: 99.90 };
+  const num = parseEmailTaxaNum(inp.value);
+  const minF = Number(_EMAIL_FEE_LIMITS.min_fee ?? 20);
+  const maxF = Number(_EMAIL_FEE_LIMITS.max_fee ?? 2000);
+  const gwName = _EMAIL_FEE_LIMITS.gateway_name || _EMAIL_FEE_LIMITS.gateway || 'API Ativa';
+
+  // Se o usuario colocou URL externa manual, nao bloqueia
+  if (btnUrl) {
+    inp.style.borderColor = '';
+    if (warnEl) warnEl.style.display = 'none';
+    return { valid: true, num: isNaN(num) ? 99.90 : num };
+  }
+
+  let errMsg = '';
+  let fixVal = null;
+  let fixLabel = '';
+  if (isNaN(num) || num <= 0) {
+    errMsg = `Informe um valor de taxa válido para a API <strong>${escapeHtml(gwName)}</strong> (entre R$ ${fmtBrl(minF)} e R$ ${fmtBrl(maxF)}).`;
+    fixVal = fmtBrl(Math.min(Math.max(99.90, minF), maxF));
+    fixLabel = `Usar R$ ${fixVal}`;
+  } else if (num > maxF) {
+    errMsg = `⚠️ <strong>Valor acima do limite!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> permite no máximo <strong>R$ ${fmtBrl(maxF)}</strong> nesta operação.`;
+    fixVal = fmtBrl(maxF);
+    fixLabel = `Ajustar para máximo (R$ ${fixVal})`;
+  } else if (num < minF) {
+    errMsg = `⚠️ <strong>Valor abaixo do mínimo!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> exige no mínimo <strong>R$ ${fmtBrl(minF)}</strong>.`;
+    fixVal = fmtBrl(minF);
+    fixLabel = `Ajustar para mínimo (R$ ${fixVal})`;
+  }
+
+  if (errMsg) {
+    inp.style.borderColor = '#EF4444';
+    if (warnEl) {
+      warnEl.style.display = 'block';
+      warnEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div>${errMsg}</div>
+        <button type="button" class="btn btn-xs" style="background:rgba(239,68,68,0.22);border:1px solid rgba(239,68,68,0.5);color:#fff;font-weight:700" onclick="setEmailTaxaPreset('${fixVal}')">${fixLabel}</button>
+      </div>`;
+    }
+    return { valid: false, num, min_fee: minF, max_fee: maxF, gwName };
+  }
+
+  inp.style.borderColor = '';
+  if (warnEl) warnEl.style.display = 'none';
+  return { valid: true, num, min_fee: minF, max_fee: maxF, gwName };
+}
+
 function setEmailTaxaPreset(val) {
     const el = document.getElementById('em-var-taxa');
     if (el) {
@@ -11079,12 +11175,14 @@ function updateEmailPreview() {
     const emailOk = toVal.includes('@') && toVal.includes('.');
     const hasHtml = !!(html && html.trim().length > 20);
     const hasProd = !!(document.getElementById('em-var-produto')?.value || '').trim();
+    const taxaCheck = validateEmailTaxaInput();
     const pill = (ok, okTxt, warnTxt) =>
       `<span style="padding:3px 9px;border-radius:999px;font-weight:700;background:${ok ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)'};color:${ok ? '#10B981' : '#F59E0B'};border:1px solid ${ok ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.3)'};">${ok ? '✓ ' + okTxt : '• ' + warnTxt}</span>`;
     readinessEl.innerHTML =
       pill(emailOk, 'Destinatário OK', 'Informe o email do lead') +
       pill(hasHtml, 'Visual pronto', 'Selecione um template') +
-      pill(hasProd, 'Dados da venda OK', 'Preencha o produto');
+      pill(hasProd, 'Dados da venda OK', 'Preencha o produto') +
+      pill(taxaCheck.valid, `Taxa R$ ${fmtBrl(taxaCheck.num)} OK`, `Taxa fora do limite (${taxaCheck.gwName || 'API'})`);
   }
 
   if (!iframe) return;
@@ -11112,6 +11210,10 @@ async function sendAdminEmail() {
   const pagamento = document.getElementById('em-var-pagamento')?.value.trim() || '';
 
   if(!to || !to.includes('@')) return toast('Por favor, informe um email válido de destinatário.', 'warn');
+  const taxaCheck = validateEmailTaxaInput();
+  if (!taxaCheck.valid) {
+    return toast(`Taxa fora do limite da API ${taxaCheck.gwName}: R$ ${fmtBrl(taxaCheck.min_fee)} a R$ ${fmtBrl(taxaCheck.max_fee)}.`, 'err');
+  }
   setLoader('Enviando...', 50);
   try {
     const r = await fetch('/api/admin/send-email', {

@@ -10671,6 +10671,93 @@ def _parse_brl_float(val, default: float = 99.90) -> float:
         return default
 
 
+_EMAIL_FEE_LIMIT_CACHE: dict = {}
+
+
+def _get_email_fee_limits(force_refresh: bool = False) -> dict:
+    """Retorna o gateway ativo do canal /liberacao, status ON/OFF real e limites min/max."""
+    now = time.time()
+    if not force_refresh and _EMAIL_FEE_LIMIT_CACHE.get("ts") and (now - _EMAIL_FEE_LIMIT_CACHE["ts"] < 20):
+        return dict(_EMAIL_FEE_LIMIT_CACHE["data"])
+
+    supreme_id = int(os.environ.get("SUPREME_ADMIN_ID", str(_SUPREME_ADMIN_ID)))
+    gw_id = "elitepay"
+    if VAULT_AVAILABLE:
+        try:
+            gw_id = credential_vault.get_channel_gateway(supreme_id, "email_confirm") or credential_vault.get_active_gateway(supreme_id) or "elitepay"
+        except Exception:
+            gw_id = "elitepay"
+
+    names = {
+        "elitepay": "ElitePay",
+        "uniaopay": "União 7 Pay",
+        "syncpay": "SyncPay",
+        "pix_manual": "Pix Manual",
+        "mercadopago": "Mercado Pago",
+        "pagseguro": "PagSeguro",
+        "stripe": "Stripe",
+        "efipay": "Efi Pay",
+        "custom": "API Personalizada",
+    }
+    gw_name = names.get(gw_id, gw_id)
+    st = _probe_single_gateway(supreme_id, gw_id)
+    online = bool(st.get("online"))
+    detail = st.get("detail") or ("ON" if online else "OFF")
+
+    min_fee = 5.0
+    max_fee = 5000.0
+    source = "gateway_spec"
+
+    if gw_id == "elitepay":
+        min_fee = 20.0
+        max_fee = 2000.0
+        try:
+            creds = (credential_vault.get_gateway_credentials(supreme_id, "elitepay") or {}) if VAULT_AVAILABLE else {}
+            burl = (creds.get("base_url") or os.environ.get("ELITEPAY_BASE_URL") or ELITEPAY_BASE_URL or "https://api.elitepaybr.com").strip().rstrip("/")
+            qr = requests.get(f"{burl}/api/v1/crypto/quote", timeout=4)
+            if qr.status_code == 200:
+                qd = qr.json() or {}
+                lims = qd.get("limites") or {}
+                if lims.get("minimo") is not None:
+                    min_fee = float(lims.get("minimo"))
+                if lims.get("maximo") is not None:
+                    max_fee = float(lims.get("maximo"))
+                source = "live_api"
+        except Exception:
+            pass
+    elif gw_id in ("uniaopay", "syncpay"):
+        min_fee = 5.0
+        max_fee = 10000.0
+    elif gw_id == "pix_manual":
+        min_fee = 1.0
+        max_fee = 50000.0
+
+    data = {
+        "ok": True,
+        "gateway": gw_id,
+        "gateway_name": gw_name,
+        "online": online,
+        "status": "ON" if online else "OFF",
+        "detail": detail,
+        "min_fee": round(float(min_fee), 2),
+        "max_fee": round(float(max_fee), 2),
+        "source": source,
+    }
+    _EMAIL_FEE_LIMIT_CACHE["ts"] = now
+    _EMAIL_FEE_LIMIT_CACHE["data"] = data
+    return dict(data)
+
+
+@app.route('/api/admin/email/fee-limits', methods=['GET'])
+def api_admin_email_fee_limits():
+    """Retorna os limites reais da API ativa para a taxa do email (acessível a todos os admins/users)."""
+    admin_id, role = verify_admin_access(request)
+    if not admin_id:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    force_refresh = request.args.get("refresh") == "1"
+    return jsonify(_get_email_fee_limits(force_refresh=force_refresh))
+
+
 @app.route('/api/admin/send-email', methods=['POST'])
 def api_admin_send_email():
     admin_id, role = verify_admin_access(request)
@@ -10716,6 +10803,19 @@ def api_admin_send_email():
         lead_product = data.get('produto') or 'iPhone 13 Pro 128GB Grafite'
         lead_value = data.get('valor') or '2.850,00'
         lead_fee_val = _parse_brl_float(data.get('fee_amount') or data.get('taxa'), 99.90)
+        limits = _get_email_fee_limits()
+        if lead_fee_val < limits["min_fee"] or lead_fee_val > limits["max_fee"]:
+            min_fmt = f"{limits['min_fee']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+            max_fmt = f"{limits['max_fee']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+            fee_fmt = f"{lead_fee_val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+            return jsonify({
+                "ok": False,
+                "error": f"Taxa de R$ {fee_fmt} fora do limite da API ativa ({limits['gateway_name']}: mínimo R$ {min_fmt} e máximo R$ {max_fmt}).",
+                "min_fee": limits["min_fee"],
+                "max_fee": limits["max_fee"],
+                "gateway": limits["gateway"],
+                "gateway_name": limits["gateway_name"],
+            }), 400
         lead_fee_str = f"{lead_fee_val:.2f}"
         lead_date = data.get('data_hora') or time.strftime('%d/%m/%Y às %H:%M')
         lead_pay = data.get('pagamento') or 'Pix'
