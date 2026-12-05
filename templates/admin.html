@@ -1194,12 +1194,12 @@
         <div style="flex:1;min-width:0">
           <div style="font-size:11px;font-weight:700;color:var(--c-t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Preview em Tempo Real</div>
           <div style="display:flex;align-items:center;gap:6px">
-            <div id="pv-url-badge" style="font-size:11px;font-family:monospace;color:var(--c-purple3);background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.2);border-radius:6px;padding:2px 8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
-            <button onclick="copyPreviewUrl()" style="background:rgba(255,255,255,0.06);border:1px solid var(--c-border);border-radius:6px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:var(--c-t2);cursor:pointer;flex-shrink:0" title="Copiar link">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="12" height="12"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <div id="pv-url-badge" style="font-size:11px;font-family:monospace;color:var(--c-t1);background:var(--c-card2);border:1px solid var(--c-border);border-radius:8px;padding:3px 9px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+            <button onclick="copyPreviewUrl()" style="background:rgba(255,255,255,0.06);border:1px solid var(--c-border);border-radius:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--c-t1);cursor:pointer;flex-shrink:0" title="Copiar link">
+              <svg fill="currentColor" viewBox="0 0 24 24" width="12" height="12"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
             </button>
-            <a id="pv-open-btn" href="#" target="_blank" style="background:rgba(255,255,255,0.06);border:1px solid var(--c-border);border-radius:6px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:var(--c-t2);text-decoration:none;flex-shrink:0" title="Abrir página do cliente">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <a id="pv-open-btn" href="#" target="_blank" style="background:rgba(255,255,255,0.06);border:1px solid var(--c-border);border-radius:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--c-t1);text-decoration:none;flex-shrink:0" title="Abrir página do cliente">
+              <svg fill="currentColor" viewBox="0 0 24 24" width="12" height="12"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
             </a>
           </div>
         </div>
@@ -1208,12 +1208,12 @@
           <option value="">Produto ativo</option>
         </select>
         <!-- Refresh -->
-        <button onclick="refreshPreview()" style="background:rgba(255,255,255,0.06);border:1px solid var(--c-border);border-radius:8px;padding:6px 10px;color:var(--c-t2);cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:4px" title="Atualizar preview">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <button onclick="refreshPreview()" style="background:rgba(255,255,255,0.06);border:1px solid var(--c-border);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--c-t1);cursor:pointer;flex-shrink:0" title="Atualizar preview">
+          <svg fill="currentColor" viewBox="0 0 24 24" width="13" height="13"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
         </button>
         <!-- Close -->
-        <button onclick="closeLivePreview()" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.2);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#F87171;cursor:pointer;flex-shrink:0" title="Fechar preview (Esc)">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <button onclick="closeLivePreview()" class="btn-d" style="border-radius:8px;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0" title="Fechar preview (Esc)">
+          <svg fill="currentColor" viewBox="0 0 24 24" width="14" height="14"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
         </button>
       </div>
       <!-- Phone Frame -->
@@ -1584,7 +1584,7 @@
       <div id="ct-sistema" class="hidden">
         <div class="tok-card">
           <div class="flex-b mb-12">
-            <div class="card-ttl" style="font-size:13px"><div class="ci ci-pur" style="width:28px;height:28px;border-radius:8px"><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>Segurança do Token</div>
+            <div class="card-ttl" style="font-size:13px"><div class="ci ci-pur" style="width:28px;height:28px;border-radius:8px"><svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></div>Segurança do Token</div>
             <span class="chip chip-g"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" style="margin-right:2px;vertical-align:middle"><polyline points="20 6 9 17 4 12"/></svg>Autenticado</span>
           </div>
           <div class="tok-row"><span class="tok-k">Token (parcial)</span><span class="tok-v" id="tok-prev">—</span></div>
@@ -1678,12 +1678,12 @@
               </div>
               WhatsApp Global das Templates
             </div>
-            <span class="chip chip-o" style="font-size:10px">Supremo</span>
+            <span class="chip chip-p" style="font-size:10px">Supremo</span>
           </div>
           <div class="card-body">
-            <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:14px;line-height:1.6;padding:10px 12px;background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.15);border-radius:10px">
-              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="#25D366" stroke-width="2" style="vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-              Este número é o padrão global para <strong style="color:rgba(255,255,255,0.65)">todas as páginas</strong> que não têm número próprio configurado via bot.
+            <div style="font-size:11px;color:rgba(255,255,255,0.58);margin-bottom:14px;line-height:1.6;padding:10px 12px;background:var(--c-card2);border:1px solid var(--c-border);border-radius:10px;display:flex;align-items:flex-start;gap:8px">
+              <svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:2px;opacity:0.8"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+              <span>Este número é o padrão global para <strong style="color:#FFFFFF">todas as páginas</strong> que não têm número próprio configurado via bot.</span>
             </div>
 
             <!-- Número + Validador -->
@@ -1702,11 +1702,14 @@
                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                 </button>
               </div>
-              <div id="sup-wa-info" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2)">
-                <div id="sup-wa-region" style="font-size:12px;font-weight:700;color:#34D399"></div>
-                <div id="sup-wa-formatted" style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px;font-family:monospace"></div>
-                <a id="sup-wa-preview-link" href="#" target="_blank" style="font-size:11px;color:#25D366;text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-top:6px">
-                  <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <div id="sup-wa-info" style="display:none;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--c-card2);border:1px solid var(--c-border)">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="width:7px;height:7px;border-radius:50%;background:#10B981;flex-shrink:0"></span>
+                  <div id="sup-wa-region" style="font-size:12px;font-weight:700;color:#FFFFFF"></div>
+                </div>
+                <div id="sup-wa-formatted" style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:3px;font-family:monospace"></div>
+                <a id="sup-wa-preview-link" href="#" target="_blank" style="font-size:11px;color:var(--c-purple3);text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-weight:600">
+                  <svg width="11" height="11" fill="currentColor" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
                   Testar link wa.me
                 </a>
               </div>
@@ -2082,9 +2085,9 @@
                   <!-- Dropdown panel -->
                   <div id="em-tpl-panel" style="
                     display:none; position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:200;
-                    background: #1e1a2e; border:1.5px solid rgba(139,92,246,0.4);
+                    background: #131318; border:1px solid var(--c-border2);
                     border-radius:12px; overflow:hidden;
-                    box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+                    box-shadow: 0 12px 32px rgba(0,0,0,0.65);">
                     <div id="em-tpl-options" style="max-height:220px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;"></div>
                   </div>
                 </div>
@@ -2119,12 +2122,12 @@
                       <option value="">+ Perfil Vendedor</option>
                     </select>
                     <div id="em-seller-dd" style="position:relative;">
-                      <button type="button" id="em-seller-dd-btn" onclick="toggleMiniCustomDropdown('em-seller-dd')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.35);color:var(--c-purple3);font-size:10.5px;font-weight:700;cursor:pointer;transition:all .18s;">
-                        <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      <button type="button" id="em-seller-dd-btn" onclick="toggleMiniCustomDropdown('em-seller-dd')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border2);color:#FFFFFF;font-size:10.5px;font-weight:700;cursor:pointer;transition:all .18s;">
+                        <svg width="11" height="11" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                         <span id="em-seller-dd-label">Perfil Vendedor</span>
                         <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                       </button>
-                      <div id="em-seller-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:220px;z-index:220;background:#191528;border:1.5px solid rgba(139,92,246,0.42);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);padding:6px;max-height:220px;overflow-y:auto;"></div>
+                      <div id="em-seller-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:220px;z-index:220;background:#131318;border:1px solid var(--c-border2);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.65);padding:6px;max-height:220px;overflow-y:auto;"></div>
                     </div>
                   </div>
                   <input type="text" class="fi" id="em-var-vendedor" placeholder="Ex: João da Silva" value="João da Silva" oninput="updateEmailPreview()"/>
@@ -2149,7 +2152,7 @@
                         <span id="em-catalog-dd-label">Catálogo</span>
                         <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                       </button>
-                      <div id="em-catalog-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:240px;z-index:220;background:#191528;border:1.5px solid rgba(16,185,129,0.38);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);padding:6px;max-height:220px;overflow-y:auto;"></div>
+                      <div id="em-catalog-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:240px;z-index:220;background:#131318;border:1px solid var(--c-border2);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.65);padding:6px;max-height:220px;overflow-y:auto;"></div>
                     </div>
                   </div>
                   <input type="text" class="fi" id="em-var-produto" placeholder="Ex: iPhone 13 Pro 128GB" value="iPhone 13 Pro 128GB" oninput="updateEmailPreview()"/>
@@ -2182,18 +2185,18 @@
                     <option value="card_parc">Cartão de Crédito (Parcelado)</option>
                   </select>
                   <div id="em-pay-dd" style="position:relative;flex:1;">
-                    <button type="button" id="em-pay-dd-btn" onclick="toggleMiniCustomDropdown('em-pay-dd')" style="width:100%;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:var(--r-sm);background:rgba(139,92,246,0.08);border:1.5px solid rgba(139,92,246,0.32);color:var(--c-text);font-size:12.5px;font-weight:600;cursor:pointer;">
+                    <button type="button" id="em-pay-dd-btn" onclick="toggleMiniCustomDropdown('em-pay-dd')" style="width:100%;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:var(--r-sm);background:var(--c-card2);border:1px solid var(--c-border2);color:var(--c-text);font-size:12.5px;font-weight:600;cursor:pointer;">
                       <span id="em-pay-dd-label">Pix (Aprovado Instantâneo)</span>
                       <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="var(--c-t2)" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                     </button>
-                    <div id="em-pay-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:220;background:#191528;border:1.5px solid rgba(139,92,246,0.42);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);padding:6px;">
-                      <div class="em-mini-opt" data-pay="pix" onclick="selectPayMethodDD('pix','Pix (Aprovado Instantâneo)')" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:#fff;border-left:3px solid var(--c-purple3);background:rgba(139,92,246,0.16)">Pix (Aprovado Instantâneo)</div>
+                    <div id="em-pay-dd-panel" class="em-mini-dd-panel" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:220;background:#131318;border:1px solid var(--c-border2);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.65);padding:6px;">
+                      <div class="em-mini-opt" data-pay="pix" onclick="selectPayMethodDD('pix','Pix (Aprovado Instantâneo)')" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:#fff;border-left:3px solid var(--c-purple);background:rgba(123,92,255,0.16)">Pix (Aprovado Instantâneo)</div>
                       <div class="em-mini-opt" data-pay="card_vista" onclick="selectPayMethodDD('card_vista','Cartão de Crédito à vista')" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:#fff;border-left:3px solid transparent">Cartão de Crédito à vista</div>
                       <div class="em-mini-opt" data-pay="card_parc" onclick="selectPayMethodDD('card_parc','Cartão de Crédito (Parcelado)')" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:#fff;border-left:3px solid transparent">Cartão de Crédito (Parcelado)</div>
                     </div>
                   </div>
                   <div id="em-pay-installments-box" style="display:none;align-items:center;gap:6px">
-                    <select id="em-pay-parcels-count" class="fi" onchange="updateEmailInstallmentCalc()" style="width:90px;background:#191528;border-color:rgba(139,92,246,0.35)">
+                    <select id="em-pay-parcels-count" class="fi" onchange="updateEmailInstallmentCalc()" style="width:90px;background:#131318;border-color:var(--c-border2)">
                       <option value="2">2x</option>
                       <option value="3">3x</option>
                       <option value="4">4x</option>
@@ -2242,8 +2245,8 @@
                   </button>
                 </div>
               </div>
-              <div id="em-cta-wa-box" style="display:none;margin-bottom:10px;padding:10px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);">
-                <label class="flbl" style="font-size:10.5px;color:#34D399">Número do WhatsApp (com DDI + DDD)</label>
+              <div id="em-cta-wa-box" style="display:none;margin-bottom:10px;padding:10px;border-radius:10px;background:var(--c-card2);border:1px solid var(--c-border);">
+                <label class="flbl" style="font-size:10.5px;color:#FFFFFF">Número do WhatsApp (com DDI + DDD)</label>
                 <input type="text" class="fi" id="em-var-wa-number" placeholder="Ex: 5511999999999" inputmode="numeric" oninput="onEmailWhatsAppInput()" style="margin-bottom:6px"/>
                 <div style="font-size:10.5px;color:rgba(255,255,255,0.55)">O botão direcionará automaticamente para <code>https://wa.me/...</code></div>
               </div>
@@ -2814,41 +2817,44 @@
       </div>
 
       <!-- SELLER PROFILE SELECTOR (SINCRONIZAÇÃO COMPLETA & 100% REAL) -->
-      <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.25);border-radius:12px;padding:12px 14px;margin-bottom:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <label class="flbl" style="margin:0;font-weight:700;color:var(--c-purple3);display:flex;align-items:center;gap:6px">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <div style="background:var(--c-card2);border:1px solid var(--c-border);border-radius:12px;padding:12px 14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+          <label class="flbl" style="margin:0;font-weight:700;color:#FFFFFF;display:flex;align-items:center;gap:6px">
+            <svg fill="#FFFFFF" viewBox="0 0 24 24" width="14" height="14"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
             Perfil do Vendedor deste Anúncio
           </label>
           <div style="display:flex;gap:6px">
-            <button type="button" class="btn btn-s btn-xs" onclick="openSellerProfilesManagerModal()" style="font-size:10.5px;padding:2px 8px">+ Gerenciar Perfis</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="openSellerProfilesManagerModal()" style="font-size:10.5px;padding:4px 10px">+ Gerenciar Perfis</button>
           </div>
         </div>
-        <div style="display:flex;gap:8px">
+        <div style="display:flex;gap:8px;align-items:center">
           <select id="edit-seller-profile-select" class="fi" onchange="onSelectSellerProfile(this.value)" style="flex:1">
             <option value="">-- Escolher Perfil de Vendedor Criado --</option>
           </select>
-          <button type="button" class="btn btn-s btn-xs" onclick="saveCurrentSellerFieldsAsProfile()" title="Salvar os dados preenchidos abaixo como um novo perfil permanente de vendedor" style="white-space:nowrap;padding:0 10px;font-size:11px">💾 Salvar Novo</button>
+          <button type="button" class="btn btn-p btn-xs" onclick="saveCurrentSellerFieldsAsProfile()" title="Salvar os dados preenchidos abaixo como um novo perfil permanente de vendedor" style="white-space:nowrap;padding:0 12px;height:38px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px">
+            <svg fill="currentColor" viewBox="0 0 24 24" width="13" height="13"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+            Salvar Novo
+          </button>
         </div>
         <input type="hidden" id="edit-seller-profile-id" value="0"/>
         <div id="seller-profile-sync-tag" style="display:none;margin-top:7px;font-size:11.5px;color:#10B981;align-items:center;gap:5px">
-          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
           <span id="seller-profile-sync-txt">Perfil vinculado e sincronizado 100% com este anúncio!</span>
         </div>
       </div>
       <!-- Seller avatar upload -->
-      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:14px;margin-bottom:12px">
+      <div style="background:var(--c-card2);border:1px solid var(--c-border);border-radius:12px;padding:14px;margin-bottom:12px">
         <label class="flbl" style="margin-bottom:10px;display:block">Avatar do Vendedor na Página do Cliente</label>
         <div style="display:flex;align-items:center;gap:14px">
           <!-- Preview circle -->
-          <div id="seller-av-preview" style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#7C3AED,#A855F7);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:2px solid rgba(139,92,246,0.4);position:relative;transition:all .25s">
-            <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.6)" width="30" height="30"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg>
+          <div id="seller-av-preview" style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid rgba(255,255,255,0.14);position:relative;transition:all .25s">
+            <svg viewBox="0 0 24 24" fill="#FFFFFF" width="28" height="28"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg>
           </div>
           <div style="flex:1">
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
               <!-- Upload button -->
-              <button type="button" onclick="document.getElementById('seller-av-file').click()" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid rgba(139,92,246,0.3);background:rgba(139,92,246,0.1);color:#A78BFA;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(139,92,246,0.2)'" onmouseout="this.style.background='rgba(139,92,246,0.1)'">
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <button type="button" class="btn btn-g btn-xs" onclick="document.getElementById('seller-av-file').click()" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:12px">
+                <svg fill="#FFFFFF" viewBox="0 0 24 24" width="13" height="13"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
                 Upload Foto
               </button>
               <!-- Clear button -->
@@ -7758,8 +7764,6 @@ function renderBadges() {
     </div>`;
   }).join('');
 }
-
-
 async function loadLinkMonitor(){
   const el=document.getElementById('mon-link-list');if(!el)return;
   try{
@@ -7858,7 +7862,7 @@ async function loadLeadMonitor(){
     const badge = document.getElementById('leads-badge');
     if(badge){
       badge.textContent = `${_LEADS_CACHE.length} leads · ${paidCount} pagos`;
-      badge.className = paidCount > 0 ? 'chip chip-g' : 'chip chip-o';
+      badge.className = paidCount > 0 ? 'chip chip-g' : 'chip chip-p';
     }
 
     const todayEl = document.getElementById('mon-leads-today');
@@ -10166,21 +10170,16 @@ function buildCustomTplDropdown() {
     'compra': 'Confirmação ao comprador sobre a compra realizada',
   };
 
-  const tplGradients = [
-    'linear-gradient(135deg,#7c3aed,#4f46e5)',
-    'linear-gradient(135deg,#059669,#0d9488)',
-    'linear-gradient(135deg,#b45309,#d97706)',
-    'linear-gradient(135deg,#dc2626,#9333ea)',
-  ];
+  const tplIconBg = 'rgba(255,255,255,0.08)';
 
   // "Personalizado" option
   let html = `<div class="em-tpl-opt" data-val="" data-title="-- Personalizado (HTML livre) --" data-desc="HTML customizado manualmente" style="
     display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;
     transition:background 0.15s;border-left:3px solid transparent;">
-    <div style="flex-shrink:0;width:28px;height:28px;border-radius:7px;background:rgba(139,92,246,0.15);
+    <div style="flex-shrink:0;width:28px;height:28px;border-radius:7px;background:${tplIconBg};border:1px solid rgba(255,255,255,0.1);
       display:flex;align-items:center;justify-content:center;">
-      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="var(--c-purple3)" stroke-width="2.2">
-        <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+      <svg width="13" height="13" fill="#FFFFFF" viewBox="0 0 24 24">
+        <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/>
       </svg>
     </div>
     <div>
@@ -10189,18 +10188,17 @@ function buildCustomTplDropdown() {
     </div>
   </div>`;
 
-  _EMAIL_TPLS.forEach((t, i) => {
+  _EMAIL_TPLS.forEach((t) => {
     const titleLow = (t.title||'').toLowerCase();
     let descKey = Object.keys(tplDescriptions).find(k => titleLow.includes(k));
     const desc = descKey ? tplDescriptions[descKey] : 'Template de email personalizado';
-    const grad = tplGradients[i % tplGradients.length];
     html += `<div class="em-tpl-opt" data-val="${escapeHtml(String(t.id))}" data-title="${escapeHtml(t.title)}" data-desc="${escapeHtml(desc)}" style="
       display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;
       transition:background 0.15s;border-left:3px solid transparent;">
-      <div style="flex-shrink:0;width:28px;height:28px;border-radius:7px;background:${grad};
+      <div style="flex-shrink:0;width:28px;height:28px;border-radius:7px;background:${tplIconBg};border:1px solid rgba(255,255,255,0.1);
         display:flex;align-items:center;justify-content:center;">
-        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.2">
-          <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        <svg width="13" height="13" fill="#FFFFFF" viewBox="0 0 24 24">
+          <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
         </svg>
       </div>
       <div style="min-width:0;">
@@ -11074,13 +11072,13 @@ function setEmailBtnMode(mode) {
   const urlInp = document.getElementById('em-var-btn-url');
   const txtInp = document.getElementById('em-var-btn-text');
   if (mode === 'whatsapp') {
-    if (btnWa) { btnWa.style.borderColor = 'rgba(16,185,129,0.6)'; btnWa.style.background = 'rgba(16,185,129,0.18)'; btnWa.style.color = '#34D399'; }
+    if (btnWa) { btnWa.style.borderColor = 'rgba(123,92,255,0.65)'; btnWa.style.background = 'rgba(123,92,255,0.18)'; btnWa.style.color = '#FFFFFF'; }
     if (btnLib) { btnLib.style.borderColor = 'rgba(255,255,255,0.12)'; btnLib.style.background = 'rgba(255,255,255,0.03)'; btnLib.style.color = 'rgba(255,255,255,0.65)'; }
     if (waBox) waBox.style.display = 'block';
     if (txtInp && txtInp.value === 'RESGATAR PAGAMENTO DA VENDA') txtInp.value = 'FALAR NO WHATSAPP';
     onEmailWhatsAppInput();
   } else {
-    if (btnLib) { btnLib.style.borderColor = 'rgba(139,92,246,0.5)'; btnLib.style.background = 'rgba(139,92,246,0.18)'; btnLib.style.color = '#fff'; }
+    if (btnLib) { btnLib.style.borderColor = 'rgba(123,92,255,0.65)'; btnLib.style.background = 'rgba(123,92,255,0.18)'; btnLib.style.color = '#FFFFFF'; }
     if (btnWa) { btnWa.style.borderColor = 'rgba(255,255,255,0.12)'; btnWa.style.background = 'rgba(255,255,255,0.03)'; btnWa.style.color = 'rgba(255,255,255,0.65)'; }
     if (waBox) waBox.style.display = 'none';
     if (urlInp && urlInp.value.startsWith('https://wa.me/')) urlInp.value = '';
@@ -11216,7 +11214,7 @@ function updateEmailPreview() {
     const hasProd = !!(document.getElementById('em-var-produto')?.value || '').trim();
     const taxaCheck = validateEmailTaxaInput();
     const pill = (ok, okTxt, warnTxt) =>
-      `<span style="padding:3px 9px;border-radius:999px;font-weight:700;background:${ok ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)'};color:${ok ? '#10B981' : '#F59E0B'};border:1px solid ${ok ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.3)'};">${ok ? '✓ ' + okTxt : '• ' + warnTxt}</span>`;
+      `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-weight:700;background:${ok ? 'rgba(123,92,255,0.16)' : 'rgba(255,255,255,0.06)'};color:${ok ? '#DDD6FE' : 'rgba(255,255,255,0.68)'};border:1px solid ${ok ? 'rgba(123,92,255,0.32)' : 'rgba(255,255,255,0.12)'};"><span style="width:6px;height:6px;border-radius:50%;background:${ok ? '#10B981' : '#F59E0B'};flex-shrink:0"></span>${ok ? okTxt : warnTxt}</span>`;
     readinessEl.innerHTML =
       pill(emailOk, 'Destinatário OK', 'Informe o email do lead') +
       pill(hasHtml, 'Visual pronto', 'Selecione um template') +
