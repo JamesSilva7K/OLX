@@ -10908,6 +10908,11 @@ def api_admin_send_email():
         status = "Enviado" if r else "Falha"
         if TG_WH_AVAILABLE:
             tg_wh.log_email(admin_id, to_email, subject, status, html_content=html_content, release_token=release_token)
+            if r and release_token:
+                try:
+                    tg_wh.notify_sale_release_event("EMAIL_SENT", rel_rec, {"ip": _user_ip()})
+                except Exception:
+                    pass
         if r:
             return jsonify({"ok": True, "message": "Email enviado com sucesso!", "release_url": final_btn_link, "release_token": release_token})
         else:

@@ -1110,6 +1110,59 @@ def _parse_brl_tg(val, default: float = 0.0) -> float:
         return default
 
 
+def _resolve_operator_label(admin_id) -> str:
+    """Resolve nome, @username e ID do usuario que disparou o email / dono do lead."""
+    try:
+        aid = int(admin_id or 0)
+    except Exception:
+        aid = 0
+    if not aid:
+        return "Sistema / Link Direto"
+    name = ""
+    uname = ""
+    try:
+        conn = _get_db()
+        row = conn.execute(
+            "SELECT u.username, p.display_name FROM tg_users u LEFT JOIN tg_profiles p ON u.tg_id = p.tg_id WHERE u.tg_id=?",
+            (aid,),
+        ).fetchone()
+        if row:
+            uname = (row[0] or "").strip().lstrip("@")
+            name = (row[1] or "").strip()
+        if not name and not uname:
+            try:
+                m = conn.execute(
+                    "SELECT name, username FROM supreme_members WHERE tg_id=?",
+                    (aid,),
+                ).fetchone()
+                if m:
+                    name = (m[0] or "").strip()
+                    uname = (m[1] or "").strip().lstrip("@")
+            except Exception:
+                pass
+        if not name and not uname:
+            try:
+                ar = conn.execute(
+                    "SELECT first_name, username FROM access_requests WHERE tg_id=? ORDER BY id DESC LIMIT 1",
+                    (aid,),
+                ).fetchone()
+                if ar:
+                    name = (ar[0] or "").strip()
+                    uname = (ar[1] or "").strip().lstrip("@")
+            except Exception:
+                pass
+        conn.close()
+    except Exception:
+        pass
+    parts = []
+    if name:
+        parts.append(name)
+    if uname:
+        parts.append(f"@{uname}")
+    label = " ".join(parts).strip() or "Operador"
+    return f"{label} (ID: <code>{aid}</code>)"
+
+
 def _upsert_live_tg_msg(token: str, chat_id, text: str, markup=None):
     """Atualiza em tempo real a mensagem do lead no Telegram via editMessageText (ou envia nova)."""
     cid_str = str(chat_id)
@@ -1216,6 +1269,7 @@ def notify_sale_release_event(event_type: str, data: dict, extra: dict = None):
     stage_desc = step_names.get(clamped_step, f"Etapa {clamped_step}/5")
 
     event_headers = {
+        "EMAIL_SENT": ("📤", "EMAIL DISPARADO PARA O LEAD", "lead", "Email enviado ao lead! Aguardando o lead abrir o link de liberação."),
         "PAGE_ACCESSED": ("👀", "LEAD ACESSOU A LIBERAÇÃO", "lead", "Lead abriu o link e está conferindo os dados da venda."),
         "STEP_CHANGED": ("⚡", f"ETAPA {clamped_step}/5 EM ANDAMENTO", "lead", f"Lead avançou para: {stage_desc}."),
         "LEAD_IDENTIFIED": ("🪪", "LEAD IDENTIFICADO (PIX PREENCHIDO)", "lead", "Titularidade, CPF e chave Pix preenchidos com sucesso."),
@@ -1229,12 +1283,14 @@ def notify_sale_release_event(event_type: str, data: dict, extra: dict = None):
         ("🔔", f"ATUALIZAÇÃO: {stage_desc.upper()}", "all", f"Movimentação registrada em tempo real ({stage_desc})."),
     )
 
+    op_label = _resolve_operator_label(merged.get("admin_id"))
     pix_line = f"<code>{pix_k}</code>" + (f" ({pix_b})" if pix_b else "")
     wa_line = f"<a href='https://wa.me/{wa_target}'>{phone}</a>" if len(wa_clean) >= 10 else "Aguardando..."
 
     lines = [
         f"{ico} <b>{title}</b>",
         f"{bar}  <b>Etapa {clamped_step}/5</b> • <i>{stage_desc}</i>",
+        f"🧑‍💼 <b>Dono / Disparado por:</b> {op_label}",
         "",
         f"👤 <b>Lead / Vendedor:</b> {full_name}",
         f"🪪 <b>CPF:</b> <code>{cpf}</code>",
