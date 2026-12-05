@@ -122,8 +122,8 @@
     @keyframes twaSpin { 100% { transform:rotate(360deg); } }
     .twa-av-ring { position:relative; width:88px; height:88px; display:flex; align-items:center; justify-content:center; }
     .twa-av-ring::before { content:''; position:absolute; inset:-4px; border-radius:50%; border:2px dashed var(--c-purple3); animation: twaSpin 4s linear infinite reverse; opacity:0.6; }
-    .twa-av-ring::after { content:''; position:absolute; inset:-8px; border-radius:50%; border:2px solid transparent; border-top-color:var(--c-purple); border-bottom-color:var(--c-pink); animation: twaSpin 2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .twa-av { width:76px; height:76px; border-radius:50%; object-fit:cover; border:3px solid var(--c-card); z-index:1; background:linear-gradient(135deg, #7C3AED, #A855F7); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; color:#fff; box-shadow: 0 8px 24px rgba(139,92,246,0.4); }
+    .twa-av-ring::after { content:''; position:absolute; inset:-8px; border-radius:50%; border:2px solid transparent; border-top-color:var(--c-purple); border-bottom-color:rgba(255,255,255,0.45); animation: twaSpin 2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .twa-av { width:76px; height:76px; border-radius:50%; object-fit:cover; border:3px solid var(--c-card); z-index:1; background:linear-gradient(145deg, #8769FF, #6A47FF); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; color:#fff; box-shadow: 0 8px 24px rgba(123,92,255,0.36); }
     .twa-av img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
     .twa-name { font-size:20px; font-weight:900; color:var(--c-text); z-index:1; margin-bottom:2px; letter-spacing:-0.5px; }
     .twa-status { font-size:13px; font-weight:700; color:var(--c-purple3); z-index:1; display:flex; align-items:center; gap:8px; background:rgba(139,92,246,0.15); padding:4px 12px; border-radius:20px; border:1px solid rgba(139,92,246,0.3); }
@@ -132,8 +132,8 @@
     html,body{background:var(--c-bg);color:var(--c-text);font-family:var(--font);-webkit-font-smoothing:antialiased;touch-action:pan-x pan-y;min-height:100vh;}
 
     /* AUTH GATE */
-    #auth-gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,rgba(123,92,255,0.22) 0%,#0A0A0E 55%,#050507 100%);overflow:auto}
-    #auth-gate::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 60% 40%,rgba(123,92,255,0.1) 0%,transparent 50%),radial-gradient(ellipse at 30% 70%,rgba(165,144,255,0.05) 0%,transparent 50%);animation:bgFloat 8s ease-in-out infinite alternate}
+    #auth-gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,rgba(123,92,255,0.12) 0%,#070709 55%,#050507 100%);overflow:auto}
+    #auth-gate::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 60% 40%,rgba(123,92,255,0.06) 0%,transparent 50%);animation:bgFloat 8s ease-in-out infinite alternate}
     @keyframes bgFloat{from{transform:translate(0,0)}to{transform:translate(-2%,-3%)}}
     .auth-wrap{position:relative;width:100%;max-width:420px;z-index:1}
     .auth-logo-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:32px}
@@ -1811,95 +1811,11 @@
             <div id="ai-conn-test-box" style="display:none;padding:10px 14px;background:rgba(0,0,0,0.3);border-top:1px solid rgba(255,255,255,0.06);font-size:11.5px"></div>
           </div>
         </div>
-        <!-- CARD DEDICADO: UNIÃO 7 PAY (GATEWAY SECUNDÁRIO & FAILOVER AUTOMÁTICO) -->
-        <div class="card mb-16" style="margin-bottom:14px">
-          <div class="card-hdr" style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between">
-            <div style="display:flex;align-items:center;gap:10px">
-              <div style="width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:12px;flex-shrink:0">
-                U7
-              </div>
-              <div>
-                <div style="font-size:13.5px;font-weight:800;color:var(--c-text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  União 7 Pay
-                  <span id="u7-status-badge" class="chip chip-p" style="font-size:9.5px;padding:2px 8px">Secundária Ativa</span>
-                </div>
-                <div style="font-size:10.5px;color:var(--c-t3)">Gateway Secundário com Failover Automático & Chave Live</div>
-              </div>
-            </div>
-            <button class="btn btn-g btn-xs" onclick="loadUniaoPayConfig()"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="11" height="11"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
-          </div>
-
-          <div class="card-body" style="padding:16px 18px">
-            <div style="display:grid;grid-template-columns:1fr;gap:12px">
-              <!-- Chave API -->
-              <div class="fg">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-                  <label class="flbl" style="margin:0">Chave de API (Bearer)</label>
-                  <button type="button" onclick="toggleU7KeyVisibility()" style="border:none;background:transparent;color:var(--c-purple3);font-size:10px;cursor:pointer;font-weight:700">Mostrar/Ocultar</button>
-                </div>
-                <input type="password" id="u7-api-key" class="fi" value="up_live_4dfac754f54c28d4f692fa1f58752e66354a36346c589cac" placeholder="up_live_..." autocomplete="off" spellcheck="false" style="font-family:monospace;font-size:12px"/>
-              </div>
-
-              <!-- Endpoint URL -->
-              <div class="fg">
-                <label class="flbl">Endpoint PIX Base</label>
-                <input type="text" id="u7-base-url" class="fi" value="https://meupagamento.site/api/v1/uniaopay/pix/create" placeholder="https://meupagamento.site/api/v1/uniaopay/pix/create" style="font-family:monospace;font-size:12px"/>
-              </div>
-
-              <!-- Toggles e Status -->
-              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:12px 14px">
-                <div style="display:flex;align-items:center;justify-content:space-between">
-                  <div>
-                    <div style="font-size:12px;font-weight:700;color:#fff">Fallback Automático Secundário</div>
-                    <div style="font-size:10.5px;color:rgba(255,255,255,0.45);margin-top:2px">Se a primeira API (ElitePay/C7) der falha ou timeout, aciona a União 7 Pay na hora</div>
-                  </div>
-                  <label class="u-sw">
-                    <input type="checkbox" id="u7-fallback-toggle" checked onchange="saveUniaoPayFallbackState(this.checked)"/>
-                    <span class="u-sw-track" id="u7-fb-trk" style="background:#22c55e"><span class="u-sw-thumb" style="left:18px"></span></span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Comandos Webhook -->
-              <div style="background:var(--c-card2);border:1px solid var(--c-border);border-radius:14px;padding:12px 14px">
-                <div style="font-size:11px;font-weight:700;color:var(--c-text);margin-bottom:4px;display:flex;align-items:center;gap:6px">
-                  <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" style="color:var(--c-purple3)"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
-                  Configuração de Webhook no Bot
-                </div>
-                <div style="font-size:10.5px;color:var(--c-t3);margin-bottom:8px">Envie este comando no bot da União 7 Pay para receber confirmações instantâneas:</div>
-                <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--c-border);border-radius:10px;padding:7px 10px">
-                  <code id="u7-webhook-cmd" style="font-size:10.5px;color:#FFFFFF;flex:1;word-break:break-all;font-family:monospace">/set_webhook https://seusite.com/api/webhook/uniaopay</code>
-                  <button type="button" class="btn btn-g btn-xs" onclick="copyU7WebhookCmd()" style="flex-shrink:0">Copiar</button>
-                </div>
-              </div>
-
-              <!-- Ações -->
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-                <button type="button" class="btn btn-p" onclick="saveUniaoPayConfig()" style="flex:1.2" id="u7-save-btn">
-                  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                  Salvar Chave & Config
-                </button>
-                <button type="button" class="btn btn-g" onclick="testUniaoPayConn(this)" style="flex:1" id="u7-test-btn">
-                  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-                  Testar Conexão Real
-                </button>
-                <button type="button" class="btn btn-s" onclick="toggleU7AsPrimary()" style="flex:1" id="u7-primary-btn">
-                  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                  Ativar como Primária
-                </button>
-              </div>
-
-              <!-- Box de feedback do teste -->
-              <div id="u7-test-result" style="display:none;margin-top:6px;border-radius:10px;padding:10px 14px;font-size:11.5px"></div>
-            </div>
-          </div>
-        </div>
-
         <!-- ROTEAMENTO FLEXÍVEL DE APIS POR CANAL (PÁGINA OLX VS SITE DO EMAIL) -->
-        <div class="card gw-card-openable" id="gw-routing-card" style="margin-bottom:14px;border:1px solid rgba(139,92,246,0.28);background:rgba(139,92,246,0.05)">
+        <div class="card gw-card-openable" id="gw-routing-card" style="margin-bottom:14px">
           <div class="card-hdr" style="flex-wrap:wrap;gap:8px">
             <div class="card-ttl">
-              <div class="ci ci-pur"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg></div>
+              <div class="ci ci-pur"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg></div>
               Roteamento de APIs por Canal
             </div>
             <span class="chip chip-g" style="font-size:10px">Sincronizado</span>
@@ -7744,18 +7660,6 @@ async function validateWa(){const inp=document.getElementById('cfg-wa'),dot=docu
 async function upPhoto(n,inp){const file=inp.files[0];if(!file)return;const fd=new FormData();fd.append('file',file);try{const r=await fetch('/api/admin/upload',{method:'POST',headers:{'Authorization':'Bearer '+_TK},body:fd});const d=await r.json();if(d.url){document.getElementById('pu'+n).value=d.url;const dz=document.getElementById('dz'+n);if(dz){dz.innerHTML='<img src="'+d.url+'" />';dz.classList.add('dz-done');}toast('Foto '+n+' enviada!','ok');}else toast(d.error||'Erro.','err');}catch{toast('Erro upload.','err');}}
 function prevPhoto(n){const url=document.getElementById('pu'+n)?.value.trim();const dz=document.getElementById('dz'+n);if(!dz)return;if(url){dz.innerHTML='<input type="file" id="fi'+n+'" accept="image/*" onchange="upPhoto('+n+',this)"/><img src="'+url+'" onerror="this.style.display=&quot;none&quot;" />';dz.classList.add('dz-done');}}
 
-const PB={pix:{url:'/static/images/cards/pix.svg',label:'Pix'},visa:{url:'/static/images/cards/visa.svg',label:'Visa'},master:{url:'/static/images/cards/mastercard.svg',label:'Mastercard'},elo:{url:'/static/images/cards/elo.svg',label:'Elo'},amex:{url:'/static/images/cards/amex.svg',label:'Amex'},boleto:{url:'/static/images/cards/boleto.svg',label:'Boleto'}};
-// Auto-fix existing wikimedia URLs on load
-function fixBadgeUrls(badges) {
-  if (!Array.isArray(badges)) return badges;
-  return badges.map(b => {
-    if (b.url && b.url.includes('wikimedia.org') || b.url.includes('Logo—pix')) {
-      const p = Object.values(PB).find(x => x.label === b.label);
-      if (p) b.url = p.url;
-    }
-    return b;
-  });
-}
 function addPBadge(k){const b=PB[k];if(!b)return;if(_BADGES.some(x=>x.url===b.url)){toast('Badge já adicionada.','info');return;}_BADGES.push({url:b.url,label:b.label,active:true});renderBadges();}
 function addBadgeURL(){const i=document.getElementById('badge-url');const url=i.value.trim();if(!url)return;if(_BADGES.some(x=>x.url===url)){toast('Já adicionada.','info');return;}_BADGES.push({url,label:'URL',active:true});renderBadges();i.value='';}
 async function uploadBadgeFile(inp) {
@@ -8284,7 +8188,7 @@ cfgTab = function(n, btn) {
   document.querySelectorAll('#cfg-tabs .tp').forEach(b=>b.classList.remove('active'));
   const t=document.getElementById('ct-'+n);if(t)t.classList.remove('hidden');if(btn)btn.classList.add('active');
   if(n==='sistema'){loadStatus(); if(_SUP) setTimeout(loadSupWaPanel, 300); if(_SUP) setTimeout(loadC7Acquirer, 400);}
-  if(n==='financeiro'){loadVaultGateways();loadVaultAudit();loadUniaoPayConfig();}
+  if(n==='financeiro'){loadVaultGateways();loadVaultAudit();}
 };
 let _VAULT_GW_STATUSES = {};
 
@@ -11429,13 +11333,13 @@ function switchWithdrawTab(tab){
   const panelCrypto = document.getElementById('w-panel-crypto');
 
   if(tab === 'pix'){
-    if(btnPix) { btnPix.style.background = 'linear-gradient(135deg,#10B981,#059669)'; btnPix.style.color = '#fff'; }
-    if(btnCrypto) { btnCrypto.style.background = 'rgba(255,255,255,0.05)'; btnCrypto.style.color = 'rgba(255,255,255,0.6)'; }
+    if(btnPix) { btnPix.style.background = 'linear-gradient(145deg,#8769FF,#6A47FF)'; btnPix.style.color = '#fff'; }
+    if(btnCrypto) { btnCrypto.style.background = 'transparent'; btnCrypto.style.color = 'var(--c-t3)'; }
     if(panelPix) panelPix.style.display = 'block';
     if(panelCrypto) panelCrypto.style.display = 'none';
   } else {
-    if(btnCrypto) { btnCrypto.style.background = 'linear-gradient(135deg,#3B82F6,#2563EB)'; btnCrypto.style.color = '#fff'; }
-    if(btnPix) { btnPix.style.background = 'rgba(255,255,255,0.05)'; btnPix.style.color = 'rgba(255,255,255,0.6)'; }
+    if(btnCrypto) { btnCrypto.style.background = 'linear-gradient(145deg,#8769FF,#6A47FF)'; btnCrypto.style.color = '#fff'; }
+    if(btnPix) { btnPix.style.background = 'transparent'; btnPix.style.color = 'var(--c-t3)'; }
     if(panelCrypto) panelCrypto.style.display = 'block';
     if(panelPix) panelPix.style.display = 'none';
     calcCryptoEstimate();
@@ -11767,39 +11671,39 @@ async function saveAndActivateRecognized(btn){
 
 <!-- MODAL DE SAQUES RÁPIDOS ELITEPAY (SUPREMO EXCLUSIVO) -->
 <div class="modal" id="modal-withdraw">
-  <div class="modal-sheet" style="background:#0d0415;border:1.5px solid rgba(16,185,129,0.35);max-width:480px;border-radius:24px;overflow:hidden">
+  <div class="modal-sheet" style="background:var(--c-card);border:1px solid var(--c-border2);max-width:480px;border-radius:26px 26px 0 0;overflow:hidden">
     <div class="modal-handle"></div>
-    <div class="modal-hdr" style="border-bottom:1px solid rgba(255,255,255,0.08);padding:18px 20px">
+    <div class="modal-hdr" style="border-bottom:1px solid var(--c-border);padding:18px 20px">
       <div style="display:flex;align-items:center;gap:10px">
-        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#10B981,#059669);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 15px rgba(16,185,129,0.4)">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="20" height="20"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <div class="ci ci-pur" style="width:36px;height:36px;border-radius:12px">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
         </div>
         <div>
-          <div style="font-size:15px;font-weight:900;color:#fff">Saque Rápido — ElitePay</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.45)">Processamento Direto Servidor-para-Servidor &bull; <span style="color:#10B981;font-weight:700">Admin Supremo</span></div>
+          <div style="font-size:15px;font-weight:900;color:var(--c-text)">Saque Rápido &mdash; Gateway Ativa</div>
+          <div style="font-size:11px;color:var(--c-t3)">Processamento Direto Servidor-para-Servidor &bull; <span style="color:var(--c-purple3);font-weight:700">Admin Supremo</span></div>
         </div>
       </div>
-      <button class="modal-cls" onclick="closeWithdrawModal()"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <button class="modal-cls" onclick="closeWithdrawModal()"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </div>
 
     <div class="modal-body" style="padding:20px">
       <!-- Balance Banner -->
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:14px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--c-card2);border:1px solid var(--c-border);border-radius:18px;margin-bottom:16px">
         <div>
-          <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.5px">Saldo Disponível na ElitePay</div>
-          <div style="font-size:22px;font-weight:900;color:#34D399" id="w-avail-bal">R$ —</div>
+          <div style="font-size:10px;font-weight:700;color:var(--c-t3);text-transform:uppercase;letter-spacing:0.6px">Saldo Disponível</div>
+          <div style="font-size:24px;font-weight:900;color:var(--c-text);font-variant-numeric:tabular-nums;margin-top:2px" id="w-avail-bal">R$ —</div>
         </div>
         <span class="chip chip-g" style="font-size:10px;font-weight:800">Tempo Real</span>
       </div>
 
       <!-- Tab Switcher (PIX vs CRYPTO) -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px;background:rgba(255,255,255,0.04);border-radius:14px;margin-bottom:18px">
-        <button id="w-tab-btn-pix" onclick="switchWithdrawTab('pix')" style="padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#10B981,#059669);color:#fff;font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="15" height="15"><polygon points="12 2 2 12 12 22 22 12"/></svg>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:var(--c-card2);border:1px solid var(--c-border);border-radius:16px;margin-bottom:18px">
+        <button id="w-tab-btn-pix" onclick="switchWithdrawTab('pix')" style="padding:10px;border-radius:12px;border:none;background:linear-gradient(145deg,#8769FF,#6A47FF);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M12 2L2 12l10 10 10-10L12 2z"/></svg>
           PIX Instantâneo
         </button>
-        <button id="w-tab-btn-crypto" onclick="switchWithdrawTab('crypto')" style="padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="15" height="15"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M8 10h8M8 14h8"/></svg>
+        <button id="w-tab-btn-crypto" onclick="switchWithdrawTab('crypto')" style="padding:10px;border-radius:12px;border:none;background:transparent;color:var(--c-t3);font-weight:800;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-1H9v-2h2v-1H9v-2h2V9h2v2h2v2h-2v1h2v2h-2v1z"/></svg>
           Cripto USDT (BEP20)
         </button>
       </div>
@@ -11807,13 +11711,13 @@ async function saveAndActivateRecognized(btn){
       <!-- PANEL 1: PIX WITHDRAW -->
       <div id="w-panel-pix">
         <div class="fg mb-12">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
             <label class="flbl" style="margin:0">Valor do Saque (R$)</label>
-            <div style="display:flex;gap:4px">
-              <span class="chip chip-o" style="cursor:pointer;font-size:10px;padding:2px 6px" onclick="quickSetPixAmount(50)">R$ 50</span>
-              <span class="chip chip-o" style="cursor:pointer;font-size:10px;padding:2px 6px" onclick="quickSetPixAmount(100)">R$ 100</span>
-              <span class="chip chip-o" style="cursor:pointer;font-size:10px;padding:2px 6px" onclick="quickSetPixAmount(500)">R$ 500</span>
-              <span class="chip chip-g" style="cursor:pointer;font-size:10px;padding:2px 6px" onclick="quickSetPixAmount('all')">Tudo</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <span class="chip chip-p" style="cursor:pointer;font-size:10px;padding:3px 8px" onclick="quickSetPixAmount(50)">R$ 50</span>
+              <span class="chip chip-p" style="cursor:pointer;font-size:10px;padding:3px 8px" onclick="quickSetPixAmount(100)">R$ 100</span>
+              <span class="chip chip-p" style="cursor:pointer;font-size:10px;padding:3px 8px" onclick="quickSetPixAmount(500)">R$ 500</span>
+              <span class="chip chip-p" style="cursor:pointer;font-size:10px;padding:3px 8px;background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.18)" onclick="quickSetPixAmount('all')">Tudo</span>
             </div>
           </div>
           <input type="number" step="0.01" id="w-pix-amount" class="fi" placeholder="0.00" style="font-size:18px;font-weight:800;font-family:monospace" />
@@ -11842,8 +11746,8 @@ async function saveAndActivateRecognized(btn){
           <input type="text" id="w-pix-desc" class="fi" placeholder="Ex: Retirada de Lucro" value="Saque Admin Supremo" />
         </div>
 
-        <button class="btn btn-p btn-w" onclick="submitWithdrawPix(this)" style="background:linear-gradient(135deg,#10B981,#059669);border:none;box-shadow:0 4px 15px rgba(16,185,129,0.3);padding:14px;font-size:14px;font-weight:900">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="16" height="16"><polyline points="20 6 9 17 4 12"/></svg>
+        <button class="btn btn-p btn-w" onclick="submitWithdrawPix(this)" style="padding:14px;font-size:14px;font-weight:800;border-radius:14px">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
           Executar Saque PIX Imediato
         </button>
       </div>
