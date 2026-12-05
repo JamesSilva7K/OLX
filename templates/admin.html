@@ -232,10 +232,10 @@
     .card{background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--r-lg);overflow:hidden}
     .card-hdr{padding:16px 18px 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--c-border)}
     .card-ttl{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--c-text);letter-spacing:-0.2px}
-    .ci{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .18s ease,background .18s ease}
+    .ci{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s cubic-bezier(0.16,1,0.3,1),background .2s ease}
     .ci svg{width:17px;height:17px}
-    .ci-pur,.ci-grn,.ci-org,.ci-tel,.ci-pnk,.ci-blu{background:rgba(123,92,255,0.16);color:#FFFFFF}
-    .ci-red{background:rgba(239,68,68,0.15);color:#F87171}
+    .ci-pur,.ci-grn,.ci-org,.ci-tel,.ci-pnk,.ci-blu,.ci-red{background:rgba(255,255,255,0.08);color:#FFFFFF}
+    [data-theme="light"] .ci-pur,[data-theme="light"] .ci-grn,[data-theme="light"] .ci-org,[data-theme="light"] .ci-tel,[data-theme="light"] .ci-pnk,[data-theme="light"] .ci-blu,[data-theme="light"] .ci-red{background:rgba(13,13,18,0.07);color:#0D0D12}
     .card-body{padding:16px 18px}
     .card-ft{padding:12px 18px;border-top:1px solid var(--c-border);display:flex;align-items:center;justify-content:flex-end;gap:8px}
 
@@ -304,9 +304,12 @@
     .btn-p:disabled{opacity:.5;pointer-events:none}
     .btn-g{background:rgba(255,255,255,0.06);color:var(--c-t2);border:1px solid var(--c-border)}
     .btn-g:hover{background:rgba(255,255,255,0.1);color:var(--c-text)}
-    .btn-d{background:rgba(239,68,68,0.12);color:#F87171;border:1px solid rgba(239,68,68,0.25)}
-    .btn-d:hover{background:rgba(239,68,68,0.2)}
-    .btn-s{background:rgba(16,185,129,0.12);color:#34D399;border:1px solid rgba(16,185,129,0.25)}
+    .btn-d{background:#FFFFFF;color:#0D0D12;border:1px solid rgba(255,255,255,0.85);box-shadow:0 4px 14px rgba(0,0,0,0.22)}
+    .btn-d:hover{background:#E5E7EB;color:#0D0D12;transform:translateY(-1px)}
+    .btn-s{background:linear-gradient(145deg,#8769FF,#6A47FF);color:#FFFFFF;border:none;box-shadow:0 4px 14px rgba(123,92,255,0.3)}
+    .btn-s:hover{box-shadow:0 6px 20px rgba(123,92,255,0.45);transform:translateY(-1px)}
+    [data-theme="light"] .btn-d{background:#0D0D12;color:#FFFFFF;border-color:#0D0D12}
+    [data-theme="light"] .btn-d:hover{background:#1F2028;color:#FFFFFF}
     .btn-sm{height:36px;padding:0 13px;font-size:12px;border-radius:12px}
     .btn-xs{height:30px;padding:0 11px;font-size:11px;border-radius:10px}
     .btn-w{width:100%}
@@ -390,7 +393,8 @@
     .qa{background:var(--c-card);border:1px solid var(--c-border);border-radius:22px;padding:16px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;cursor:pointer;transition:all .18s}
     .qa:hover{border-color:rgba(123,92,255,0.38);background:var(--c-card2);transform:translateY(-2px)}
     .qa:active{transform:scale(.97)}
-    .qa-ico{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .qa-ico{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(255,255,255,0.08)!important;color:#FFFFFF!important}
+    [data-theme="light"] .qa-ico{background:rgba(13,13,18,0.07)!important;color:#0D0D12!important}
     .qa-ico svg{width:20px;height:20px}
     .qa-lbl{font-size:13.5px;font-weight:800;color:var(--c-text);line-height:1.2}
     .qa-sub{font-size:11px;color:var(--c-t3);margin-top:3px;line-height:1.3}
@@ -465,9 +469,22 @@
     .cfg-k{font-size:12px;font-weight:600;color:var(--c-t2)}
     .cfg-v{font-size:12px;font-weight:700;color:var(--c-text);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-    /* SPIN */
-    .spin{animation:spin .8s linear infinite}
+    /* SPIN (uniform icon-only rotation on refresh buttons) */
+    .spin{animation:spin .75s linear infinite}
+    .btn.spin,.btn-xs.spin,.btn-sm.spin{animation:none!important}
+    .btn.spin svg,.btn-xs.spin svg,.btn-sm.spin svg{animation:spin .75s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* GATEWAY PRIORITY CARDS (Drag & Drop) */
+    .gw-prio-card{background:var(--c-card);border:1.5px solid var(--c-border);border-radius:20px;padding:14px 16px;transition:transform .2s cubic-bezier(0.16,1,0.3,1),border-color .2s ease,box-shadow .2s ease,opacity .2s ease;cursor:grab}
+    .gw-prio-card:hover{border-color:rgba(123,92,255,0.45);transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,0.3)}
+    .gw-prio-card.dragging{opacity:0.45;transform:scale(0.98);cursor:grabbing}
+    .gw-prio-card.drag-over{border-color:#7B5CFF!important;box-shadow:0 0 0 3px rgba(123,92,255,0.25)!important;transform:scale(1.01)}
+    .gw-prio-rank{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.3px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.78);border:1px solid rgba(255,255,255,0.1)}
+    .gw-prio-rank.rank-1{background:rgba(123,92,255,0.22);color:#C4B5FD;border-color:rgba(123,92,255,0.45)}
+    .gw-move-btn{width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid var(--c-border);color:var(--c-t2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
+    .gw-move-btn:hover:not(:disabled){background:rgba(123,92,255,0.2);color:#fff;border-color:rgba(123,92,255,0.45)}
+    .gw-move-btn:disabled{opacity:0.25;cursor:not-allowed}
 
     /* UTIL */
     .hidden{display:none!important}
@@ -1792,18 +1809,18 @@
           </div>
         </div>
         <!-- CARD DEDICADO: UNIÃO 7 PAY (GATEWAY SECUNDÁRIO & FAILOVER AUTOMÁTICO) -->
-        <div class="card mb-16" style="border:1.5px solid rgba(245,158,11,0.3);background:linear-gradient(135deg,rgba(245,158,11,0.06),rgba(0,0,0,0.3));border-radius:18px;overflow:hidden;margin-bottom:14px">
-          <div class="card-hdr" style="background:rgba(245,158,11,0.08);padding:14px 18px;border-bottom:1px solid rgba(245,158,11,0.15);display:flex;align-items:center;justify-content:space-between">
+        <div class="card mb-16" style="margin-bottom:14px">
+          <div class="card-hdr" style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between">
             <div style="display:flex;align-items:center;gap:10px">
-              <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#F59E0B,#D97706);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:12px;box-shadow:0 2px 8px rgba(245,158,11,0.3);flex-shrink:0">
+              <div style="width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:12px;flex-shrink:0">
                 U7
               </div>
               <div>
-                <div style="font-size:13.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:6px">
+                <div style="font-size:13.5px;font-weight:800;color:var(--c-text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                   União 7 Pay
-                  <span id="u7-status-badge" class="chip chip-o" style="font-size:9.5px;padding:2px 7px">Secundária Ativa</span>
+                  <span id="u7-status-badge" class="chip chip-p" style="font-size:9.5px;padding:2px 8px">Secundária Ativa</span>
                 </div>
-                <div style="font-size:10.5px;color:rgba(255,255,255,0.45)">Gateway Secundário com Failover Automático & Chave Live</div>
+                <div style="font-size:10.5px;color:var(--c-t3)">Gateway Secundário com Failover Automático & Chave Live</div>
               </div>
             </div>
             <button class="btn btn-g btn-xs" onclick="loadUniaoPayConfig()"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="11" height="11"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
@@ -1815,7 +1832,7 @@
               <div class="fg">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
                   <label class="flbl" style="margin:0">Chave de API (Bearer)</label>
-                  <button type="button" onclick="toggleU7KeyVisibility()" style="border:none;background:transparent;color:#F59E0B;font-size:10px;cursor:pointer;font-weight:700">Mostrar/Ocultar</button>
+                  <button type="button" onclick="toggleU7KeyVisibility()" style="border:none;background:transparent;color:var(--c-purple3);font-size:10px;cursor:pointer;font-weight:700">Mostrar/Ocultar</button>
                 </div>
                 <input type="password" id="u7-api-key" class="fi" value="up_live_4dfac754f54c28d4f692fa1f58752e66354a36346c589cac" placeholder="up_live_..." autocomplete="off" spellcheck="false" style="font-family:monospace;font-size:12px"/>
               </div>
@@ -3786,10 +3803,10 @@
                   <div>
                     <label style="font-size:10px;color:var(--c-t3);font-weight:700;display:block;margin-bottom:4px">Tipo de Mídia:</label>
                     <select class="fi" id="iuf-media-type" onchange="onInlineUpsellMediaTypeChange(this.value)" style="font-size:11px;padding:4px 8px;height:auto">
-                      <option value="auto">⚡ Auto-detectar</option>
-                      <option value="image">🖼️ Imagem (PNG/JPG/WebP)</option>
-                      <option value="gif">✨ GIF Animado</option>
-                      <option value="video">🎥 Vídeo (MP4/WebM)</option>
+                      <option value="auto">Auto-detectar</option>
+                      <option value="image">Imagem (PNG/JPG/WebP)</option>
+                      <option value="gif">GIF Animado</option>
+                      <option value="video">Vídeo (MP4/WebM)</option>
                     </select>
                   </div>
                   <div>
@@ -4158,10 +4175,10 @@
             <div>
               <span style="font-size:10px;color:var(--c-t3);font-weight:700;display:block;margin-bottom:4px">Tipo de Mídia:</span>
               <select class="fi" id="upsell-media-type" onchange="onUpsellMediaTypeChange(this.value)" style="font-size:11px;padding:4px 8px;height:auto">
-                <option value="auto">⚡ Auto-detectar</option>
-                <option value="image">🖼️ Imagem (PNG/JPG/WebP)</option>
-                <option value="gif">✨ GIF Animado</option>
-                <option value="video">🎥 Vídeo (MP4/WebM)</option>
+                <option value="auto">Auto-detectar</option>
+                <option value="image">Imagem (PNG/JPG/WebP)</option>
+                <option value="gif">GIF Animado</option>
+                <option value="video">Vídeo (MP4/WebM)</option>
               </select>
             </div>
             <div>
@@ -4351,6 +4368,7 @@ function goTo(n){
   else if(n==='dashboard'){loadStats().finally(done);}
   else if(n==='monitor'){Promise.all([loadLinkMonitor(),loadLeadMonitor(),(typeof loadSupremeMembers==='function'?loadSupremeMembers():Promise.resolve()),(typeof loadBannedIps==='function'?loadBannedIps():Promise.resolve())]).finally(done);}
   else if(n==='email'){
+    if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits();
     try {
       const htmlEl = document.getElementById('em-html');
       if (htmlEl && !htmlEl.value.trim() && _EMAIL_TPLS.length > 0 && typeof loadTplContent === 'function') {
@@ -4731,7 +4749,7 @@ async function refreshDashboardMetrics(btn){
     }).catch(()=>{ if(stEl){stEl.textContent='Erro';stEl.className='chip chip-r';} });
     tasks.push(ep);
     await Promise.all(tasks);
-    toast('✅ Métricas atualizadas com sucesso!', 'ok');
+    toast('Métricas atualizadas com sucesso!', 'ok');
   } catch(e) {
     console.warn('refreshDashboardMetrics:', e);
     toast('Erro ao atualizar métricas.', 'err');
@@ -5312,7 +5330,7 @@ function renderSellerProfilesCards() {
   if (!_SELLER_PROFILES_CACHE || _SELLER_PROFILES_CACHE.length === 0) {
     container.innerHTML = `
       <div class="empty" style="padding:40px 20px;text-align:center">
-        <div style="font-size:32px;margin-bottom:8px">👤</div>
+        <div style="width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,0.08);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
         <h4 style="color:var(--c-text);margin-bottom:4px">Nenhum perfil de vendedor cadastrado</h4>
         <p style="color:var(--c-t3);font-size:12px;margin-bottom:14px">Cadastre perfis 100% reais de vendedores com histórico de vendas, avaliações e localização estruturada.</p>
         <button class="btn btn-p btn-sm" onclick="switchSellerProfilesTab('form')">+ Criar Primeiro Perfil</button>
@@ -7794,6 +7812,48 @@ async function uploadBadgeSpecific(inp, i) {
       renderBadges();
       saveVisualCfg();
       toast('Imagem atualizada com sucesso!', 'ok');
+      toast(d.error || 'Erro no upload.', 'err');
+    }
+  } catch (e) {
+    toast('Erro de upload.', 'err');
+  }
+  inp.value = '';
+}
+function toggleBadgeStatus(i) {
+  _BADGES[i].active = !(_BADGES[i].active !== false);
+  renderBadges();
+  saveVisualCfg();
+}
+function delBadge(i){_BADGES.splice(i,1);renderBadges();}
+function clearBadges(){if(!confirm('Remover todas as badges?'))return;_BADGES=[];renderBadges();toast('Badges removidas.','info');}
+function setAllBadges(active) {
+  if (!_BADGES || _BADGES.length === 0) {
+    toast('Nenhum emblema configurado.', 'warn');
+    return;
+  }
+  const allMatch = _BADGES.every(b => b.active === active);
+  if (allMatch) {
+    toast(active ? 'Todos os emblemas já estão ativados!' : 'Todos os emblemas já estão desativados!', 'info');
+    return;
+  }
+  _BADGES.forEach(b => b.active = active);
+  renderBadges();
+  toast(active ? 'Todos os emblemas ativados!' : 'Todos os emblemas desativados!', 'success');
+}
+async function uploadBadgeSpecific(inp, i) {
+  const file = inp.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    setLoader('Fazendo upload...', 50);
+    const r = await fetch('/api/admin/upload', {method:'POST', headers:{'Authorization':'Bearer '+_TK}, body:fd});
+    const d = await r.json();
+    if (d.url) {
+      _BADGES[i].url = d.url;
+      renderBadges();
+      saveVisualCfg();
+      toast('Imagem atualizada com sucesso!', 'ok');
     } else {
       toast(d.error || 'Erro no upload.', 'err');
     }
@@ -8378,6 +8438,77 @@ async function saveVaultCreds(){
   try{const r=await apiFetch('/api/admin/vault/credentials',{method:'POST',body:JSON.stringify({gateway:gw,fields})});const d=await r.json();if(d.ok){toast('Credenciais salvas com AES-256!','ok');loadVaultGateways(true);loadVaultAudit();}else toast(d.error||'Erro.','err');}catch{toast('Erro.','err');}
   btn.disabled=false;
 }
+let _GW_PRIORITY_ORDER = ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
+let _GW_DRAG_ID = null;
+
+async function saveGatewayPriorityOrder(newOrder, activateFirst = true) {
+  _GW_PRIORITY_ORDER = newOrder;
+  try {
+    const r = await apiFetch('/api/admin/vault/priority', {
+      method: 'POST',
+      body: JSON.stringify({ order: newOrder, activate_first: activateFirst })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast('Ordem de prioridade e failover atualizada!', 'ok');
+      await loadVaultGateways(true);
+      if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits(true);
+      if (typeof loadC7 === 'function') setTimeout(() => loadC7(null, newOrder[0], true), 300);
+    } else {
+      toast(d.error || 'Erro ao salvar ordem.', 'err');
+    }
+  } catch (e) {
+    toast('Erro de conexão ao salvar prioridade.', 'err');
+  }
+}
+
+function moveGatewayPriority(gwId, delta) {
+  const idx = _GW_PRIORITY_ORDER.indexOf(gwId);
+  if (idx === -1) return;
+  const targetIdx = idx + delta;
+  if (targetIdx < 0 || targetIdx >= _GW_PRIORITY_ORDER.length) return;
+  const next = _GW_PRIORITY_ORDER.slice();
+  const [item] = next.splice(idx, 1);
+  next.splice(targetIdx, 0, item);
+  saveGatewayPriorityOrder(next, targetIdx === 0 || idx === 0);
+}
+
+function onGwDragStart(e, gwId) {
+  _GW_DRAG_ID = gwId;
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', gwId); } catch {}
+  e.currentTarget.classList.add('dragging');
+}
+
+function onGwDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function onGwDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+
+function onGwDrop(e, targetGwId) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const srcId = _GW_DRAG_ID || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+  if (!srcId || srcId === targetGwId) return;
+  const next = _GW_PRIORITY_ORDER.slice();
+  const fromIdx = next.indexOf(srcId);
+  const toIdx = next.indexOf(targetGwId);
+  if (fromIdx === -1 || toIdx === -1) return;
+  next.splice(fromIdx, 1);
+  next.splice(toIdx, 0, srcId);
+  saveGatewayPriorityOrder(next, toIdx === 0 || fromIdx === 0);
+}
+
+function onGwDragEnd(e) {
+  _GW_DRAG_ID = null;
+  document.querySelectorAll('.gw-prio-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
+}
+
 async function loadVaultGateways(forceRefresh){
   const grid=document.getElementById('vault-gw-grid');const banner=document.getElementById('vault-active-banner');
   try{
@@ -8392,19 +8523,20 @@ async function loadVaultGateways(forceRefresh){
 
     const savedMap = {};
     gws.forEach(g => { savedMap[g.gateway] = g; });
-    const allIds = ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
-    gws.forEach(g => { if (!allIds.includes(g.gateway)) allIds.push(g.gateway); });
+    const prio = Array.isArray(d.priority_order) && d.priority_order.length ? d.priority_order.slice() : ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
+    ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'].forEach(g => { if (!prio.includes(g)) prio.push(g); });
+    gws.forEach(g => { if (!prio.includes(g.gateway)) prio.push(g.gateway); });
+    _GW_PRIORITY_ORDER = prio;
 
-    allIds.sort((a, b) => {
-      if (a === active) return -1;
-      if (b === active) return 1;
-      const aOn = !!(_VAULT_GW_STATUSES[a] && _VAULT_GW_STATUSES[a].online);
-      const bOn = !!(_VAULT_GW_STATUSES[b] && _VAULT_GW_STATUSES[b].online);
-      if (aOn !== bOn) return aOn ? -1 : 1;
-      return 0;
-    });
+    const rankLabel = (idx) => {
+      if (idx === 0) return '1ª · Primária';
+      if (idx === 1) return '2ª · Secundária (Failover)';
+      return `${idx + 1}ª · Reserva`;
+    };
 
-    grid.innerHTML = allIds.map(gwId => {
+    const hintHtml = '<div style="font-size:11px;color:var(--c-t3);margin-bottom:4px;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" style="color:var(--c-purple3);flex-shrink:0"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span>Arraste os cards ou use as setas para definir a ordem (1ª → 2ª → 3ª). Se a 1ª falhar, o sistema testa automaticamente a próxima ON.</span></div>';
+
+    grid.innerHTML = hintHtml + prio.map((gwId, idx) => {
       const saved = savedMap[gwId];
       const meta = GW_META[gwId] || {};
       const st = _VAULT_GW_STATUSES[gwId] || { online: false, configured: !!saved, status: 'OFF', detail: saved ? 'Salvo' : 'Não configurado' };
@@ -8412,15 +8544,36 @@ async function loadVaultGateways(forceRefresh){
       const isOn = !!st.online;
       const isConfigured = !!(saved || st.configured);
       const dt = saved && saved.updated_at ? new Date(saved.updated_at * 1000).toLocaleDateString('pt-BR') : '';
-      const borderColor = isA ? 'rgba(16,185,129,0.45)' : (isOn ? 'rgba(139,92,246,0.38)' : 'var(--c-border)');
+      const borderColor = isA ? 'rgba(123,92,255,0.55)' : (isOn ? 'rgba(16,185,129,0.35)' : 'var(--c-border)');
       const activateBtn = (isConfigured && !isA)
-        ? `<button class="btn btn-s btn-xs" onclick="activateGw('${gwId}')"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="20 6 9 17 4 12"/></svg>Ativar</button>`
+        ? `<button class="btn btn-s btn-xs" style="width:auto" onclick="activateGw('${gwId}')"><svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Ativar 1ª</button>`
         : '';
-      const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" onclick="editGw('${gwId}')">${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button>`;
-      const deleteBtn = saved ? `<button class="btn btn-d btn-xs" onclick="deleteGw('${gwId}')">Excluir</button>` : '';
-      const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" onclick="deactivateAll()">Desativar</button>` : '';
+      const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" style="width:auto" onclick="editGw('${gwId}')">${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button>`;
+      const deleteBtn = saved ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deleteGw('${gwId}')">Excluir</button>` : '';
+      const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deactivateAll()">Desativar</button>` : '';
       const subText = `${escapeHtml(st.detail || '')}${dt ? ' &bull; ' + dt : ''}`;
-      return `<div style="background:var(--c-card2);border:1.5px solid ${borderColor};border-radius:14px;padding:14px 16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:10px;background:${meta.color||'#888'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0">${meta.logo||'?'}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#fff">${meta.name||gwId}</div><div style="font-size:11px;color:rgba(255,255,255,0.48)">${subText}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0">${gwStatusPillHtml(gwId,false)}${isA?'<span class="chip chip-g" style="font-size:10px">Ativo</span>':''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} ${selectBtn} ${deleteBtn} ${deactivateBtn}</div></div>`;
+      return `<div class="gw-prio-card" draggable="true" ondragstart="onGwDragStart(event,'${gwId}')" ondragover="onGwDragOver(event)" ondragleave="onGwDragLeave(event)" ondrop="onGwDrop(event,'${gwId}')" ondragend="onGwDragEnd(event)" style="border-color:${borderColor}">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px">
+            <span title="Arrastar para reordenar" style="color:var(--c-t3);display:inline-flex;align-items:center;cursor:grab"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
+            <div style="width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0">${meta.logo||'?'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span style="font-size:13px;font-weight:800;color:var(--c-text)">${meta.name||gwId}</span>
+                <span class="gw-prio-rank ${idx===0?'rank-1':''}">${rankLabel(idx)}</span>
+              </div>
+              <div style="font-size:11px;color:var(--c-t3);margin-top:2px">${subText}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+            ${gwStatusPillHtml(gwId,false)}
+            ${isA?'<span class="chip chip-p" style="font-size:10px">Ativa</span>':''}
+            <button type="button" class="gw-move-btn" ${idx===0?'disabled':''} onclick="moveGatewayPriority('${gwId}',-1)" title="Subir prioridade"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></button>
+            <button type="button" class="gw-move-btn" ${idx===prio.length-1?'disabled':''} onclick="moveGatewayPriority('${gwId}',1)" title="Descer prioridade"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} ${selectBtn} ${deleteBtn} ${deactivateBtn}</div>
+      </div>`;
     }).join('');
   }catch(e){grid.innerHTML='<div class="empty"><p>Erro.</p></div>';}
 }
@@ -9455,7 +9608,7 @@ async function quickBanBuyer(ip, paymentId, payerName, btn) {
     });
     const d = await r.json();
     if (d.ok) {
-      toast(d.already_banned ? `⚠️ IP ${d.ip} já banido.` : `🔒 ${payerName || ip} banido!`, 'ok');
+      toast(d.already_banned ? `IP ${d.ip} já banido.` : `${payerName || ip} banido!`, 'ok');
       loadConfirmedBuyers();
       // Update banned count badge
       const cntEl = document.getElementById('ban-banned-count');
@@ -9490,7 +9643,7 @@ async function applyBuyerIpBan(btn) {
       if (d.already_banned) {
         toast(`ℹ️ IP ${d.ip} já estava banido.`, 'info');
       } else {
-        toast(`🔒 IP ${d.ip} banido permanentemente!`, 'ok');
+        toast(`IP ${d.ip} banido permanentemente!`, 'ok');
         if (document.getElementById('ban-ip-input'))  document.getElementById('ban-ip-input').value = '';
         if (document.getElementById('ban-pid-input'))  document.getElementById('ban-pid-input').value = '';
       }
@@ -10929,11 +11082,11 @@ function validateEmailTaxaInput() {
     fixVal = fmtBrl(Math.min(Math.max(99.90, minF), maxF));
     fixLabel = `Usar R$ ${fixVal}`;
   } else if (num > maxF) {
-    errMsg = `⚠️ <strong>Valor acima do limite!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> permite no máximo <strong>R$ ${fmtBrl(maxF)}</strong> nesta operação.`;
+    errMsg = `<strong>Valor acima do limite!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> permite no máximo <strong>R$ ${fmtBrl(maxF)}</strong> nesta operação.`;
     fixVal = fmtBrl(maxF);
     fixLabel = `Ajustar para máximo (R$ ${fixVal})`;
   } else if (num < minF) {
-    errMsg = `⚠️ <strong>Valor abaixo do mínimo!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> exige no mínimo <strong>R$ ${fmtBrl(minF)}</strong>.`;
+    errMsg = `<strong>Valor abaixo do mínimo!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> exige no mínimo <strong>R$ ${fmtBrl(minF)}</strong>.`;
     fixVal = fmtBrl(minF);
     fixLabel = `Ajustar para mínimo (R$ ${fixVal})`;
   }
@@ -11205,7 +11358,7 @@ function updateEmailPreview() {
 
   const previewContent = html
     ? html
-    : '<!DOCTYPE html><html><body style="font-family:sans-serif;color:#64748b;padding:48px 24px;text-align:center;font-size:14px;background:#f8fafc;margin:0;"><div style="max-width:360px;margin:40px auto;background:#fff;padding:28px;border-radius:14px;border:1px solid #e2e8f0;"><div style="font-size:28px;margin-bottom:10px;">✉️</div><div style="font-weight:700;color:#1e293b;margin-bottom:6px;">Preview Real do Email</div><div>Selecione um modelo acima ou escreva seu HTML para visualizar exatamente como o lead verá.</div></div></body></html>';
+    : '<!DOCTYPE html><html><body style="font-family:sans-serif;color:#64748b;padding:48px 24px;text-align:center;font-size:14px;background:#f8fafc;margin:0;"><div style="max-width:360px;margin:40px auto;background:#fff;padding:28px;border-radius:14px;border:1px solid #e2e8f0;"><div style="width:44px;height:44px;border-radius:12px;background:#f1f5f9;color:#0f172a;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></div><div style="font-weight:700;color:#1e293b;margin-bottom:6px;">Preview Real do Email</div><div>Selecione um modelo acima ou escreva seu HTML para visualizar exatamente como o lead verá.</div></div></body></html>';
 
   renderHtmlInIframe(iframe, previewContent);
 }

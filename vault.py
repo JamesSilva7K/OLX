@@ -206,6 +206,11 @@ def init_vault_tables():
             updated_at REAL DEFAULT (unixepoch()),
             UNIQUE(admin_id, channel)
         );
+        CREATE TABLE IF NOT EXISTS gateway_priority (
+            admin_id INTEGER PRIMARY KEY,
+            priority_json TEXT NOT NULL,
+            updated_at REAL DEFAULT (unixepoch())
+        );
         """)
     print("[VAULT] Tables ready.")
 
@@ -401,6 +406,66 @@ def set_channel_gateway(admin_id: int, channel: str, gateway: str, ip: str = "")
         except Exception as e:
             print(f"[VAULT] set_channel_gateway error: {e}")
             return False
+
+def get_gateway_priority(admin_id: int) -> list:
+    """Returns ordered gateway priority list (1st = primary, 2nd = secondary failover, etc.)."""
+    defaults = ["elitepay", "uniaopay", "syncpay", "pix_manual"]
+    order = []
+    try:
+        with _conn() as c:
+            r = c.execute(
+                "SELECT priority_json FROM gateway_priority WHERE admin_id=?",
+                (admin_id,)
+            ).fetchone()
+        if r and r["priority_json"]:
+            parsed = json.loads(r["priority_json"])
+            if isinstance(parsed, list):
+                order = [str(x).strip().lower() for x in parsed if str(x).strip()]
+    except Exception:
+        pass
+    if not order:
+        act = get_active_gateway(admin_id)
+        if act:
+            order.append(act)
+    for g in defaults:
+        if g not in order:
+            order.append(g)
+    try:
+        for sg in list_gateways(admin_id):
+            gid = sg.get("gateway")
+            if gid and gid not in order:
+                order.append(gid)
+    except Exception:
+        pass
+    return order
+
+
+def set_gateway_priority(admin_id: int, order: list, ip: str = "") -> bool:
+    """Saves ordered gateway priority list and activates the 1st configured gateway if applicable."""
+    clean = []
+    for x in (order or []):
+        s = str(x).strip().lower()
+        if s and s not in clean:
+            clean.append(s)
+    if not clean:
+        return False
+    with _LOCK:
+        try:
+            with _conn() as c:
+                c.execute(
+                    "INSERT INTO gateway_priority (admin_id, priority_json, updated_at) VALUES (?, ?, unixepoch()) "
+                    "ON CONFLICT(admin_id) DO UPDATE SET priority_json=excluded.priority_json, updated_at=unixepoch()",
+                    (admin_id, json.dumps(clean))
+                )
+                c.execute(
+                    "INSERT INTO vault_audit (admin_id,action,gateway,ip) VALUES (?,?,?,?)",
+                    (admin_id, "PRIORITY_ORDER_SET", ",".join(clean), ip)
+                )
+            return True
+        except Exception as e:
+            print(f"[VAULT] set_gateway_priority error: {e}")
+            return False
+
 
 def list_gateways(admin_id: int) -> list:
     try:

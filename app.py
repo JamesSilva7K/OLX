@@ -9341,11 +9341,11 @@ def _probe_single_gateway(admin_id: int, gw_id: str) -> dict:
             r = requests.get(
                 f"{burl}/api/v1/balance",
                 headers={"x-client-id": cid, "x-client-secret": csec, "Accept": "application/json"},
-                timeout=3.5,
+                timeout=5.0,
             )
             ms = int((time.time() - t0) * 1000)
             if r.status_code == 200:
-                return {"online": True, "configured": True, "status": "ON", "detail": "API conectada", "latency_ms": ms}
+                return {"online": True, "configured": True, "status": "ON", "detail": f"API conectada ({ms}ms)", "latency_ms": ms}
             if r.status_code in (401, 403):
                 return {"online": False, "configured": True, "status": "OFF", "detail": "Credenciais inválidas", "latency_ms": ms}
             return {"online": False, "configured": True, "status": "OFF", "detail": f"HTTP {r.status_code}", "latency_ms": ms}
@@ -9366,19 +9366,19 @@ def _probe_single_gateway(admin_id: int, gw_id: str) -> dict:
                     probe_url,
                     headers={"x-api-key": api_key, "Authorization": f"Bearer {api_key}", "Accept": "application/json"},
                     impersonate="chrome110",
-                    timeout=3.5,
+                    timeout=5.0,
                 )
             else:
                 r = requests.get(
                     probe_url,
                     headers={"x-api-key": api_key, "Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-                    timeout=3.5,
+                    timeout=5.0,
                 )
             ms = int((time.time() - t0) * 1000)
             body_low = (r.text or "").lower()
             is_cf = "cloudflare" in body_low or "attention required" in body_low
             if r.status_code in (200, 400, 404) and not is_cf:
-                return {"online": True, "configured": True, "status": "ON", "detail": "API conectada", "latency_ms": ms}
+                return {"online": True, "configured": True, "status": "ON", "detail": f"API conectada ({ms}ms)", "latency_ms": ms}
             if r.status_code in (401, 403):
                 return {"online": False, "configured": True, "status": "OFF", "detail": "Chave inválida ou bloqueada", "latency_ms": ms}
             return {"online": False, "configured": True, "status": "OFF", "detail": f"HTTP {r.status_code}", "latency_ms": ms}
@@ -9394,7 +9394,7 @@ def _probe_single_gateway(admin_id: int, gw_id: str) -> dict:
         tok = get_syncpay_token(cid, csec, burl)
         ms = int((time.time() - t0) * 1000)
         if tok:
-            return {"online": True, "configured": True, "status": "ON", "detail": "Token OAuth2 ativo", "latency_ms": ms}
+            return {"online": True, "configured": True, "status": "ON", "detail": f"Token OAuth2 ativo ({ms}ms)", "latency_ms": ms}
         return {"online": False, "configured": True, "status": "OFF", "detail": "Falha OAuth2", "latency_ms": ms}
 
     if gw_id == "pix_manual":
@@ -9435,7 +9435,7 @@ def _probe_gateway_statuses(admin_id: int, extra_gw_ids: list, force_refresh: bo
         futs = {pool.submit(_probe_single_gateway, admin_id, gid): gid for gid in target_ids}
         for fut, gid in futs.items():
             try:
-                results[gid] = fut.result(timeout=4.5)
+                results[gid] = fut.result(timeout=6.0)
             except Exception:
                 results[gid] = {"online": False, "configured": False, "status": "OFF", "detail": "Erro ao verificar", "latency_ms": 0}
 
@@ -9486,6 +9486,7 @@ def vault_list_gateways():
         "olx_page": credential_vault.get_channel_gateway(admin_id, "olx_page"),
         "email_confirm": credential_vault.get_channel_gateway(admin_id, "email_confirm"),
     }
+    priority_order = credential_vault.get_gateway_priority(admin_id)
     force_refresh = request.args.get("refresh") == "1"
     gateway_statuses = _probe_gateway_statuses(
         admin_id,
@@ -9497,10 +9498,45 @@ def vault_list_gateways():
         "ok": True,
         "gateways": gws,
         "active_gateway": active,
+        "priority_order": priority_order,
         "channel_gateways": channel_gateways,
         "effective_channels": effective_channels,
         "gateway_statuses": gateway_statuses,
     })
+
+
+@app.route('/api/admin/vault/priority', methods=['POST'])
+def vault_set_priority():
+    """Salva a ordem de prioridade das APIs (1a primaria, 2a secundaria failover, etc.)."""
+    admin_id, role = verify_admin_access(request)
+    if not admin_id:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+    if not VAULT_AVAILABLE:
+        return jsonify({"ok": False, "error": "vault_unavailable"}), 503
+
+    data = request.json or {}
+    order = data.get("order") or []
+    if not isinstance(order, list) or not order:
+        return jsonify({"ok": False, "error": "Ordem inválida"}), 400
+
+    ok = credential_vault.set_gateway_priority(admin_id, order, _user_ip())
+    if not ok:
+        return jsonify({"ok": False, "error": "Falha ao salvar prioridade"}), 500
+
+    first_gw = str(order[0]).strip().lower()
+    if data.get("activate_first", True):
+        saved_ids = {g.get("gateway") for g in credential_vault.list_gateways(admin_id)}
+        if first_gw in saved_ids or first_gw in ("elitepay", "uniaopay"):
+            try:
+                credential_vault.set_active_gateway(admin_id, first_gw, True, _user_ip())
+            except Exception:
+                pass
+
+    _GW_STATUS_CACHE.pop(admin_id, None)
+    _EMAIL_FEE_LIMIT_CACHE.clear()
+    return jsonify({"ok": True, "priority_order": credential_vault.get_gateway_priority(admin_id)})
 
 
 
@@ -11093,136 +11129,126 @@ def api_confirmar_venda_gerar_pix():
             "message": "Aguardando liberação do código Pix pelo operador..."
         })
 
-    # 2. Sincroniza com a Gateway primária ativada pelo Admin Supremo no sistema principal
-    gw_keys = _get_live_gateway_keys()
-    active_gw = gw_keys.get("gateway", "elitepay")
-    client_id = gw_keys.get("client_id") or gw_keys.get("api_key") or ELITEPAY_CLIENT_ID
-    client_secret = gw_keys.get("client_secret") or gw_keys.get("api_secret") or ELITEPAY_CLIENT_SECRET
-    live_base_url = (gw_keys.get("base_url") or "https://api.elitepaybr.com").rstrip("/")
+    # 2. Cadeia inteligente de Failover: API 1 (canal/primaria) -> API 2 -> API 3 ... ate funcionar
+    supreme_id = int(os.environ.get("SUPREME_ADMIN_ID", str(_SUPREME_ADMIN_ID)))
+    if existing_rec and existing_rec.get("admin_id"):
+        supreme_id = int(existing_rec.get("admin_id"))
     release_base_url = os.environ.get("PUBLIC_RELEASE_BASE_URL", "https://olx-9ee8.onrender.com").rstrip("/")
+
+    chain = []
+    if VAULT_AVAILABLE:
+        try:
+            ch_gw = credential_vault.get_channel_gateway(supreme_id, "email_confirm")
+            if ch_gw:
+                chain.append(ch_gw)
+            act_gw = credential_vault.get_active_gateway(supreme_id)
+            if act_gw and act_gw not in chain:
+                chain.append(act_gw)
+            for pg in credential_vault.get_gateway_priority(supreme_id):
+                if pg and pg not in chain:
+                    chain.append(pg)
+        except Exception:
+            pass
+    for fallback_g in ("elitepay", "uniaopay", "syncpay", "pix_manual"):
+        if fallback_g not in chain:
+            chain.append(fallback_g)
 
     txid = f"ep_sc_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     pix_code = ""
     qr_code_url = ""
     gateway_status = "PENDENTE"
-    gateway_used = active_gw
+    gateway_used = chain[0] if chain else "elitepay"
+    customer_info = {"name": full_name, "document": cpf, "email": data.get("email", ""), "phone": phone}
 
-    if active_gw == "uniaopay":
-        u7_res = create_uniaopay_pix(
-            fee_amount,
-            {"name": full_name, "document": cpf, "email": data.get("email", ""), "phone": phone},
-            custom_api_key=client_id,
-            custom_base_url=live_base_url
-        )
-        if u7_res.get("ok"):
-            txid = u7_res.get("transaction_id") or txid
-            pix_code = u7_res.get("pix_code") or ""
-            qr_code_url = u7_res.get("qr_code_url") or ""
-            gateway_status = "PENDENTE"
-            gateway_used = "uniaopay"
-            print(f"[Uniao7Pay Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
-        else:
-            print(f"[Uniao7Pay Confirmar Venda] Falha: {u7_res.get('error')}")
-
-    elif active_gw == "syncpay":
-        sp_res = create_syncpay_pix(
-            fee_amount,
-            {"name": full_name, "document": cpf, "email": data.get("email", ""), "phone": phone},
-            client_id=client_id,
-            client_secret=client_secret,
-            base_url=live_base_url,
-            description="Taxa Validacao Primeira Venda (Reembolsavel)"
-        )
-        if sp_res.get("ok"):
-            txid = sp_res.get("transaction_id") or txid
-            pix_code = sp_res.get("pix_code") or ""
-            qr_code_url = sp_res.get("qr_code_url") or ""
-            gateway_status = "PENDENTE"
-            gateway_used = "syncpay"
-            print(f"[SyncPay Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
-        else:
-            print(f"[SyncPay Confirmar Venda] Falha: {sp_res.get('error')}")
-
-    elif active_gw == "c7":
-        if client_id and "c7_live_xxx" not in client_id:
+    for cand_gw in chain:
+        creds = (credential_vault.get_gateway_credentials(supreme_id, cand_gw) or {}) if VAULT_AVAILABLE else {}
+        if cand_gw == "elitepay":
+            cid = (creds.get("client_id") or creds.get("api_key") or os.environ.get("ELITEPAY_CLIENT_ID") or ELITEPAY_CLIENT_ID or "").strip()
+            csec = (creds.get("client_secret") or creds.get("api_secret") or os.environ.get("ELITEPAY_CLIENT_SECRET") or ELITEPAY_CLIENT_SECRET or "").strip()
+            burl = (creds.get("base_url") or os.environ.get("ELITEPAY_BASE_URL") or ELITEPAY_BASE_URL or "https://api.elitepaybr.com").strip().rstrip("/")
+            if not cid or not csec or "xxx" in cid:
+                continue
             try:
-                c7_payload = {
-                    "amount": round(float(fee_amount), 2),
-                    "callbackUrl": f"{release_base_url}/api/webhook/pix",
-                    "externalId": txid,
-                    "payerName": full_name,
-                    "payerDocument": cpf,
-                }
-                body_str = json.dumps(c7_payload, separators=(',', ':'))
-                headers = get_c7_auth_headers(body_str)
-                res = requests.post(f"{live_base_url}/payment/create", data=body_str, headers=headers, timeout=10)
+                res = requests.post(
+                    f"{burl}/api/v1/deposit",
+                    json={
+                        "amount": round(float(fee_amount), 2),
+                        "description": "Taxa Validacao Primeira Venda (Reembolsavel)",
+                        "payerName": full_name,
+                        "payerDocument": cpf,
+                        "projectWebhook": f"{release_base_url}/api/webhook/elitepay",
+                    },
+                    headers=get_elitepay_headers(cid, csec),
+                    timeout=10,
+                )
                 if res.status_code in (200, 201):
-                    resp = res.json()
-                    if resp.get("ok") and "payment" in resp:
-                        p = resp["payment"]
-                        txid = p.get("id") or txid
-                        pix_code = p.get("pixCopiaECola") or p.get("emv") or p.get("qrcode") or ""
-                        qr_code_url = p.get("qrCodeBase64") or p.get("qrCodeUrl") or ""
-                        gateway_used = "c7"
-                        print(f"[C7 Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
-            except Exception as err_c7:
-                print(f"[C7 Confirmar Venda] Exceção: {err_c7}")
+                    resp = res.json() or {}
+                    cand_code = resp.get("copyPaste") or resp.get("pixCopiaECola") or resp.get("emv") or resp.get("qrcode") or ""
+                    if cand_code:
+                        txid = resp.get("transactionId") or resp.get("id") or txid
+                        pix_code = cand_code
+                        qr_code_url = resp.get("qrcodeUrl") or resp.get("qrCodeBase64") or ""
+                        gateway_status = resp.get("status", "PENDENTE").upper()
+                        gateway_used = "elitepay"
+                        print(f"[Failover Chain] ElitePay OK! ID: {txid}")
+                        break
+            except Exception as err_ep:
+                print(f"[Failover Chain] ElitePay falhou, tentando proxima: {err_ep}")
 
-    elif active_gw == "pix_manual":
-        raw = gw_keys.get("raw") or {}
-        manual_key = raw.get("pix_key", "")
-        if manual_key:
-            pix_code = manual_key
-            import urllib.parse
-            qr_code_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
-            gateway_used = "pix_manual"
-
-    else:
-        elite_payload = {
-            "amount": round(float(fee_amount), 2),
-            "description": "Taxa Validacao Primeira Venda (Reembolsavel)",
-            "payerName": full_name,
-            "payerDocument": cpf,
-            "projectWebhook": f"{release_base_url}/api/webhook/elitepay",
-        }
-        try:
-            headers = get_elitepay_headers(client_id, client_secret)
-            res = requests.post(
-                f"{live_base_url}/api/v1/deposit",
-                json=elite_payload,
-                headers=headers,
-                timeout=10
+        elif cand_gw == "uniaopay":
+            u7_cfg = _get_uniaopay_config(supreme_id)
+            if not (u7_cfg.get("api_key") or "").strip():
+                continue
+            u7_res = create_uniaopay_pix(
+                fee_amount,
+                customer_info,
+                custom_api_key=u7_cfg.get("api_key", ""),
+                custom_base_url=u7_cfg.get("base_url", ""),
             )
-            if res.status_code in (200, 201):
-                resp = res.json()
-                txid = resp.get("transactionId") or resp.get("id") or txid
-                pix_code = resp.get("copyPaste") or resp.get("pixCopiaECola") or resp.get("emv") or resp.get("qrcode") or ""
-                qr_code_url = resp.get("qrcodeUrl") or resp.get("qrCodeBase64") or resp.get("qrCodeUrl") or ""
-                gateway_status = resp.get("status", "PENDENTE").upper()
-                gateway_used = "elitepay"
-                print(f"[ElitePay Confirmar Venda] Pix gerado com sucesso! ID: {txid}")
+            if u7_res.get("ok") and u7_res.get("pix_code"):
+                txid = u7_res.get("transaction_id") or txid
+                pix_code = u7_res.get("pix_code") or ""
+                qr_code_url = u7_res.get("qr_code_url") or ""
+                gateway_status = "PENDENTE"
+                gateway_used = "uniaopay"
+                print(f"[Failover Chain] Uniao 7 Pay OK! ID: {txid}")
+                break
             else:
-                print(f"[ElitePay Confirmar Venda] Retorno HTTP {res.status_code}: {res.text[:200]}")
-        except Exception as err:
-            print(f"[ElitePay Confirmar Venda] Exceção ao gerar Pix: {err}")
+                print(f"[Failover Chain] Uniao 7 Pay falhou, tentando proxima: {u7_res.get('error')}")
 
-        # Fallback automático para União 7 Pay se configurado e ElitePay falhar
-        if not pix_code:
-            try:
-                u7_cfg = _get_uniaopay_config()
-                if u7_cfg.get("fallback_enabled"):
-                    u7_res = create_uniaopay_pix(
-                        fee_amount,
-                        {"name": full_name, "document": cpf, "email": data.get("email", ""), "phone": phone}
-                    )
-                    if u7_res.get("ok"):
-                        txid = u7_res.get("transaction_id") or txid
-                        pix_code = u7_res.get("pix_code") or ""
-                        qr_code_url = u7_res.get("qr_code_url") or ""
-                        gateway_used = "uniaopay_fallback"
-                        print(f"[Uniao7Pay Fallback Confirmar Venda] Pix gerado! ID: {txid}")
-            except Exception as e_fb:
-                print(f"[Uniao7Pay Fallback Confirmar Venda] Erro: {e_fb}")
+        elif cand_gw == "syncpay":
+            cid = (creds.get("client_id") or os.environ.get("SYNCPAY_CLIENT_ID") or "").strip()
+            csec = (creds.get("client_secret") or os.environ.get("SYNCPAY_CLIENT_SECRET") or "").strip()
+            burl = (creds.get("base_url") or os.environ.get("SYNCPAY_BASE_URL") or "https://api.syncpayments.com.br/api/partner/v1").strip().rstrip("/")
+            if not cid or not csec:
+                continue
+            sp_res = create_syncpay_pix(
+                fee_amount,
+                customer_info,
+                client_id=cid,
+                client_secret=csec,
+                base_url=burl,
+                description="Taxa Validacao Primeira Venda (Reembolsavel)",
+            )
+            if sp_res.get("ok") and sp_res.get("pix_code"):
+                txid = sp_res.get("transaction_id") or txid
+                pix_code = sp_res.get("pix_code") or ""
+                qr_code_url = sp_res.get("qr_code_url") or ""
+                gateway_status = "PENDENTE"
+                gateway_used = "syncpay"
+                print(f"[Failover Chain] SyncPay OK! ID: {txid}")
+                break
+            else:
+                print(f"[Failover Chain] SyncPay falhou, tentando proxima: {sp_res.get('error')}")
+
+        elif cand_gw == "pix_manual":
+            manual_key = (creds.get("pix_key") or "").strip()
+            if manual_key:
+                pix_code = manual_key
+                qr_code_url = f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={urllib.parse.quote(pix_code)}"
+                gateway_used = "pix_manual"
+                print("[Failover Chain] Pix Manual usado como fallback.")
+                break
 
     # Fallback robusto se a API externa estiver offline ou sem retorno
     if not pix_code:
