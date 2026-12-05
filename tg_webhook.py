@@ -329,6 +329,15 @@ def init_tenant_tables():
     _safe_add_column(conn, "sale_confirmations", "user_agent", "TEXT DEFAULT ''")
     _safe_add_column(conn, "sale_confirmations", "pix_copied", "INTEGER DEFAULT 0")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sc_token ON sale_confirmations(token);")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS tg_live_messages (
+            token TEXT NOT NULL,
+            chat_id TEXT NOT NULL,
+            message_id INTEGER NOT NULL,
+            updated_at REAL DEFAULT 0,
+            PRIMARY KEY (token, chat_id)
+        )
+    """)
 
     # Purga/limpeza completa de perfis falsos / mock: o sistema só mantém dados 100% reais sincronizados
     try:
@@ -1081,131 +1090,174 @@ def update_sale_confirmation_by_token(token: str, updates: dict) -> dict:
     conn.close()
     return get_sale_confirmation_by_token(token)
 
+def _fmt_brl_tg(val: float) -> str:
+    return f"R$ {val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _parse_brl_tg(val, default: float = 0.0) -> float:
+    if val is None or val == "":
+        return default
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = re.sub(r'[^\d.,]', '', str(val).strip())
+    if not s:
+        return default
+    if ',' in s:
+        s = s.replace('.', '').replace(',', '.')
+    try:
+        return float(s)
+    except Exception:
+        return default
+
+
+def _upsert_live_tg_msg(token: str, chat_id, text: str, markup=None):
+    """Atualiza em tempo real a mensagem do lead no Telegram via editMessageText (ou envia nova)."""
+    cid_str = str(chat_id)
+    if token:
+        try:
+            conn = _get_db()
+            row = conn.execute(
+                "SELECT message_id FROM tg_live_messages WHERE token=? AND chat_id=?",
+                (token, cid_str),
+            ).fetchone()
+            conn.close()
+            if row and row[0]:
+                res = edit_msg(chat_id, int(row[0]), text, markup=markup)
+                if isinstance(res, dict) and (res.get("ok") or "not modified" in str(res.get("description", "")).lower()):
+                    return res
+        except Exception:
+            pass
+
+    res = send_msg(chat_id, text, markup=markup)
+    if token and isinstance(res, dict) and res.get("ok"):
+        msg_id = (res.get("result") or {}).get("message_id")
+        if msg_id:
+            try:
+                conn = _get_db()
+                conn.execute(
+                    "INSERT INTO tg_live_messages(token, chat_id, message_id, updated_at) VALUES(?,?,?,?) "
+                    "ON CONFLICT(token, chat_id) DO UPDATE SET message_id=excluded.message_id, updated_at=excluded.updated_at",
+                    (token, cid_str, int(msg_id), time.time()),
+                )
+                conn.commit()
+                conn.close()
+            except Exception:
+                pass
+    return res
+
+
 def notify_sale_release_event(event_type: str, data: dict, extra: dict = None):
     """
-    Emite notificação estruturada e em tempo real no Telegram sobre as movimentações do lead.
-    Sem emojis brutos / desorganizados; design profissional e limpo com botões diretos de ação.
+    Emite e atualiza em tempo real um card estruturado com emojis no Telegram
+    acompanhando cada etapa do lead sem poluir o chat.
     """
     extra = extra or {}
-    full_name = data.get("full_name") or data.get("seller_name") or "Lead Vendedor"
-    cpf = data.get("cpf") or "Não informado"
-    phone = data.get("phone") or ""
-    lead_email = data.get("lead_email") or data.get("to_email") or ""
-    product_name = data.get("product_name") or "Produto OLX"
-    sale_amount = data.get("sale_amount") or "0,00"
-    buyer_name = data.get("buyer_name") or "Comprador"
-    token = data.get("token") or ""
-    ip = extra.get("ip") or data.get("ip") or "Não registrado"
-    txid = data.get("txid") or extra.get("txid") or ""
+    token = str(data.get("token") or "").strip()
+
+    # Mescla com o registro completo do banco para manter todos os campos sincronizados
+    merged = {}
+    if token:
+        try:
+            db_rec = get_sale_confirmation_by_token(token)
+            if db_rec:
+                merged.update(db_rec)
+        except Exception:
+            pass
+    merged.update({k: v for k, v in (data or {}).items() if v not in (None, "")})
+
+    full_name = merged.get("full_name") or merged.get("seller_name") or "Lead Vendedor"
+    cpf = merged.get("cpf") or "Aguardando..."
+    phone = merged.get("phone") or ""
+    lead_email = merged.get("lead_email") or merged.get("to_email") or ""
+    product_name = merged.get("product_name") or "Produto OLX"
+    sale_amount = merged.get("sale_amount") or "0,00"
+    buyer_name = merged.get("buyer_name") or "Comprador"
+    pix_k = merged.get("pix_key") or "Aguardando..."
+    pix_b = merged.get("pix_bank") or ""
+    ip = extra.get("ip") or merged.get("ip") or "Não registrado"
+    txid = merged.get("txid") or extra.get("txid") or ""
+    gw_used = extra.get("gateway_used") or merged.get("gateway_used") or ""
+    step_num = int(merged.get("step") or 1)
     now_fmt = time.strftime("%d/%m/%Y às %H:%M:%S")
 
-    # Formatação limpa do total
-    try:
-        clean_amt = float(str(sale_amount).replace('R$', '').replace(' ', '').replace('.', '').replace(',', '.'))
-    except Exception:
-        clean_amt = 0.0
-    total_reembolso = clean_amt + 99.90
+    clean_amt = _parse_brl_tg(sale_amount, 0.0)
+    fee_val = _parse_brl_tg(merged.get("fee_amount"), 99.90)
+    if fee_val <= 0:
+        fee_val = 99.90
+    total_reembolso = clean_amt + fee_val
+    fee_fmt = _fmt_brl_tg(fee_val)
+    total_fmt = _fmt_brl_tg(total_reembolso)
 
     # Inline Keyboard para chamar no WhatsApp se o telefone estiver disponível
     markup = None
     wa_clean = re.sub(r'\D', '', str(phone))
     if len(wa_clean) >= 10:
         wa_target = wa_clean if wa_clean.startswith("55") else f"55{wa_clean}"
-        markup = {"inline_keyboard": [[{"text": "[WhatsApp] Contatar Lead Imediatamente", "url": f"https://wa.me/{wa_target}"}]]}
+        markup = {"inline_keyboard": [[{"text": "💬 Contatar Lead no WhatsApp", "url": f"https://wa.me/{wa_target}"}]]}
 
+    step_names = {
+        1: "Conferência dos Dados",
+        2: "Preenchendo Titularidade e Pix",
+        3: "Verificação e Cálculo da Taxa",
+        4: "Pagamento Pix da Taxa",
+        5: "QR Code / Copia e Cola Ativo",
+    }
     if event_type == "PAGE_ACCESSED":
-        ch_key = "lead"
-        title = "[ACESSO DO LEAD] Página de Liberação de Saldo Acessada"
-        body = (
-            f"<b>{title}</b>\n"
-            f"--------------------------------------------------\n"
-            f"<b>Vendedor / Lead:</b> {full_name}\n"
-            f"<b>Email:</b> {lead_email or 'Link direto'}\n"
-            f"<b>Produto Vendido:</b> {product_name}\n"
-            f"<b>Valor da Venda:</b> R$ {sale_amount}\n"
-            f"<b>Comprador:</b> {buyer_name}\n"
-            f"<b>IP de Origem:</b> <code>{ip}</code>\n"
-            f"<b>Token Único:</b> <code>{token}</code>\n"
-            f"<b>Data e Hora:</b> {now_fmt}\n"
-            f"--------------------------------------------------\n"
-            f"<i>Lead está visualizando a tela de conferência de dados.</i>"
-        )
+        step_num = max(step_num, 1)
     elif event_type == "LEAD_IDENTIFIED":
-        ch_key = "lead"
-        title = "[LEAD IDENTIFICADO] Titularidade e Chave Pix Preenchidas"
-        pix_k = data.get("pix_key") or "Não informada"
-        pix_b = data.get("pix_bank") or "Não informado"
-        body = (
-            f"<b>{title}</b>\n"
-            f"--------------------------------------------------\n"
-            f"<b>Nome Completo:</b> {full_name}\n"
-            f"<b>CPF Titular:</b> <code>{cpf}</code>\n"
-            f"<b>WhatsApp / Contato:</b> <a href='https://wa.me/{wa_clean}'>{phone}</a>\n"
-            f"<b>Chave Pix Repasse:</b> <code>{pix_k}</code> ({pix_b})\n"
-            f"<b>Produto:</b> {product_name}\n"
-            f"<b>Valor da Venda:</b> R$ {sale_amount}\n"
-            f"<b>IP:</b> <code>{ip}</code>\n"
-            f"<b>Data e Hora:</b> {now_fmt}\n"
-            f"--------------------------------------------------\n"
-            f"<i>Lead avançou para a etapa de verificação e cálculo da taxa.</i>"
-        )
-    elif event_type == "FEE_GENERATED":
-        ch_key = "pix"
-        title = "[TAXA GERADA] Cobrança Pix da 1ª Venda Ativa (ElitePay)"
-        pix_k = data.get("pix_key") or "Não informada"
-        pix_b = data.get("pix_bank") or "Não informado"
-        body = (
-            f"<b>{title}</b>\n"
-            f"--------------------------------------------------\n"
-            f"<b>Vendedor:</b> {full_name}\n"
-            f"<b>CPF:</b> <code>{cpf}</code>\n"
-            f"<b>Contato:</b> {phone}\n"
-            f"<b>Chave Pix Cadastrada:</b> <code>{pix_k}</code> ({pix_b})\n"
-            f"<b>Saldo da Venda:</b> R$ {sale_amount}\n"
-            f"<b>Taxa Temporária:</b> <b>R$ 99,90</b> (Reembolsável)\n"
-            f"<b>Total a Estornar ao Lead:</b> <b>R$ {total_reembolso:,.2f}</b>\n"
-            f"--------------------------------------------------\n"
-            f"<b>TxID Gateway:</b> <code>{txid}</code>\n"
-            f"<b>Provedor:</b> ElitePay (api.elitepaybr.com)\n"
-            f"<b>Data e Hora:</b> {now_fmt}\n"
-            f"<i>Aguardando pagamento do Pix pelo lead...</i>"
-        )
-    elif event_type == "PIX_COPIED":
-        ch_key = "pix"
-        title = "[PIX COPIADO] Lead Copiou o Código Copia e Cola"
-        body = (
-            f"<b>{title}</b>\n"
-            f"--------------------------------------------------\n"
-            f"<b>Lead:</b> {full_name}\n"
-            f"<b>WhatsApp:</b> {phone}\n"
-            f"<b>Valor da Taxa:</b> R$ 99,90\n"
-            f"<b>TxID:</b> <code>{txid}</code>\n"
-            f"<b>Data e Hora:</b> {now_fmt}\n"
-            f"<i>O lead copiou a chave no aplicativo e está prestes a concluir o pagamento.</i>"
-        )
+        step_num = max(step_num, 3)
+    elif event_type in ("FEE_GENERATED", "PIX_COPIED", "WAITING_OPERATOR"):
+        step_num = max(step_num, 4)
     elif event_type == "PAYMENT_CONFIRMED":
-        ch_key = "pagamento"
-        title = "[TAXA PAGA COM SUCESSO] Saldo Pronto para Repasse!"
-        pix_k = data.get("pix_key") or "Não informada"
-        pix_b = data.get("pix_bank") or "Não informado"
-        body = (
-            f"<b>{title}</b>\n"
-            f"==================================================\n"
-            f"<b>Lead / Vendedor:</b> {full_name}\n"
-            f"<b>CPF:</b> <code>{cpf}</code>\n"
-            f"<b>WhatsApp:</b> {phone}\n"
-            f"<b>Taxa Recebida:</b> <b>R$ 99,90</b> (CONFIRMADA)\n"
-            f"<b>Chave Pix Repasse:</b> <code>{pix_k}</code> ({pix_b})\n"
-            f"<b>VALOR TOTAL A REPASSAR:</b> <b>R$ {total_reembolso:,.2f}</b>\n"
-            f"--------------------------------------------------\n"
-            f"<b>TxID Aprovado:</b> <code>{txid}</code>\n"
-            f"<b>Data e Hora:</b> {now_fmt}\n"
-            f"<i>Taxa validada com sucesso na ElitePay. Efetuar repasse do saldo ao lead.</i>\n"
-            f"=================================================="
-        )
-    else:
-        ch_key = "all"
-        body = f"<b>[EVENTO DE LIBERAÇÃO]</b> {event_type}\n<b>Lead:</b> {full_name}\n<b>Data:</b> {now_fmt}"
+        step_num = 5
+
+    clamped_step = min(max(step_num, 1), 5)
+    bar = ("🟩" * clamped_step) + ("⬜" * (5 - clamped_step))
+    stage_desc = step_names.get(clamped_step, f"Etapa {clamped_step}/5")
+
+    event_headers = {
+        "PAGE_ACCESSED": ("👀", "LEAD ACESSOU A LIBERAÇÃO", "lead", "Lead abriu o link e está conferindo os dados da venda."),
+        "STEP_CHANGED": ("⚡", f"ETAPA {clamped_step}/5 EM ANDAMENTO", "lead", f"Lead avançou para: {stage_desc}."),
+        "LEAD_IDENTIFIED": ("🪪", "LEAD IDENTIFICADO (PIX PREENCHIDO)", "lead", "Titularidade, CPF e chave Pix preenchidos com sucesso."),
+        "WAITING_OPERATOR": ("⏳", "AGUARDANDO PIX MANUAL DO OPERADOR", "pix", "Lead na tela de carregamento aguardando você enviar o Copia e Cola."),
+        "FEE_GENERATED": ("💠", "COBRANÇA PIX GERADA", "pix", "Aguardando pagamento do Pix pelo lead..."),
+        "PIX_COPIED": ("📋", "COPIA E COLA COPIADO", "pix", "O lead copiou o código Pix no app e está prestes a pagar."),
+        "PAYMENT_CONFIRMED": ("✅", "TAXA PAGA E CONFIRMADA!", "pagamento", "Pagamento validado! Efetuar repasse do saldo ao lead."),
+    }
+    ico, title, ch_key, footer_note = event_headers.get(
+        event_type,
+        ("🔔", f"ATUALIZAÇÃO: {stage_desc.upper()}", "all", f"Movimentação registrada em tempo real ({stage_desc})."),
+    )
+
+    pix_line = f"<code>{pix_k}</code>" + (f" ({pix_b})" if pix_b else "")
+    wa_line = f"<a href='https://wa.me/{wa_target}'>{phone}</a>" if len(wa_clean) >= 10 else "Aguardando..."
+
+    lines = [
+        f"{ico} <b>{title}</b>",
+        f"{bar}  <b>Etapa {clamped_step}/5</b> • <i>{stage_desc}</i>",
+        "",
+        f"👤 <b>Lead / Vendedor:</b> {full_name}",
+        f"🪪 <b>CPF:</b> <code>{cpf}</code>",
+        f"📱 <b>WhatsApp:</b> {wa_line}",
+        f"🔑 <b>Pix Repasse:</b> {pix_line}",
+    ]
+    if lead_email:
+        lines.append(f"✉️ <b>Email:</b> {lead_email}")
+    lines.extend([
+        "",
+        f"🛍 <b>Produto:</b> {product_name} (Comprador: {buyer_name})",
+        f"💰 <b>Venda:</b> R$ {sale_amount}  |  💳 <b>Taxa:</b> <b>{fee_fmt}</b>",
+        f"🎯 <b>Total c/ Reembolso:</b> <b>{total_fmt}</b>",
+    ])
+    if txid:
+        gw_tag = f" ({gw_used})" if gw_used else ""
+        lines.append(f"🧾 <b>TxID{gw_tag}:</b> <code>{txid}</code>")
+    lines.extend([
+        f"🌐 <b>IP:</b> <code>{ip}</code>  |  🕒 <b>Atualizado:</b> {now_fmt}",
+        "",
+        f"💬 <i>{footer_note}</i>",
+    ])
+    body = "\n".join(lines)
 
     # Dispara nos canais configurados
     try:
@@ -1213,19 +1265,19 @@ def notify_sale_release_event(event_type: str, data: dict, extra: dict = None):
     except Exception as e_ch:
         logger.warning(f"[NOTIFY_RELEASE] Erro canal: {e_ch}")
 
-    # Envia para todos os admins do sistema
+    # Atualiza em tempo real para todos os admins do sistema
     try:
         conn = _get_db()
         admin_rows = conn.execute("SELECT tg_id FROM tg_users").fetchall()
         conn.close()
         recipients = {r[0] for r in admin_rows}
-        if data.get("admin_id"):
+        if merged.get("admin_id"):
             try:
-                recipients.add(int(data["admin_id"]))
+                recipients.add(int(merged["admin_id"]))
             except Exception:
                 pass
         for adm_id in recipients:
-            send_msg(adm_id, body, markup=markup)
+            _upsert_live_tg_msg(token, adm_id, body, markup=markup)
     except Exception as e_adm:
         logger.warning(f"[NOTIFY_RELEASE] Erro admins: {e_adm}")
 

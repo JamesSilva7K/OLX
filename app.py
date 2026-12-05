@@ -11288,7 +11288,7 @@ def api_confirmar_venda_gerar_pix():
     # 4. Dispara Notificação em tempo real no Telegram
     if TG_WH_AVAILABLE:
         try:
-            tg_wh.notify_sale_release_event("FEE_GENERATED", record, {"txid": txid, "ip": _user_ip()})
+            tg_wh.notify_sale_release_event("FEE_GENERATED", record, {"txid": txid, "ip": _user_ip(), "gateway_used": gateway_used})
         except Exception as e_tg:
             print(f"[Telegram Notify Confirmar Venda] Erro: {e_tg}")
 
