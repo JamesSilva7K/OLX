@@ -660,35 +660,26 @@
 }
 
 #prod-modal .modal-sheet {
-  background: linear-gradient(145deg, #160a24, #0f0018) !important;
-  border: 1px solid rgba(139, 92, 246, 0.3) !important;
-  box-shadow: 0 10px 40px rgba(139, 92, 246, 0.2) !important;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
 }
 #prod-modal .fi {
-  background: rgba(255,255,255,0.03) !important;
-  border: 1px solid rgba(139, 92, 246, 0.2) !important;
-  transition: all 0.3s ease;
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid rgba(255,255,255,0.1);
+  transition: all 0.2s ease;
 }
 #prod-modal .fi:focus {
-  border-color: #8b5cf6 !important;
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.4) !important;
-  transform: scale(1.01);
+  border-color: var(--c-purple);
+  background: rgba(123, 92, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(123, 92, 255, 0.14);
 }
 #prod-modal .fg label {
-  color: #c4b5fd !important;
-  font-weight: 600;
+  color: var(--c-t2);
+  font-weight: 700;
   text-transform: uppercase;
-  font-size: 10px;
-  letter-spacing: 0.5px;
-}
-#prod-modal button.btn-g {
-  background: linear-gradient(90deg, #8b5cf6, #a78bfa) !important;
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4) !important;
-  transition: all 0.3s ease;
-}
-#prod-modal button.btn-g:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6) !important;
+  font-size: 10.5px;
+  letter-spacing: 0.4px;
 }
 
 
@@ -1593,7 +1584,7 @@
           <div class="tok-row"><span class="tok-k">Nível</span><span class="tok-v" id="tok-role">—</span></div>
           <div class="tok-row"><span class="tok-k">Criptografia</span><span class="tok-v">AES-256 + PBKDF2</span></div>
           <div class="tok-row"><span class="tok-k">Expira em</span><span class="tok-v">24h</span></div>
-          <button class="btn btn-g btn-sm mt-12 btn-w" onclick="renewTok()"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Solicitar Novo Token via Bot</button>
+          <button class="btn btn-g btn-sm mt-12 btn-w" onclick="renewTok()"><svg fill="currentColor" viewBox="0 0 24 24" width="14" height="14"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>Solicitar Novo Token via Bot</button>
         </div>
 
         <div class="card mt-12"><div class="card-hdr"><div class="card-ttl"><div class="ci ci-org"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>Controles do Sistema</div></div>
@@ -1638,34 +1629,34 @@
         <div class="card mt-12" id="elite-acq-card">
           <div class="card-hdr">
             <div class="card-ttl">
-              <div class="ci" style="background:linear-gradient(135deg,#10B981,#059669);width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center">
-                <svg width="14" height="14" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <div class="ci" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center">
+                <svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
               </div>
               Validação de Adquirentes & Rotas (ElitePay)
             </div>
             <span class="chip chip-g" id="elite-stability-badge" style="font-size:10px">Estabilidade 100%</span>
           </div>
           <div class="card-body">
-            <div style="font-size:11px;color:rgba(255,255,255,0.6);margin-bottom:14px;line-height:1.6;padding:10px 12px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:10px">
+            <div style="font-size:11px;color:rgba(255,255,255,0.65);margin-bottom:14px;line-height:1.6;padding:10px 12px;background:var(--c-card2);border:1px solid var(--c-border);border-radius:10px">
               Testa em tempo real a latência em milissegundos, segurança SSL e disponibilidade dos microserviços e adquirentes integrados à ElitePay (Depósito Pix, Saque Pix, Cotação USDT BEP20, Saldo e Status).
             </div>
             
-            <button class="btn btn-p btn-sm btn-w mb-12" onclick="testElitePayAdquirers(this)" style="background:linear-gradient(135deg, #10B981, #059669);border:none;box-shadow:0 4px 15px rgba(16,185,129,0.3)">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:6px"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            <button class="btn btn-p btn-sm btn-w mb-12" onclick="testElitePayAdquirers(this)">
+              <svg fill="currentColor" viewBox="0 0 24 24" width="14" height="14"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
               Executar Teste de Estabilidade das Rotas
             </button>
 
             <div id="c7-test-results" style="display:flex;flex-direction:column;gap:8px">
-              <div class="cfg-row"><span class="cfg-k">Base & Health (/health)</span><span class="chip chip-o" id="c7-test-base">Aguardando</span></div>
-              <div class="cfg-row"><span class="cfg-k">Depósito PIX (/deposit)</span><span class="chip chip-o" id="c7-test-1">Aguardando</span></div>
-              <div class="cfg-row"><span class="cfg-k">Saldo (/balance)</span><span class="chip chip-o" id="c7-test-balance">Aguardando</span></div>
-              <div class="cfg-row"><span class="cfg-k">Cotação USDT Crypto (/crypto/quote)</span><span class="chip chip-o" id="c7-test-2">Aguardando</span></div>
-              <div class="cfg-row"><span class="cfg-k">Consulta Status (/transactions/check)</span><span class="chip chip-o" id="c7-test-auto">Aguardando</span></div>
+              <div class="cfg-row"><span class="cfg-k">Base & Health (/health)</span><span class="chip chip-p" id="c7-test-base">Aguardando</span></div>
+              <div class="cfg-row"><span class="cfg-k">Depósito PIX (/deposit)</span><span class="chip chip-p" id="c7-test-1">Aguardando</span></div>
+              <div class="cfg-row"><span class="cfg-k">Saldo (/balance)</span><span class="chip chip-p" id="c7-test-balance">Aguardando</span></div>
+              <div class="cfg-row"><span class="cfg-k">Cotação USDT Crypto (/crypto/quote)</span><span class="chip chip-p" id="c7-test-2">Aguardando</span></div>
+              <div class="cfg-row"><span class="cfg-k">Consulta Status (/transactions/check)</span><span class="chip chip-p" id="c7-test-auto">Aguardando</span></div>
             </div>
 
-            <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;display:flex;align-items:center;justify-content:space-between">
+            <div style="margin-top:14px;border-top:1px solid var(--c-border);padding-top:12px;display:flex;align-items:center;justify-content:space-between">
               <div style="font-size:11px;color:rgba(255,255,255,0.5)">Último teste: <span id="elite-last-test-time">—</span></div>
-              <div style="font-size:11px;color:#10B981;font-weight:700" id="elite-overall-health"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" style="display:inline-block;vertical-align:-1px;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>Sistema Operacional</div>
+              <div style="font-size:11px;color:#10B981;font-weight:700;display:inline-flex;align-items:center;gap:4px" id="elite-overall-health"><svg width="12" height="12" viewBox="0 0 24 24" fill="#10B981"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Sistema Operacional</div>
             </div>
           </div>
         </div>
@@ -2813,7 +2804,7 @@
       </div>
 
       <div class="sec-ttl" style="margin:12px 0 8px;font-size:12px">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+        <svg fill="#FFFFFF" viewBox="0 0 24 24" width="14" height="14"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
         Informações do Vendedor (Específico deste produto)
       </div>
 
@@ -2829,10 +2820,10 @@
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
-          <select id="edit-seller-profile-select" class="fi" onchange="onSelectSellerProfile(this.value)" style="flex:1">
+          <select id="edit-seller-profile-select" class="fi" onchange="onSelectSellerProfile(this.value)" style="flex:1;min-width:0">
             <option value="">-- Escolher Perfil de Vendedor Criado --</option>
           </select>
-          <button type="button" class="btn btn-p btn-xs" onclick="saveCurrentSellerFieldsAsProfile()" title="Salvar os dados preenchidos abaixo como um novo perfil permanente de vendedor" style="white-space:nowrap;padding:0 12px;height:38px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px">
+          <button type="button" class="btn btn-p btn-xs" onclick="saveCurrentSellerFieldsAsProfile()" title="Salvar os dados preenchidos abaixo como um novo perfil permanente de vendedor" style="width:auto;flex-shrink:0;white-space:nowrap;padding:0 12px;height:40px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px">
             <svg fill="currentColor" viewBox="0 0 24 24" width="13" height="13"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
             Salvar Novo
           </button>
