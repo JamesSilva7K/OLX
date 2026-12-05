@@ -779,35 +779,35 @@
       }
     }
     .em-step-box {
-      background: rgba(139,92,246,0.05);
-      border: 1px solid rgba(139,92,246,0.22);
-      border-radius: 12px;
-      padding: 14px;
+      background: var(--c-card2);
+      border: 1px solid var(--c-border);
+      border-radius: 20px;
+      padding: 16px;
       margin-bottom: 14px;
     }
     .em-step-hdr {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       gap: 8px;
       flex-wrap: wrap;
     }
     .em-step-title {
       font-size: 11.5px;
       font-weight: 800;
-      color: var(--c-purple3);
+      color: var(--c-text);
       text-transform: uppercase;
       letter-spacing: 0.5px;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
     }
     .em-step-num {
-      width: 20px;
-      height: 20px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      width: 22px;
+      height: 22px;
+      border-radius: 8px;
+      background: var(--c-purple);
       color: #fff;
       font-size: 11px;
       font-weight: 800;
@@ -1326,9 +1326,9 @@
         <div style="padding:0 14px 10px;border-bottom:1px solid var(--c-border);display:flex;flex-direction:column;gap:8px">
           <input type="text" id="lead-search" class="fi" placeholder="Buscar por nome, CPF, telefone, email..." oninput="filterLeadsUI()" style="height:36px;font-size:13px" />
           <div style="display:flex;gap:6px;align-items:center;overflow-x:auto;padding-bottom:2px">
-            <button class="tp active" id="lead-tab-all" onclick="setLeadFilter('all',this)" style="font-size:11px;padding:4px 10px;border-radius:20px">Todos (<span id="cnt-leads-all">0</span>)</button>
-            <button class="tp" id="lead-tab-paid" onclick="setLeadFilter('paid',this)" style="font-size:11px;padding:4px 10px;border-radius:20px;color:#34D399"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#10B981;margin-right:4px"></span>Pagos (<span id="cnt-leads-paid">0</span>)</button>
-            <button class="tp" id="lead-tab-pending" onclick="setLeadFilter('pending',this)" style="font-size:11px;padding:4px 10px;border-radius:20px;color:#FBBF24"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#F59E0B;margin-right:4px"></span>Pendentes (<span id="cnt-leads-pending">0</span>)</button>
+            <button class="tp active" id="lead-tab-all" onclick="setLeadFilter('all',this)" style="font-size:11px;padding:5px 11px;border-radius:999px">Todos (<span id="cnt-leads-all">0</span>)</button>
+            <button class="tp" id="lead-tab-paid" onclick="setLeadFilter('paid',this)" style="font-size:11px;padding:5px 11px;border-radius:999px"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#10B981;margin-right:5px"></span>Pagos (<span id="cnt-leads-paid">0</span>)</button>
+            <button class="tp" id="lead-tab-pending" onclick="setLeadFilter('pending',this)" style="font-size:11px;padding:5px 11px;border-radius:999px"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#F59E0B;margin-right:5px"></span>Pendentes (<span id="cnt-leads-pending">0</span>)</button>
           </div>
         </div>
         <div class="card-body" id="mon-leads-list" style="padding:0"><div class="empty"><p>Carregando leads...</p></div></div>
@@ -1439,23 +1439,26 @@
           <div id="ban-panel-buyers">
 
             <!-- Quick ban by IP or payment_id form -->
-            <div style="background:var(--c-card2);border:1px solid var(--c-border);border-radius:16px;padding:14px;margin-bottom:16px">
-              <div style="font-size:11px;font-weight:700;color:var(--c-purple3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;display:flex;align-items:center;gap:6px">
-                <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <div style="background:var(--c-card2);border:1px solid var(--c-border);border-radius:18px;padding:16px;margin-bottom:16px">
+              <div style="font-size:11px;font-weight:800;color:var(--c-text);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px;display:flex;align-items:center;gap:7px">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14" style="color:var(--c-purple3)"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                 Busca Rápida por IP ou ID do Pagamento
               </div>
-              <div class="fr" style="margin-bottom:8px">
-                <div>
-                  <label class="flbl" style="font-size:10px;color:var(--c-t3)">IP do comprador</label>
-                  <input type="text" id="ban-ip-input" class="fi" placeholder="Ex: 192.168.1.100" style="height:38px;font-size:12.5px"/>
+              <div class="fr" style="gap:12px;margin-bottom:12px">
+                <div class="fg" style="margin-bottom:0">
+                  <label class="flbl" style="font-size:11px;color:var(--c-t2)">IP do comprador</label>
+                  <input type="text" id="ban-ip-input" class="fi" placeholder="Ex: 192.168.1.100" style="height:44px;font-size:13px"/>
                 </div>
-                <div>
-                  <label class="flbl" style="font-size:10px;color:var(--c-t3)">ID do Pagamento</label>
-                  <input type="text" id="ban-pid-input" class="fi" placeholder="payment_id ou c7_id" style="height:38px;font-size:12.5px"/>
+                <div class="fg" style="margin-bottom:0">
+                  <label class="flbl" style="font-size:11px;color:var(--c-t2)">ID do Pagamento</label>
+                  <input type="text" id="ban-pid-input" class="fi" placeholder="payment_id ou c7_id" style="height:44px;font-size:13px"/>
                 </div>
               </div>
-              <input type="text" id="ban-reason-input" class="fi" placeholder="Motivo do banimento..." value="Comprador banido permanentemente pelo Admin Supremo" style="height:38px;font-size:12px;margin-bottom:8px"/>
-              <button class="btn btn-d" id="ban-apply-btn" onclick="applyBuyerIpBan(this)" style="width:100%;font-weight:700;font-size:12.5px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:7px">
+              <div class="fg" style="margin-bottom:14px">
+                <label class="flbl" style="font-size:11px;color:var(--c-t2)">Motivo do banimento</label>
+                <input type="text" id="ban-reason-input" class="fi" placeholder="Motivo do banimento..." value="Comprador banido permanentemente pelo Admin Supremo" style="height:44px;font-size:12.5px"/>
+              </div>
+              <button class="btn btn-d" id="ban-apply-btn" onclick="applyBuyerIpBan(this)" style="width:100%;font-weight:700;font-size:13px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px">
                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                 Banir Permanentemente
               </button>
@@ -1739,23 +1742,23 @@
     <!-- PROFILE -->
     <!-- ct-financeiro is managed by cfgTab inside page-config -->
       <div id="ct-financeiro" class="hidden">
-        <div style="background:linear-gradient(135deg,rgba(139,92,246,0.12),rgba(236,72,153,0.06));border:1px solid rgba(139,92,246,0.25);border-radius:18px;padding:18px 16px;margin-bottom:16px">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#7C3AED,#A855F7);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        <div style="background:var(--c-card);border:1px solid var(--c-border);border-radius:24px;padding:18px 16px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,0.08);color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
             </div>
             <div>
-              <div style="font-size:13px;font-weight:800;color:#fff">Detector de Credenciais IA</div>
-              <div style="font-size:11px;color:rgba(255,255,255,0.5)">Cole qualquer API key &#8212; o sistema detecta o gateway automaticamente</div>
+              <div style="font-size:13.5px;font-weight:800;color:var(--c-text)">Detector de Credenciais IA</div>
+              <div style="font-size:11px;color:var(--c-t3)">Cole qualquer API key &#8212; o sistema detecta o gateway automaticamente</div>
             </div>
           </div>
           <textarea id="ai-detect-input" class="fta" placeholder="Cole aqui sua API key, token ou credenciais..." style="min-height:80px;font-size:12px;font-family:monospace"></textarea>
-          <div style="display:flex;gap:8px;margin-top:10px">
+          <div style="display:flex;gap:8px;margin-top:12px">
             <button class="btn btn-p" onclick="aiDetectCreds()" style="flex:1" id="ai-detect-btn">
-              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
               Detectar Gateway
             </button>
-            <button class="btn btn-g" onclick="document.getElementById('ai-detect-input').value='';document.getElementById('ai-result').style.display='none'">Limpar</button>
+            <button class="btn btn-d" onclick="document.getElementById('ai-detect-input').value='';document.getElementById('ai-result').style.display='none'" style="width:auto">Limpar</button>
           </div>
           <div id="ai-result" style="display:none;margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.08)">
             <!-- Header -->
@@ -1858,30 +1861,30 @@
               </div>
 
               <!-- Comandos Webhook -->
-              <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:12px 14px">
-                <div style="font-size:11px;font-weight:700;color:#F59E0B;margin-bottom:4px;display:flex;align-items:center;gap:5px">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <div style="background:var(--c-card2);border:1px solid var(--c-border);border-radius:14px;padding:12px 14px">
+                <div style="font-size:11px;font-weight:700;color:var(--c-text);margin-bottom:4px;display:flex;align-items:center;gap:6px">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" style="color:var(--c-purple3)"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
                   Configuração de Webhook no Bot
                 </div>
-                <div style="font-size:10.5px;color:rgba(255,255,255,0.5);margin-bottom:8px">Envie este comando no bot da União 7 Pay para receber confirmações instantâneas:</div>
-                <div style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.04);border-radius:8px;padding:6px 10px">
-                  <code id="u7-webhook-cmd" style="font-size:10px;color:#34D399;flex:1;word-break:break-all;font-family:monospace">/set_webhook https://seusite.com/api/webhook/uniaopay</code>
+                <div style="font-size:10.5px;color:var(--c-t3);margin-bottom:8px">Envie este comando no bot da União 7 Pay para receber confirmações instantâneas:</div>
+                <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--c-border);border-radius:10px;padding:7px 10px">
+                  <code id="u7-webhook-cmd" style="font-size:10.5px;color:#FFFFFF;flex:1;word-break:break-all;font-family:monospace">/set_webhook https://seusite.com/api/webhook/uniaopay</code>
                   <button type="button" class="btn btn-g btn-xs" onclick="copyU7WebhookCmd()" style="flex-shrink:0">Copiar</button>
                 </div>
               </div>
 
               <!-- Ações -->
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-                <button type="button" class="btn btn-p" onclick="saveUniaoPayConfig()" style="flex:1.2;background:linear-gradient(135deg,#F59E0B,#D97706)" id="u7-save-btn">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="13" height="13"><polyline points="20 6 9 17 4 12"/></svg>
+                <button type="button" class="btn btn-p" onclick="saveUniaoPayConfig()" style="flex:1.2" id="u7-save-btn">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                   Salvar Chave & Config
                 </button>
-                <button type="button" class="btn btn-g" onclick="testUniaoPayConn(this)" style="flex:1;border-color:rgba(245,158,11,0.3);color:#F59E0B" id="u7-test-btn">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="13" height="13"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/></svg>
+                <button type="button" class="btn btn-g" onclick="testUniaoPayConn(this)" style="flex:1" id="u7-test-btn">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
                   Testar Conexão Real
                 </button>
                 <button type="button" class="btn btn-s" onclick="toggleU7AsPrimary()" style="flex:1" id="u7-primary-btn">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="13" height="13"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                   Ativar como Primária
                 </button>
               </div>
@@ -2064,8 +2067,7 @@
         <div class="card-body">
           <div class="cfg-row"><span class="cfg-k">Admin ID</span><span class="cfg-v" id="prof-tok-id">—</span></div>
           <div class="cfg-row"><span class="cfg-k">Nível</span><span class="cfg-v" id="prof-tok-role">—</span></div>
-          <div class="cfg-row"><span class="cfg-k">Slug</span><span class="cfg-v" id="prof-tok-slug">—</span></div>
-          <div class="cfg-row" style="border-bottom:none"><span class="cfg-k">Criptografia</span><span class="chip chip-g" style="font-size:10px">AES-256</span></div>
+          <div class="cfg-row" style="border-bottom:none"><span class="cfg-k">Slug</span><span class="cfg-v" id="prof-tok-slug">—</span></div>
         </div>
       </div>
 
@@ -2149,10 +2151,10 @@
                     transition: border-color 0.2s, background 0.2s;">
                     <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                       <div id="em-tpl-badge" style="
-                        flex-shrink:0; width:28px; height:28px; border-radius:7px;
-                        background: linear-gradient(135deg,#7c3aed,#4f46e5);
+                        flex-shrink:0; width:30px; height:30px; border-radius:10px;
+                        background: rgba(255,255,255,0.08); color: #FFFFFF;
                         display:flex;align-items:center;justify-content:center;">
-                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.2"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
                       </div>
                       <div style="min-width:0;">
                         <div id="em-tpl-label" style="font-size:12.5px;font-weight:600;color:var(--c-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Carregando modelos...</div>
@@ -2226,7 +2228,7 @@
                       <option value="">+ Catálogo</option>
                     </select>
                     <div id="em-catalog-dd" style="position:relative;">
-                      <button type="button" id="em-catalog-dd-btn" onclick="toggleMiniCustomDropdown('em-catalog-dd')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#34D399;font-size:10.5px;font-weight:700;cursor:pointer;transition:all .18s;">
+                      <button type="button" id="em-catalog-dd-btn" onclick="toggleMiniCustomDropdown('em-catalog-dd')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border2);color:#FFFFFF;font-size:10.5px;font-weight:700;cursor:pointer;transition:all .18s;">
                         <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                         <span id="em-catalog-dd-label">Catálogo</span>
                         <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -2300,7 +2302,7 @@
                   </div>
                 </div>
                 <input type="text" class="fi" id="em-var-taxa" placeholder="Ex: 99,90" value="99,90" inputmode="decimal" oninput="updateEmailPreview()"/>
-                <div id="em-taxa-limit-info" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.22);font-size:10.5px;color:rgba(255,255,255,0.75)">
+                <div id="em-taxa-limit-info" data-sup="1" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid var(--c-border);font-size:10.5px;color:var(--c-t2)">
                   <span>Carregando limite da API ativa...</span>
                 </div>
                 <div id="em-taxa-limit-warn" style="display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);color:#FCA5A5;font-size:11px;line-height:1.4"></div>
@@ -2428,9 +2430,9 @@
           <div style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:8px;">
             <input type="text" id="em-log-search" class="fi" placeholder="Buscar por email do lead, assunto ou operador..." oninput="renderEmailLogsCards()" style="height:36px;font-size:12px;" />
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="tp active" id="em-log-flt-all" onclick="setEmailLogFilter('all', this)" style="font-size:11px;padding:4px 10px;border-radius:999px;">Todos (<span id="em-log-cnt-all">0</span>)</button>
-              <button type="button" class="tp" id="em-log-flt-ok" onclick="setEmailLogFilter('Enviado', this)" style="font-size:11px;padding:4px 10px;border-radius:999px;color:#34D399;">Enviados (<span id="em-log-cnt-ok">0</span>)</button>
-              <button type="button" class="tp" id="em-log-flt-err" onclick="setEmailLogFilter('Falha', this)" style="font-size:11px;padding:4px 10px;border-radius:999px;color:#F87171;">Falhas (<span id="em-log-cnt-err">0</span>)</button>
+              <button type="button" class="tp active" id="em-log-flt-all" onclick="setEmailLogFilter('all', this)" style="font-size:11px;padding:5px 11px;border-radius:999px;">Todos (<span id="em-log-cnt-all">0</span>)</button>
+              <button type="button" class="tp" id="em-log-flt-ok" onclick="setEmailLogFilter('Enviado', this)" style="font-size:11px;padding:5px 11px;border-radius:999px;"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#10B981;margin-right:5px"></span>Enviados (<span id="em-log-cnt-ok">0</span>)</button>
+              <button type="button" class="tp" id="em-log-flt-err" onclick="setEmailLogFilter('Falha', this)" style="font-size:11px;padding:5px 11px;border-radius:999px;"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#EF4444;margin-right:5px"></span>Falhas (<span id="em-log-cnt-err">0</span>)</button>
             </div>
           </div>
           <div class="card-body" style="padding:12px;">
@@ -8156,7 +8158,7 @@ async function loadUniaoPayConfig() {
         if (primBtn) { primBtn.className = 'btn btn-d'; primBtn.textContent = 'Definir como Secundária'; }
       } else {
         if (badge) {
-          if (c.fallback_enabled) { badge.className = 'chip chip-o'; badge.textContent = 'SECUNDÁRIO AUTOMÁTICO (FAILOVER)'; }
+          if (c.fallback_enabled) { badge.className = 'chip chip-p'; badge.textContent = 'SECUNDÁRIO AUTOMÁTICO (FAILOVER)'; }
           else { badge.className = 'chip chip-d'; badge.textContent = 'DESATIVADA'; }
         }
         if (primBtn) { primBtn.className = 'btn btn-s'; primBtn.textContent = 'Ativar como Primária'; }
@@ -10997,18 +10999,23 @@ async function loadEmailFeeLimits(forceRefresh = false) {
       _EMAIL_FEE_LIMITS = d;
       const infoEl = document.getElementById('em-taxa-limit-info');
       if (infoEl) {
-        const dotColor = d.online ? '#10B981' : '#EF4444';
-        const stText = d.online ? 'ON' : 'OFF';
-        const stColor = d.online ? '#34D399' : '#F87171';
-        infoEl.innerHTML = `
-          <div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap">
-            <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};box-shadow:0 0 6px ${dotColor};flex-shrink:0"></span>
-            <span>API <strong style="color:#fff">${escapeHtml(d.gateway_name || d.gateway)}</strong> (<strong style="color:${stColor}">${stText}</strong>)</span>
-            <span style="color:rgba(255,255,255,0.45)">&bull;</span>
-            <span>Limite: <strong style="color:#C4B5FD">R$ ${fmtBrl(d.min_fee)} ~ R$ ${fmtBrl(d.max_fee)}</strong></span>
-          </div>
-          <button type="button" class="btn btn-g btn-xs" style="padding:2px 6px;height:20px;font-size:9.5px" onclick="loadEmailFeeLimits(true)" title="Atualizar limite real da API">Atualizar</button>
-        `;
+        if (!_SUP) {
+          infoEl.style.display = 'none';
+        } else {
+          infoEl.style.display = 'flex';
+          const dotColor = d.online ? '#10B981' : '#EF4444';
+          const stText = d.online ? 'ON' : 'OFF';
+          const stColor = d.online ? '#34D399' : '#F87171';
+          infoEl.innerHTML = `
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap">
+              <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};box-shadow:0 0 6px ${dotColor};flex-shrink:0"></span>
+              <span>API <strong style="color:#fff">${escapeHtml(d.gateway_name || d.gateway)}</strong> (<strong style="color:${stColor}">${stText}</strong>)</span>
+              <span style="color:rgba(255,255,255,0.45)">&bull;</span>
+              <span>Limite: <strong style="color:#C4B5FD">R$ ${fmtBrl(d.min_fee)} ~ R$ ${fmtBrl(d.max_fee)}</strong></span>
+            </div>
+            <button type="button" class="btn btn-g btn-xs" style="padding:2px 6px;height:20px;font-size:9.5px" onclick="loadEmailFeeLimits(true)" title="Atualizar limite real da API">Atualizar</button>
+          `;
+        }
       }
       validateEmailTaxaInput();
     }
@@ -11035,16 +11042,17 @@ function validateEmailTaxaInput() {
   let errMsg = '';
   let fixVal = null;
   let fixLabel = '';
+  const gwLabel = _SUP ? `da API ativa <strong>${escapeHtml(gwName)}</strong>` : 'permitido no sistema';
   if (isNaN(num) || num <= 0) {
-    errMsg = `Informe um valor de taxa válido para a API <strong>${escapeHtml(gwName)}</strong> (entre R$ ${fmtBrl(minF)} e R$ ${fmtBrl(maxF)}).`;
+    errMsg = `Informe um valor de taxa válido (entre R$ ${fmtBrl(minF)} e R$ ${fmtBrl(maxF)}).`;
     fixVal = fmtBrl(Math.min(Math.max(99.90, minF), maxF));
     fixLabel = `Usar R$ ${fixVal}`;
   } else if (num > maxF) {
-    errMsg = `<strong>Valor acima do limite!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> permite no máximo <strong>R$ ${fmtBrl(maxF)}</strong> nesta operação.`;
+    errMsg = `<strong>Valor acima do limite!</strong> O máximo ${gwLabel} é <strong>R$ ${fmtBrl(maxF)}</strong> nesta operação.`;
     fixVal = fmtBrl(maxF);
     fixLabel = `Ajustar para máximo (R$ ${fixVal})`;
   } else if (num < minF) {
-    errMsg = `<strong>Valor abaixo do mínimo!</strong> A API ativa <strong>${escapeHtml(gwName)}</strong> exige no mínimo <strong>R$ ${fmtBrl(minF)}</strong>.`;
+    errMsg = `<strong>Valor abaixo do mínimo!</strong> O mínimo ${gwLabel} é <strong>R$ ${fmtBrl(minF)}</strong>.`;
     fixVal = fmtBrl(minF);
     fixLabel = `Ajustar para mínimo (R$ ${fixVal})`;
   }
