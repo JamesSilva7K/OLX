@@ -7812,48 +7812,6 @@ async function uploadBadgeSpecific(inp, i) {
       renderBadges();
       saveVisualCfg();
       toast('Imagem atualizada com sucesso!', 'ok');
-      toast(d.error || 'Erro no upload.', 'err');
-    }
-  } catch (e) {
-    toast('Erro de upload.', 'err');
-  }
-  inp.value = '';
-}
-function toggleBadgeStatus(i) {
-  _BADGES[i].active = !(_BADGES[i].active !== false);
-  renderBadges();
-  saveVisualCfg();
-}
-function delBadge(i){_BADGES.splice(i,1);renderBadges();}
-function clearBadges(){if(!confirm('Remover todas as badges?'))return;_BADGES=[];renderBadges();toast('Badges removidas.','info');}
-function setAllBadges(active) {
-  if (!_BADGES || _BADGES.length === 0) {
-    toast('Nenhum emblema configurado.', 'warn');
-    return;
-  }
-  const allMatch = _BADGES.every(b => b.active === active);
-  if (allMatch) {
-    toast(active ? 'Todos os emblemas já estão ativados!' : 'Todos os emblemas já estão desativados!', 'info');
-    return;
-  }
-  _BADGES.forEach(b => b.active = active);
-  renderBadges();
-  toast(active ? 'Todos os emblemas ativados!' : 'Todos os emblemas desativados!', 'success');
-}
-async function uploadBadgeSpecific(inp, i) {
-  const file = inp.files[0];
-  if (!file) return;
-  const fd = new FormData();
-  fd.append('file', file);
-  try {
-    setLoader('Fazendo upload...', 50);
-    const r = await fetch('/api/admin/upload', {method:'POST', headers:{'Authorization':'Bearer '+_TK}, body:fd});
-    const d = await r.json();
-    if (d.url) {
-      _BADGES[i].url = d.url;
-      renderBadges();
-      saveVisualCfg();
-      toast('Imagem atualizada com sucesso!', 'ok');
     } else {
       toast(d.error || 'Erro no upload.', 'err');
     }
