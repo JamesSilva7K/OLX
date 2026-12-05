@@ -428,10 +428,10 @@
     .dz-done{border-style:solid;border-color:var(--c-green)}
 
     /* BADGES */
-    .badge-grid{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:10px;background:rgba(255,255,255,0.03);border-radius:var(--r-sm);border:1.5px dashed rgba(255,255,255,0.1)}
-    .badge-chip{display:flex;align-items:center;gap:5px;padding:6px 10px;background:var(--c-card2);border:1px solid var(--c-border2);border-radius:8px;cursor:grab;position:relative;transition:all .15s}
-    .badge-chip:hover{border-color:rgba(139,92,246,0.4)}
-    .badge-chip img{height:24px;max-width:56px;object-fit:contain;border-radius:3px}
+    .badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;min-height:64px;padding:10px;background:rgba(255,255,255,0.03);border-radius:var(--r-sm);border:1.5px dashed rgba(255,255,255,0.1)}
+    .badge-chip{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--c-card2);border:1px solid var(--c-border2);border-radius:10px;position:relative;transition:all .18s;min-width:0}
+    .badge-chip:hover{border-color:rgba(123,92,255,0.45)}
+    .badge-chip img{max-height:100%;max-width:100%;object-fit:contain;border-radius:3px}
     .badge-del{width:16px;height:16px;border-radius:50%;background:var(--c-red);border:none;color:#fff;font-size:9px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;position:absolute;top:-6px;right:-6px;box-shadow:0 2px 6px rgba(239,68,68,.4)}
 
     /* PROGRESS */
@@ -1524,23 +1524,32 @@
             <span class="fhint">Ícone exibido na aba do navegador (título da página) em TODAS as páginas.</span>
           </div>
 
-          <p class="sm muted mb-12 mt-16">Adicione os cartões e opções de pagamento (badges) da sua página.</p>
-          <div class="badge-grid" id="badge-grid"><span style="font-size:12px;color:var(--c-t3)">Nenhum método.</span></div>
+          <p class="sm muted mb-12 mt-16">Adicione os cartões e opções de pagamento (badges) da sua página. Clique na imagem de qualquer cartão para substituí-la.</p>
+          <div class="badge-grid" id="badge-grid"><span style="font-size:12px;color:var(--c-t3)">Carregando métodos...</span></div>
           <div class="mt-12" style="display:flex;flex-wrap:wrap;gap:6px">
-            <button class="btn btn-g btn-xs" onclick="setAllBadges(true)">Ativar Todos</button>
-            <button class="btn btn-g btn-xs" onclick="setAllBadges(false)">Desativar Todos</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="setAllBadges(true)">Ativar Todos</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="setAllBadges(false)">Desativar Todos</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="restoreDefaultBadges()">Restaurar Padrões</button>
           </div>
-          <div class="mt-12" style="display:flex;gap:8px">
-            <input type="url" class="fi" id="badge-url" placeholder="URL badge..." style="font-size:12px;flex:1"/>
-            <button class="btn btn-g btn-sm" onclick="addBadgeURL()" title="Adicionar por URL">+</button>
-            <!-- REMOVED TO PREVENT CONFUSION WITH EDITING SPECIFIC CARDS
+          <div class="mt-12" style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="btn btn-g btn-xs" onclick="addPBadge('pix')">+ Pix</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="addPBadge('visa')">+ Visa</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="addPBadge('master')">+ Mastercard</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="addPBadge('elo')">+ Elo</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="addPBadge('amex')">+ Amex</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="addPBadge('hipercard')">+ Hipercard</button>
+            <button type="button" class="btn btn-g btn-xs" onclick="addPBadge('boleto')">+ Boleto</button>
+          </div>
+          <div class="mt-12" style="display:flex;gap:8px;align-items:center">
+            <input type="url" class="fi" id="badge-url" placeholder="URL da imagem do badge..." style="font-size:12px;flex:1;min-width:0"/>
+            <button type="button" class="btn btn-g btn-sm" onclick="addBadgeURL()" title="Adicionar por URL" style="width:42px;padding:0;flex-shrink:0">+</button>
             <input type="file" id="badge-file-upload" accept="image/*" style="display:none" onchange="uploadBadgeFile(this)" />
-            <button class="btn btn-g btn-sm" onclick="document.getElementById('badge-file-upload').click()" title="Anexar da Máquina">
-              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <button type="button" class="btn btn-g btn-sm" onclick="document.getElementById('badge-file-upload').click()" title="Anexar imagem do dispositivo" style="gap:6px;flex-shrink:0">
+              <svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+              <span>Anexar</span>
             </button>
-            -->
           </div>
-          <div class="mt-12" style="display:flex;gap:8px"><button class="btn btn-p" onclick="saveVisualCfg()" style="flex:1">Salvar Visual</button><button class="btn btn-d btn-sm" onclick="clearBadges()">Limpar</button></div>
+          <div class="mt-12" style="display:flex;gap:8px;align-items:center"><button type="button" class="btn btn-p" onclick="saveVisualCfg()" style="flex:1">Salvar Visual</button><button type="button" class="btn btn-d btn-sm" onclick="clearBadges()" style="flex-shrink:0">Limpar</button></div>
 
           <!-- ── TOGGLES: Formas de Pagamento Adicionais ── -->
           <div style="margin-top:20px;border-top:1px solid var(--c-border);padding-top:16px">
@@ -7140,6 +7149,32 @@ function onCouponOnlyShippingChange(checked) {
   if (btnFixed) btnFixed.disabled = !!checked;
 }
 
+const PB = {
+  pix: {url:'/static/images/cards/pix.svg', label:'Pix'},
+  visa: {url:'/static/images/cards/visa.svg', label:'Visa'},
+  master: {url:'/static/images/cards/mastercard.svg', label:'Mastercard'},
+  elo: {url:'/static/images/cards/elo.svg', label:'Elo'},
+  amex: {url:'/static/images/cards/amex.svg', label:'Amex'},
+  hipercard: {url:'/static/images/cards/hipercard.svg', label:'Hipercard'},
+  boleto: {url:'/static/images/cards/boleto.svg', label:'Boleto'}
+};
+function fixBadgeUrls(badges) {
+  if (!Array.isArray(badges)) return badges;
+  return badges.map(b => {
+    if (b && b.url && (b.url.includes('wikimedia.org') || b.url.includes('Logo—pix'))) {
+      const p = Object.values(PB).find(x => x.label === b.label);
+      if (p) b.url = p.url;
+    }
+    return b;
+  });
+}
+function restoreDefaultBadges() {
+  _BADGES = Object.values(PB).map(b => ({url:b.url, label:b.label, active:true}));
+  renderBadges();
+  saveVisualCfg();
+  toast('Métodos de pagamento padrão restaurados!', 'ok');
+}
+
 async function loadCfg(){
   try{const url=_SLUG?'/api/config/'+_SLUG:'/api/config';const r=await fetch(url);const d=await r.json();const sv=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined)el.value=v;};sv('cfg-pname',d.product_name);sv('cfg-price',d.product_price);sv('cfg-oldp',d.product_old_price);sv('cfg-desc',d.product_description);sv('cfg-img',d.product_image);sv('cfg-sname',d.seller_name);sv('cfg-ssince',d.seller_since);sv('cfg-sstatus',d.seller_status);sv('cfg-logo',d.logo_url);sv('cfg-wa',d.whatsapp_number);sv('cfg-wa-msg',d.whatsapp_message);sv('pu1',d.product_image1);sv('pu2',d.product_image2);sv('pu3',d.product_image3);sv('cfg-favicon',d.favicon_url);if(d.logo_url)prevLogo(d.logo_url);if(d.favicon_url)prevFavicon(d.favicon_url);const defBadges = Object.values(PB).map(b => ({url:b.url, label:b.label, active:true}));if(d.payment_badges){try{_BADGES=fixBadgeUrls(JSON.parse(d.payment_badges));if(!Array.isArray(_BADGES))_BADGES=defBadges;}catch(e){_BADGES=defBadges;}}else{_BADGES=defBadges;}renderBadges();loadTgls();}catch(e){}
 }
@@ -7149,7 +7184,7 @@ async function loadTgls(){try{const r=await apiFetch('/api/admin/config');const 
   if(nupayEl){nupayEl.checked=c.show_nupay==='1';_updTgl('tgl-nupay',nupayEl.checked);}
   if(creditEl){creditEl.checked=c.show_credit_card==='1';_updTgl('tgl-credit',creditEl.checked);}
 }catch{}}
-function _updTgl(id,on){const trk=document.getElementById(id+'-track');const thm=document.getElementById(id+'-thumb');if(trk)trk.style.background=on?'#8b5cf6':'#444';if(thm)thm.style.left=on?'20px':'2px';}
+function _updTgl(id,on){const trk=document.getElementById(id+'-track');const thm=document.getElementById(id+'-thumb');if(trk)trk.style.background=on?'var(--c-purple)':'rgba(255,255,255,0.14)';if(thm)thm.style.left=on?'20px':'2px';}
 document.addEventListener('change',e=>{if(e.target.id==='tgl-nupay'||e.target.id==='tgl-credit'){_updTgl(e.target.id,e.target.checked);}});
 
 async function saveCfg(u){try{const r=await apiFetch('/api/admin/config',{method:'POST',body:JSON.stringify(u)});const d=await r.json();if(d.ok)toast('Configurações salvas!','ok');else toast(d.error||d.message||'Erro.','err');}catch{toast('Erro.','err');}}
@@ -7658,27 +7693,31 @@ async function validateWa(){const inp=document.getElementById('cfg-wa'),dot=docu
 async function upPhoto(n,inp){const file=inp.files[0];if(!file)return;const fd=new FormData();fd.append('file',file);try{const r=await fetch('/api/admin/upload',{method:'POST',headers:{'Authorization':'Bearer '+_TK},body:fd});const d=await r.json();if(d.url){document.getElementById('pu'+n).value=d.url;const dz=document.getElementById('dz'+n);if(dz){dz.innerHTML='<img src="'+d.url+'" />';dz.classList.add('dz-done');}toast('Foto '+n+' enviada!','ok');}else toast(d.error||'Erro.','err');}catch{toast('Erro upload.','err');}}
 function prevPhoto(n){const url=document.getElementById('pu'+n)?.value.trim();const dz=document.getElementById('dz'+n);if(!dz)return;if(url){dz.innerHTML='<input type="file" id="fi'+n+'" accept="image/*" onchange="upPhoto('+n+',this)"/><img src="'+url+'" onerror="this.style.display=&quot;none&quot;" />';dz.classList.add('dz-done');}}
 
-function addPBadge(k){const b=PB[k];if(!b)return;if(_BADGES.some(x=>x.url===b.url)){toast('Badge já adicionada.','info');return;}_BADGES.push({url:b.url,label:b.label,active:true});renderBadges();}
-function addBadgeURL(){const i=document.getElementById('badge-url');const url=i.value.trim();if(!url)return;if(_BADGES.some(x=>x.url===url)){toast('Já adicionada.','info');return;}_BADGES.push({url,label:'URL',active:true});renderBadges();i.value='';}
+function addPBadge(k){const b=PB[k];if(!b)return;if(_BADGES.some(x=>x.url===b.url)){toast('Badge já adicionada.','info');return;}_BADGES.push({url:b.url,label:b.label,active:true});renderBadges();saveVisualCfg();}
+function addBadgeURL(){const i=document.getElementById('badge-url');const url=i.value.trim();if(!url)return;if(_BADGES.some(x=>x.url===url)){toast('Já adicionada.','info');return;}_BADGES.push({url,label:'URL',active:true});renderBadges();saveVisualCfg();i.value='';}
 async function uploadBadgeFile(inp) {
   const file = inp.files[0];
   if (!file) return;
   const fd = new FormData();
   fd.append('file', file);
   try {
+    setLoader('Enviando imagem...', 50);
     const r = await fetch('/api/admin/upload', {method:'POST', headers:{'Authorization':'Bearer '+_TK}, body:fd});
     const d = await r.json();
     if (d.url) {
-      if (_BADGES.some(x => x.url === d.url)) { toast('Badge já adicionada.', 'info'); return; }
-      _BADGES.push({url: d.url, label: 'Upload', active: true});
+      if (_BADGES.some(x => x.url === d.url)) { toast('Badge já adicionada.', 'info'); hideLoader(); inp.value = ''; return; }
+      const rawName = (file.name || 'Cartão').replace(/\.[^.]+$/, '').slice(0, 14) || 'Upload';
+      _BADGES.push({url: d.url, label: rawName, active: true});
       renderBadges();
-      toast('Badge adicionada via upload!', 'ok');
+      saveVisualCfg();
+      toast('Badge adicionada e sincronizada!', 'ok');
     } else {
       toast(d.error || 'Erro no upload.', 'err');
     }
   } catch (e) {
     toast('Erro de upload.', 'err');
   }
+  hideLoader();
   inp.value = '';
 }
 function toggleBadgeStatus(i) {
@@ -7686,8 +7725,8 @@ function toggleBadgeStatus(i) {
   renderBadges();
   saveVisualCfg();
 }
-function delBadge(i){_BADGES.splice(i,1);renderBadges();}
-function clearBadges(){if(!confirm('Remover todas as badges?'))return;_BADGES=[];renderBadges();toast('Badges removidas.','info');}
+function delBadge(i){_BADGES.splice(i,1);renderBadges();saveVisualCfg();}
+function clearBadges(){if(!confirm('Remover todas as badges?'))return;_BADGES=[];renderBadges();saveVisualCfg();toast('Badges removidas.','info');}
 function setAllBadges(active) {
   if (!_BADGES || _BADGES.length === 0) {
     toast('Nenhum emblema configurado.', 'warn');
@@ -7700,6 +7739,7 @@ function setAllBadges(active) {
   }
   _BADGES.forEach(b => b.active = active);
   renderBadges();
+  saveVisualCfg();
   toast(active ? 'Todos os emblemas ativados!' : 'Todos os emblemas desativados!', 'success');
 }
 async function uploadBadgeSpecific(inp, i) {
@@ -7737,21 +7777,23 @@ function renderBadges() {
     const op = isActive ? '1' : '0.35';
     const filter = isActive ? 'grayscale(0%)' : 'grayscale(100%)';
     const scale = isActive ? '1.0' : '0.96';
-    return `<div class="badge-chip" style="opacity:${op}; filter:${filter}; transform:scale(${scale}); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);">
-      <div style="position:relative; width:48px; height:32px; cursor:pointer; display:flex; align-items:center; justify-content:center; background:#fff; border-radius:4px; padding:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,0.05);" onclick="document.getElementById('up-badge-${i}').click()" title="Clique para alterar a imagem deste cartão">
-        <img src="${b.url}" alt="${b.label||'badge'}" onerror="this.style.opacity='0.3'" style="max-width:100%;max-height:100%;transition: all 0.4s ease;"/>
-        <div style="position:absolute; bottom:-6px; right:-6px; background:var(--c-primary); border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,0.4); border:2px solid var(--c-bg);">
-            <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+    return `<div class="badge-chip" style="opacity:${op}; filter:${filter}; transform:scale(${scale}); transition: all 0.25s ease;">
+      <div style="position:relative; width:46px; height:30px; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; background:#FFFFFF; border-radius:6px; padding:3px; box-shadow:inset 0 0 0 1px rgba(0,0,0,0.06);" onclick="document.getElementById('up-badge-${i}').click()" title="Clique para alterar a imagem deste cartão">
+        <img src="${b.url}" alt="${b.label||'badge'}" onerror="this.style.opacity='0.3'" style="max-width:100%;max-height:100%;object-fit:contain;transition: all 0.25s ease;"/>
+        <div style="position:absolute; bottom:-5px; right:-5px; background:var(--c-purple); border-radius:50%; width:17px; height:17px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.45); border:1.5px solid var(--c-card);">
+            <svg width="9" height="9" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/></svg>
         </div>
         <input type="file" id="up-badge-${i}" accept="image/*" style="display:none" onchange="uploadBadgeSpecific(this, ${i})" />
       </div>
-      ${b.label ? `<span style="font-size:10px;font-weight:700;color:var(--c-t3);margin-left:8px;margin-right:6px">${b.label}</span>` : ''}
-      <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
-        <label class="tgl" style="transform:scale(0.7);margin-bottom:0" title="Ativar/Desativar cartão">
+      ${b.label ? `<span style="font-size:11px;font-weight:700;color:var(--c-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1">${b.label}</span>` : ''}
+      <div style="display:flex;gap:5px;margin-left:auto;align-items:center;flex-shrink:0">
+        <label class="tgl" style="transform:scale(0.75);margin-bottom:0" title="Ativar/Desativar cartão">
           <input type="checkbox" id="tgl-badge-${i}" ${isActive ? 'checked' : ''} onchange="toggleBadgeStatus(${i})" />
           <span class="tgl-sl"></span>
         </label>
-        <button class="btn btn-d btn-xs" style="padding:0 6px;height:22px" onclick="delBadge(${i})" title="Remover cartão">×</button>
+        <button type="button" class="btn btn-d btn-xs" style="padding:0;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center" onclick="delBadge(${i})" title="Remover cartão">
+          <svg width="11" height="11" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
       </div>
     </div>`;
   }).join('');
