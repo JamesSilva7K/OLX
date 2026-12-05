@@ -5250,12 +5250,14 @@ def api_active_gateway_metrics():
     online_gateways.sort(key=lambda x: (0 if x["is_active"] else 1, x["name"]))
 
     req_gw = (request.args.get("gateway") or "").strip().lower()
-    if req_gw and req_gw in statuses:
+    if req_gw and statuses.get(req_gw, {}).get("online"):
         target_gw = req_gw
     elif statuses.get(global_active, {}).get("online"):
         target_gw = global_active
     elif online_gateways:
         target_gw = online_gateways[0]["id"]
+    elif req_gw and req_gw in statuses:
+        target_gw = req_gw
     else:
         target_gw = global_active
 
