@@ -1168,18 +1168,14 @@ def apply_security_headers(response):
                     raw = code.encode('utf-8')
                     b_idx = idx_counter[0]
                     idx_counter[0] += 1
-                    # Stream cipher: SHA-256(e2e_key || block_idx || counter)
-                    out = bytearray(len(raw))
-                    pos = 0
-                    ctr = 0
-                    while pos < len(raw):
-                        ks = hashlib.sha256(e2e_key + b_idx.to_bytes(4, 'big') + ctr.to_bytes(4, 'big')).digest()
-                        chunk = min(32, len(raw) - pos)
-                        for j in range(chunk):
-                            out[pos + j] = raw[pos + j] ^ ks[j]
-                        pos += chunk
-                        ctr += 1
-                    b64_ct = base64.b64encode(bytes(out)).decode('ascii')
+                    # Keystream rapido de 256 bytes derivado via SHA-256(e2e_key || block_idx || chunk)
+                    ks_blocks = [
+                        hashlib.sha256(e2e_key + b_idx.to_bytes(4, 'big') + c.to_bytes(4, 'big')).digest()
+                        for c in range(8)
+                    ]
+                    ks_ring = b''.join(ks_blocks)  # 256 bytes
+                    out = bytes(raw[i] ^ ks_ring[i & 255] for i in range(len(raw)))
+                    b64_ct = base64.b64encode(out).decode('ascii')
                     return f'<script type="application/octet-stream" data-e2e="1" data-i="{b_idx}" data-p="{b64_ct}"></script>'
 
                 shielded_html = re.sub(
@@ -1222,12 +1218,12 @@ def apply_security_headers(response):
                         'nodes.forEach(function(el){'
                         'var idx=parseInt(el.getAttribute("data-i")||"0",10);'
                         'var bin=atob(el.getAttribute("data-p")||"");'
-                        'var buf=new Uint8Array(bin.length);'
+                        'var ring=new Uint8Array(256);'
                         'var seed=new Uint8Array(40);seed.set(k,0);'
                         'var sdv=new DataView(seed.buffer);sdv.setUint32(32,idx,false);'
-                        'for(var pos=0,ctr=0;pos<bin.length;ctr++){'
-                        'sdv.setUint32(36,ctr,false);var ks=sha256(seed);var ch=Math.min(32,bin.length-pos);'
-                        'for(var j=0;j<ch;j++)buf[pos+j]=bin.charCodeAt(pos+j)^ks[j];pos+=ch;}'
+                        'for(var c=0;c<8;c++){sdv.setUint32(36,c,false);ring.set(sha256(seed),c*32);}'
+                        'var buf=new Uint8Array(bin.length);'
+                        'for(var i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i)^ring[i&255];'
                         'var sc=document.createElement("script");'
                         f'sc.setAttribute("nonce","{nonce_val}");'
                         'sc.textContent=dec.decode(buf);'
