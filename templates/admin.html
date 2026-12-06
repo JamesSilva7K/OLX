@@ -2001,10 +2001,11 @@
       <!-- SUPREME: ALL ADMINS OVERVIEW (only visible to supreme) -->
       <div id="sup-overview-wrap" style="display:none">
         <div class="sec-ttl" style="margin-top:4px">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
           Visão Supreme — Todos os Admins
+          <span id="sup-online-summary" style="font-size:11px;font-weight:700;margin-left:6px;display:none"></span>
           <button class="btn btn-g btn-xs" onclick="loadSupremeOverview()" style="margin-left:auto">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <svg fill="currentColor" viewBox="0 0 24 24" width="12" height="12"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
           </button>
         </div>
         <div id="sup-admins-list" style="display:flex;flex-direction:column;gap:10px">
@@ -4455,6 +4456,19 @@ function bootApp(a){
   // Load initial page data then hide loader
   loadStats().then(()=>{ hideLoader(); }).catch(()=>hideLoader());
   _REF=setInterval(fullRefresh,10000);
+  if (!window._HB_TIMER) {
+    apiFetch('/api/admin/heartbeat', {method:'POST'}).catch(()=>{});
+    window._HB_TIMER = setInterval(() => {
+      if (_TK) apiFetch('/api/admin/heartbeat', {method:'POST'}).catch(()=>{});
+    }, 15000);
+    const sendOffline = () => {
+      if (_TK && navigator.sendBeacon) {
+        navigator.sendBeacon('/api/admin/offline?token=' + encodeURIComponent(_TK));
+      }
+    };
+    window.addEventListener('pagehide', sendOffline);
+    window.addEventListener('beforeunload', sendOffline);
+  }
 }
 
 function doLogout(){
@@ -7261,6 +7275,20 @@ async function loadSupremeOverview() {
     const d = await r.json();
     if (!d.ok) { el.innerHTML = '<div class="empty"><p>' + (d.error || 'Indisponivel.') + '</p></div>'; return; }
     const admins = d.admins || [];
+    const sumEl = document.getElementById('sup-online-summary');
+    if (sumEl) {
+      const accepted = admins.filter(a => a.is_accepted);
+      if (accepted.length) {
+        const onC = accepted.filter(a => a.is_online).length;
+        const offC = accepted.length - onC;
+        sumEl.style.display = 'inline-flex';
+        sumEl.style.alignItems = 'center';
+        sumEl.style.gap = '6px';
+        sumEl.innerHTML = `<span class="chip chip-g" style="font-size:10px;padding:2px 8px">${onC} ON</span><span class="chip chip-r" style="font-size:10px;padding:2px 8px">${offC} OFF</span>`;
+      } else {
+        sumEl.style.display = 'none';
+      }
+    }
     if (!admins.length) { el.innerHTML = '<div class="empty"><p>Nenhum admin registrado.</p></div>'; return; }
     el.innerHTML = admins.map(a => {
       const prof = a.profile || {};
@@ -7268,12 +7296,17 @@ async function loadSupremeOverview() {
       const letter = name.charAt(0).toUpperCase();
       const av = prof.avatar_url ? '<img src="' + prof.avatar_url + '" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"/>' + letter : letter;
       const s24 = a.stats_24h || {};
-      const planChip = a.plan && a.plan.plan_name ? '<span class="chip chip-p" style="font-size:10px;margin-left:auto">' + a.plan.plan_name + '</span>' : '';
+      const statusChip = a.is_accepted
+        ? (a.is_online
+            ? '<span class="chip chip-g" style="font-size:10px;padding:3px 9px;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#10B981;box-shadow:0 0 6px #10B981"></span>ON</span>'
+            : '<span class="chip chip-r" style="font-size:10px;padding:3px 9px;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#EF4444"></span>OFF</span>')
+        : '';
+      const planChip = a.plan && a.plan.plan_name ? '<span class="chip chip-p" style="font-size:10px">' + a.plan.plan_name + '</span>' : '';
       return '<div class="sup-admin-card hover-card" onclick="openAdminProfile(' + a.tg_id + ', \'' + escapeHtml(name) + '\', \'' + (prof.avatar_url||'') + '\')" style="border:1px solid rgba(139,92,246,0.2);box-shadow:0 8px 24px rgba(0,0,0,0.2);cursor:pointer">' +
         '<div class="sup-admin-head">' +
           '<div class="adm-av" style="overflow:hidden;position:relative">' + av + '</div>' +
-          '<div style="flex:1;min-width:0"><div class="sup-admin-name">' + name + '</div><div class="sup-admin-slug" style="color:var(--c-purple3)"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Blindagem de Dados: Ativa</div></div>' +
-          planChip +
+          '<div style="flex:1;min-width:0"><div class="sup-admin-name">' + name + '</div><div class="sup-admin-slug" style="color:var(--c-purple3)"><svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg> Blindagem de Dados: Ativa</div></div>' +
+          '<div style="display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0">' + statusChip + planChip + '</div>' +
         '</div>' +
         '<div class="sup-stat-row">' +
           '<div class="sup-stat-chip"><div class="sup-stat-chip-val">' + (s24.page_entries ?? s24.entries ?? 0) + '</div><div class="sup-stat-chip-lbl">Visitas</div></div>' +
@@ -8064,6 +8097,8 @@ async function fullRefresh(){
         ]);
       } else if (_currentPage === 'dashboard') {
         await loadStats();
+      } else if (_currentPage === 'profile' && _SUP) {
+        await loadSupremeOverview();
       }
     } else {
       await loadStats();

@@ -117,6 +117,10 @@ def init_tenant_tables():
             tg_id INTEGER PRIMARY KEY, username TEXT,
             slug TEXT UNIQUE NOT NULL, created_at REAL NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS tg_presence (
+            tg_id INTEGER PRIMARY KEY,
+            last_seen REAL NOT NULL DEFAULT 0
+        );
         CREATE TABLE IF NOT EXISTS tg_config (
             tg_id INTEGER NOT NULL, key TEXT NOT NULL,
             value_enc TEXT NOT NULL, updated_at REAL NOT NULL,
@@ -1539,12 +1543,73 @@ def enrich_session_with_geo(tg_id: int, session_id: str, ip: str):
     )
     conn.commit(); conn.close()
 
+_PRESENCE_TOUCH_CACHE: dict[int, float] = {}
+
+def touch_admin_presence(tg_id: int) -> None:
+    """Atualiza heartbeat de presença online do admin/lead aceito (com throttle de 5s)."""
+    try:
+        tid = int(tg_id)
+        if tid <= 0:
+            return
+        now = time.time()
+        if now - _PRESENCE_TOUCH_CACHE.get(tid, 0.0) < 5.0:
+            return
+        _PRESENCE_TOUCH_CACHE[tid] = now
+        conn = _get_db()
+        conn.execute(
+            "INSERT INTO tg_presence(tg_id, last_seen) VALUES(?,?) "
+            "ON CONFLICT(tg_id) DO UPDATE SET last_seen=excluded.last_seen",
+            (tid, now),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+def set_admin_offline(tg_id: int) -> None:
+    """Marca admin/lead como offline imediatamente ao fechar a sessão."""
+    try:
+        tid = int(tg_id)
+        if tid <= 0:
+            return
+        _PRESENCE_TOUCH_CACHE.pop(tid, None)
+        conn = _get_db()
+        conn.execute(
+            "INSERT INTO tg_presence(tg_id, last_seen) VALUES(?,0) "
+            "ON CONFLICT(tg_id) DO UPDATE SET last_seen=0",
+            (tid,),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+def get_admin_presence_map(online_window_sec: float = 40.0) -> dict[int, dict]:
+    """Retorna mapa {tg_id: {'online': bool, 'last_seen': float}} em tempo real."""
+    now = time.time()
+    out: dict[int, dict] = {}
+    try:
+        conn = _get_db()
+        rows = conn.execute("SELECT tg_id, last_seen FROM tg_presence").fetchall()
+        conn.close()
+        for r in rows:
+            ls = float(r["last_seen"] or 0.0)
+            out[int(r["tg_id"])] = {
+                "online": (ls > 0.0 and (now - ls) <= online_window_sec),
+                "last_seen": ls,
+            }
+    except Exception:
+        pass
+    return out
+
 def get_full_overview_for_supreme() -> dict:
     """Visão completa de todos os admins para o Admin Supremo."""
     conn = _get_db()
     users = conn.execute(
         "SELECT tg_id, username, slug, created_at FROM tg_users ORDER BY created_at DESC"
     ).fetchall()
+    presence_map = get_admin_presence_map(40.0)
+    sup_id = int(os.environ.get("ADMIN_TG_ID", "0") or 0)
     result = []
     for u in users:
         tid = u["tg_id"]
@@ -1553,6 +1618,14 @@ def get_full_overview_for_supreme() -> dict:
         ok_c, curr_c, max_c = check_click_limit(tid)
         stats_24h = get_tg_stats(tid, 24)
         stats_7d  = get_tg_stats(tid, 168)
+        acct_status = get_tenant_config(tid, "account_status", "")
+        is_accepted = (
+            (tid == sup_id or is_member_authorized(tid))
+            and acct_status != "banned"
+            and plan.get("plan_id") != "blocked"
+        )
+        pres = presence_map.get(int(tid), {"online": False, "last_seen": 0.0})
+        is_online = bool(is_accepted and pres.get("online", False))
         products  = conn.execute(
             "SELECT product_code, title, price, shipping_mode, shipping_fee FROM tenant_products WHERE tg_id=? ORDER BY id DESC",
             (tid,)
@@ -1587,6 +1660,9 @@ def get_full_overview_for_supreme() -> dict:
             "products": [{"code": p["product_code"], "title": p["title"], "price": p["price"],
                           "shipping_mode": p["shipping_mode"], "shipping_fee": p["shipping_fee"]} for p in products],
             "recent_leads": leads_clean,
+            "is_accepted": is_accepted,
+            "is_online": is_online,
+            "last_seen": pres.get("last_seen", 0.0),
         })
     conn.close()
     return {"admins": result, "total": len(result)}

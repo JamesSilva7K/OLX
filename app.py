@@ -2670,6 +2670,10 @@ def verify_admin_access(req) -> tuple[Optional[int], str]:
 
             role = "supreme_admin" if is_supreme else "admin"
 
+            if TG_WH_AVAILABLE:
+
+                tg_wh.touch_admin_presence(tg_id)
+
             return tg_id, role
 
 
@@ -5496,6 +5500,28 @@ def api_admin_supreme_full_overview():
     overview = tg_wh.get_full_overview_for_supreme()
 
     return jsonify({"ok": True, **overview})
+
+
+@app.route('/api/admin/heartbeat', methods=['POST', 'GET'])
+def api_admin_heartbeat():
+    """Mantém o status online (ON) do admin/lead aceito atualizado em tempo real."""
+    admin_id, role = verify_admin_access(request)
+    if not admin_id:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if TG_WH_AVAILABLE:
+        tg_wh.touch_admin_presence(admin_id)
+    return jsonify({"ok": True, "ts": time.time()})
+
+
+@app.route('/api/admin/offline', methods=['POST', 'GET'])
+def api_admin_offline():
+    """Marca o admin/lead aceito como offline (OFF) imediatamente ao sair."""
+    admin_id, role = verify_admin_access(request)
+    if not admin_id:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if TG_WH_AVAILABLE:
+        tg_wh.set_admin_offline(admin_id)
+    return jsonify({"ok": True})
 
 
 
