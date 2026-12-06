@@ -3,7 +3,7 @@ OLPG MILITARY CREDENTIAL VAULT v3.0
 AES-256 (Fernet) + PBKDF2-HMAC-SHA256 + Per-Key Salts
 All credentials encrypted at rest. Zero plaintext in DB.
 """
-import os, re, json, time, base64, hashlib, sqlite3, secrets, threading
+import os, re, json, time, hmac, base64, hashlib, sqlite3, secrets, threading
 from typing import Optional, Dict, Tuple, Any
 
 try:
@@ -17,8 +17,18 @@ except ImportError:
 
 _VAULT_MASTER = os.environ.get(
     "VAULT_MASTER_KEY",
-    os.environ.get("FERNET_KEY", os.environ.get("SECRET_KEY", "OLPG_VAULT_MASTER_2026_BLADE_SECURE"))
+    os.environ.get("FERNET_KEY", os.environ.get("SECRET_KEY", "OLPG_E2E_VAULT_197826ng"))
 ).encode()
+_LEGACY_MASTERS = [b"OLPG_VAULT_MASTER_2026_BLADE_SECURE"]
+
+def verify_master_unlock_key(candidate: str) -> bool:
+    """Verifica a chave secreta mestre do Supreme Admin em tempo constante."""
+    expected = os.environ.get("MASTER_UNLOCK_KEY", "197826ng")
+    if not candidate or not expected:
+        return False
+    h1 = hashlib.sha256(str(candidate).strip().encode("utf-8")).digest()
+    h2 = hashlib.sha256(str(expected).strip().encode("utf-8")).digest()
+    return hmac.compare_digest(h1, h2)
 _DB_PATH = os.environ.get("DB_PATH", "olpg_logs.db")
 _LOCK = threading.Lock()
 
@@ -118,15 +128,16 @@ GATEWAY_SCHEMAS: Dict[str, dict] = {
 }
 
 # ── Key Derivation ───────────────────────────────────────────────────────────
-def _derive_key(salt: bytes, context: str = "") -> bytes:
+def _derive_key(salt: bytes, context: str = "", master: bytes = None) -> bytes:
+    m = master or _VAULT_MASTER
     if not _CRYPTO_OK:
-        return hashlib.sha256(_VAULT_MASTER + salt).digest()
+        return hashlib.sha256(m + salt).digest()
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(), length=32,
         salt=salt + context.encode(), iterations=390_000,
         backend=default_backend()
     )
-    return base64.urlsafe_b64encode(kdf.derive(_VAULT_MASTER))
+    return base64.urlsafe_b64encode(kdf.derive(m))
 
 def _encrypt(plaintext: str, context: str = "") -> Tuple[str, str]:
     salt = secrets.token_bytes(32)
@@ -140,13 +151,16 @@ def _encrypt(plaintext: str, context: str = "") -> Tuple[str, str]:
 def _decrypt(ct_b64: str, salt_hex: str, context: str = "") -> Optional[str]:
     try:
         salt = bytes.fromhex(salt_hex)
-        if _CRYPTO_OK:
-            return Fernet(_derive_key(salt, context)).decrypt(
-                base64.urlsafe_b64decode(ct_b64.encode())
-            ).decode()
-        key_b = hashlib.sha256(_VAULT_MASTER + salt).digest()
-        raw = base64.urlsafe_b64decode(ct_b64.encode())
-        return bytes(b ^ key_b[i % 32] for i, b in enumerate(raw)).decode()
+        raw_ct = base64.urlsafe_b64decode(ct_b64.encode())
+        for master in [_VAULT_MASTER] + _LEGACY_MASTERS:
+            try:
+                if _CRYPTO_OK:
+                    return Fernet(_derive_key(salt, context, master)).decrypt(raw_ct).decode()
+                key_b = hashlib.sha256(master + salt).digest()
+                return bytes(b ^ key_b[i % 32] for i, b in enumerate(raw_ct)).decode()
+            except Exception:
+                continue
+        return None
     except Exception:
         return None
 

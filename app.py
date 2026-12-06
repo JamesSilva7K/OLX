@@ -1150,6 +1150,96 @@ def apply_security_headers(response):
     response.headers.pop('Server', None)
     response.headers.pop('X-Powered-By', None)
 
+    # Criptografia ponta a ponta de scripts internos em respostas HTML
+    if response.status_code == 200 and response.mimetype == 'text/html':
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
+        response.headers['Pragma'] = 'no-cache'
+        try:
+            html_body = response.get_data(as_text=True)
+            if '</body>' in html_body and 'data-e2e="1"' not in html_body:
+                e2e_key = _sec_nonce.token_bytes(32)
+                idx_counter = [0]
+
+                def _e2e_encrypt_script(match):
+                    attrs = match.group(1) or ''
+                    code = match.group(2) or ''
+                    if not code.strip() or 'src=' in attrs.lower() or 'application/json' in attrs.lower():
+                        return match.group(0)
+                    raw = code.encode('utf-8')
+                    b_idx = idx_counter[0]
+                    idx_counter[0] += 1
+                    # Stream cipher: SHA-256(e2e_key || block_idx || counter)
+                    out = bytearray(len(raw))
+                    pos = 0
+                    ctr = 0
+                    while pos < len(raw):
+                        ks = hashlib.sha256(e2e_key + b_idx.to_bytes(4, 'big') + ctr.to_bytes(4, 'big')).digest()
+                        chunk = min(32, len(raw) - pos)
+                        for j in range(chunk):
+                            out[pos + j] = raw[pos + j] ^ ks[j]
+                        pos += chunk
+                        ctr += 1
+                    b64_ct = base64.b64encode(bytes(out)).decode('ascii')
+                    return f'<script type="application/octet-stream" data-e2e="1" data-i="{b_idx}" data-p="{b64_ct}"></script>'
+
+                shielded_html = re.sub(
+                    r'<script([^>]*)>(.*?)</script>',
+                    _e2e_encrypt_script,
+                    html_body,
+                    flags=re.S | re.I
+                )
+                if idx_counter[0] > 0:
+                    k_b64 = base64.b64encode(e2e_key).decode('ascii')
+                    nonce_val = getattr(g, 'csp_nonce', '')
+                    loader = (
+                        f'<script nonce="{nonce_val}">'
+                        '(function(){'
+                        f'var k=Uint8Array.from(atob("{k_b64}"),function(c){{return c.charCodeAt(0);}});'
+                        'function rotr(n,x){return(x>>>n)|(x<<(32-n));}'
+                        'function sha256(b){'
+                        'var K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,'
+                        '3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,'
+                        '3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,'
+                        '2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,'
+                        '666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,'
+                        '2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,'
+                        '430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,'
+                        '1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];'
+                        'var H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];'
+                        'var l=b.length,bit=l*8,pad=new Uint8Array(((l+9+63)&~63));pad.set(b);pad[l]=0x80;'
+                        'var dv=new DataView(pad.buffer);dv.setUint32(pad.length-4,bit>>>0,false);dv.setUint32(pad.length-8,Math.floor(bit/4294967296),false);'
+                        'var w=new Uint32Array(64);'
+                        'for(var o=0;o<pad.length;o+=64){for(var i=0;i<16;i++)w[i]=dv.getUint32(o+i*4,false);'
+                        'for(var i=16;i<64;i++){var s0=rotr(7,w[i-15])^rotr(18,w[i-15])^(w[i-15]>>>3);var s1=rotr(17,w[i-2])^rotr(19,w[i-2])^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}'
+                        'var a=H[0],c=H[1],d=H[2],e=H[3],f=H[4],g2=H[5],h=H[6],m=H[7];'
+                        'for(var i=0;i<64;i++){var S1=rotr(6,f)^rotr(11,f)^rotr(25,f);var ch=(f&g2)^((~f)&h);var t1=(m+S1+ch+K[i]+w[i])>>>0;'
+                        'var S0=rotr(2,a)^rotr(13,a)^rotr(22,a);var maj=(a&c)^(a&d)^(c&d);var t2=(S0+maj)>>>0;'
+                        'm=h;h=g2;g2=f;f=(e+t1)>>>0;e=d;d=c;c=a;a=(t1+t2)>>>0;}'
+                        'H[0]=(H[0]+a)>>>0;H[1]=(H[1]+c)>>>0;H[2]=(H[2]+d)>>>0;H[3]=(H[3]+e)>>>0;H[4]=(H[4]+f)>>>0;H[5]=(H[5]+g2)>>>0;H[6]=(H[6]+h)>>>0;H[7]=(H[7]+m)>>>0;}'
+                        'var out=new Uint8Array(32),odv=new DataView(out.buffer);for(var i=0;i<8;i++)odv.setUint32(i*4,H[i],false);return out;}'
+                        'var nodes=document.querySelectorAll("script[data-e2e=\\"1\\"]");'
+                        'var dec=new TextDecoder();'
+                        'nodes.forEach(function(el){'
+                        'var idx=parseInt(el.getAttribute("data-i")||"0",10);'
+                        'var bin=atob(el.getAttribute("data-p")||"");'
+                        'var buf=new Uint8Array(bin.length);'
+                        'var seed=new Uint8Array(40);seed.set(k,0);'
+                        'var sdv=new DataView(seed.buffer);sdv.setUint32(32,idx,false);'
+                        'for(var pos=0,ctr=0;pos<bin.length;ctr++){'
+                        'sdv.setUint32(36,ctr,false);var ks=sha256(seed);var ch=Math.min(32,bin.length-pos);'
+                        'for(var j=0;j<ch;j++)buf[pos+j]=bin.charCodeAt(pos+j)^ks[j];pos+=ch;}'
+                        'var sc=document.createElement("script");'
+                        f'sc.setAttribute("nonce","{nonce_val}");'
+                        'sc.textContent=dec.decode(buf);'
+                        'el.parentNode.replaceChild(sc,el);'
+                        '});'
+                        '})();</script>'
+                    )
+                    shielded_html = shielded_html.replace('</body>', loader + '</body>', 1)
+                    response.set_data(shielded_html)
+        except Exception as _e2e_err:
+            print(f"[E2E Shield] skip: {_e2e_err}")
+
     # Sem cache em rotas de API (dados sensiveis)
     if request.path.startswith('/api/'):
         response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
@@ -4434,11 +4524,23 @@ def api_admin_events():
             "visits": sum(1 for e in deduped if e["type"] in ("PAGE_ENTRY", "PAGE_EXIT"))
         }
 
+        vault_locked = (role == "supreme_admin" and not _is_master_unlocked(request, admin_id))
+        if vault_locked:
+            masked_events = []
+            for ev in final_events:
+                masked_events.append({
+                    **ev,
+                    "ip": "🔒 •••.•••.•••",
+                    "data": {"encrypted": True, "masked": "Desbloqueie com a chave secreta"},
+                })
+            final_events = masked_events
+
         return jsonify({
             "ok": True,
             "events": final_events,
             "count": len(final_events),
-            "counts": counts
+            "counts": counts,
+            "vault_locked": vault_locked,
         })
     except Exception as e:
         return jsonify({"ok": False, "error": str(e), "events": [], "count": 0, "counts": {}}), 500
@@ -5501,6 +5603,68 @@ def api_admin_supreme_full_overview():
 
     return jsonify({"ok": True, **overview})
 
+
+def _make_unlock_token(admin_id: int, ttl: int = 7200) -> str:
+    exp = int(time.time()) + ttl
+    payload = f"{int(admin_id)}:{exp}"
+    sig = hmac.new(
+        os.environ.get("SECRET_KEY", "OLPG_MASTER_UNLOCK_HMAC_2026").encode(),
+        payload.encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"{payload}:{sig}"
+
+def _is_master_unlocked(req, admin_id: int) -> bool:
+    tok = (req.headers.get("X-Vault-Unlock") or req.cookies.get("vault_unlock") or "").strip()
+    if not tok or ":" not in tok:
+        return False
+    parts = tok.split(":")
+    if len(parts) != 3:
+        return False
+    uid_s, exp_s, sig = parts
+    try:
+        if int(uid_s) != int(admin_id) or int(exp_s) < int(time.time()):
+            return False
+    except Exception:
+        return False
+    expected = hmac.new(
+        os.environ.get("SECRET_KEY", "OLPG_MASTER_UNLOCK_HMAC_2026").encode(),
+        f"{uid_s}:{exp_s}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    return hmac.compare_digest(sig, expected)
+
+@app.route('/api/admin/supreme/unlock-logs', methods=['POST'])
+def api_admin_supreme_unlock_logs():
+    """Desbloqueia logs e dados criptografados apenas com a chave secreta mestre."""
+    admin_id, role = verify_admin_access(request)
+    if not admin_id or role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito ao Admin Supremo"}), 403
+    data = request.json or {}
+    key = str(data.get("key") or "").strip()
+    if not (VAULT_AVAILABLE and credential_vault.verify_master_unlock_key(key)):
+        _log("SECURITY_ALERT_INVALID_MASTER_KEY", "vault", {"admin_id": admin_id, "ip": _user_ip()})
+        return jsonify({"ok": False, "error": "Chave secreta inválida."}), 403
+    tok = _make_unlock_token(admin_id)
+    res = jsonify({"ok": True, "unlock_token": tok, "expires_in": 7200})
+    res.set_cookie("vault_unlock", tok, max_age=7200, httponly=True, samesite="Lax")
+    return res
+
+@app.route('/api/admin/supreme/lock-logs', methods=['POST'])
+def api_admin_supreme_lock_logs():
+    admin_id, role = verify_admin_access(request)
+    if not admin_id or role != "supreme_admin":
+        return jsonify({"ok": False, "error": "Acesso restrito"}), 403
+    res = jsonify({"ok": True})
+    res.delete_cookie("vault_unlock")
+    return res
+
+@app.route('/api/admin/supreme/unlock-status', methods=['GET'])
+def api_admin_supreme_unlock_status():
+    admin_id, role = verify_admin_access(request)
+    if not admin_id or role != "supreme_admin":
+        return jsonify({"ok": False, "unlocked": False}), 403
+    return jsonify({"ok": True, "unlocked": _is_master_unlocked(request, admin_id)})
 
 @app.route('/api/admin/heartbeat', methods=['POST', 'GET'])
 def api_admin_heartbeat():
