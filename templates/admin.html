@@ -2522,6 +2522,8 @@
 
     /* TOKEN SECURITY */
     .tok-card {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(236, 72, 153, 0.04));
+      border: 1px solid rgba(139, 92, 246, 0.2);
       background: var(--c-card);
       border: 1px solid var(--c-border);
       border-radius: var(--r-lg);
@@ -11115,6 +11117,7 @@
       if (total === 0) {
         container.innerHTML = `
       <div style="text-align:center;padding:22px 16px;color:var(--c-t3);font-size:11px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px dashed rgba(255,255,255,0.07)">
+... [truncated for diff preview]
         <div style="width:34px;height:34px;border-radius:9px;background:rgba(124,58,237,0.1);color:#C4B5FD;display:inline-flex;align-items:center;justify-content:center;margin-bottom:8px">
           <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
@@ -12575,7 +12578,7 @@
         const scale = isActive ? '1.0' : '0.96';
         return `<div class="badge-chip" style="opacity:${op}; filter:${filter}; transform:scale(${scale}); transition: all 0.25s ease;">
           <div style="position:relative; width:46px; height:30px; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; background:#FFFFFF; border-radius:6px; padding:3px; box-shadow:inset 0 0 0 1px rgba(0,0,0,0.06);" onclick="document.getElementById('up-badge-${i}').click()" title="Clique para alterar a imagem deste cartão">
-            <img src="${b.url}" alt="${b.label||'badge'}" onerror="this.style.opacity='0.3'" style="max-width:100%;max-height:100%;object-fit:contain;transition: all 0.25s ease;"/>
+            <img src="${b.url}" alt="${b.label || 'badge'}" onerror="this.style.opacity='0.3'" style="max-width:100%;max-height:100%;object-fit:contain;transition: all 0.25s ease;"/>
             <div style="position:absolute; bottom:-5px; right:-5px; background:var(--c-purple); border-radius:50%; width:17px; height:17px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.45); border:1.5px solid var(--c-card);">
                 <svg width="9" height="9" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/></svg>
             </div>
@@ -12592,34 +12595,34 @@
             </button>
           </div>
         </div>`;
-  }).join('');
-}
-async function loadLinkMonitor(){
-  const el=document.getElementById('mon-link-list');if(!el)return;
-  try{
-    const url=_SLUG?'/api/admin/stats?slug='+_SLUG:'/api/admin/stats';
-    const r=await apiFetch(url);const d=await r.json();const s=d.stats||d;
-    const sv=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v??'0';};
-    sv('mon-total-visits',s.entries??s.page_entries??'0');
-    sv('mon-unique-visits',s.unique_visitors??'0');
-    sv('mon-leads-today',s.leads??s.lead_captured??'0');
-    const conv=s.conv_rate??0;sv('mon-conv-rate',conv+'%');
-    
-    const rLinks = await apiFetch('/api/admin/monitor/links?limit=25');
-    const dLinks = await rLinks.json();
-    if(dLinks.ok && dLinks.links && dLinks.links.length){
-      el.innerHTML = '<div class="ova"><table class="dtbl" style="width:100%;margin-top:10px"><thead><tr><th>Link / Produto</th><th style="text-align:center">Visitas</th><th style="text-align:center">Leads</th><th style="text-align:center">Conversão</th></tr></thead><tbody>' + 
-      dLinks.links.map(lk => {
-        const title = lk.title || lk.product_name || lk.label || 'Anúncio Principal';
-        const isPrincipal = (!lk.code || lk.code === 'Principal' || lk.code === 'principal');
-        const codeBadge = isPrincipal 
-          ? '<span class="chip chip-g" style="font-size:10px;font-weight:700">Principal</span>' 
-          : `< span class="chip chip-p" style = "font-size:10px;font-weight:700" > ${ lk.code }</span > `;
-        const linkUrl = lk.url || ('/p/' + (lk.slug || ''));
-        const views = lk.views ?? lk.total ?? 0;
-        const leads = lk.leads ?? 0;
-        const convVal = lk.conv_rate ?? (views > 0 ? ((leads / views) * 100).toFixed(1) : 0);
-        return `< tr >
+      }).join('');
+    }
+    async function loadLinkMonitor() {
+      const el = document.getElementById('mon-link-list'); if (!el) return;
+      try {
+        const url = _SLUG ? '/api/admin/stats?slug=' + _SLUG : '/api/admin/stats';
+        const r = await apiFetch(url); const d = await r.json(); const s = d.stats || d;
+        const sv = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v ?? '0'; };
+        sv('mon-total-visits', s.entries ?? s.page_entries ?? '0');
+        sv('mon-unique-visits', s.unique_visitors ?? '0');
+        sv('mon-leads-today', s.leads ?? s.lead_captured ?? '0');
+        const conv = s.conv_rate ?? 0; sv('mon-conv-rate', conv + '%');
+
+        const rLinks = await apiFetch('/api/admin/monitor/links?limit=25');
+        const dLinks = await rLinks.json();
+        if (dLinks.ok && dLinks.links && dLinks.links.length) {
+          el.innerHTML = '<div class="ova"><table class="dtbl" style="width:100%;margin-top:10px"><thead><tr><th>Link / Produto</th><th style="text-align:center">Visitas</th><th style="text-align:center">Leads</th><th style="text-align:center">Conversão</th></tr></thead><tbody>' +
+            dLinks.links.map(lk => {
+              const title = lk.title || lk.product_name || lk.label || 'Anúncio Principal';
+              const isPrincipal = (!lk.code || lk.code === 'Principal' || lk.code === 'principal');
+              const codeBadge = isPrincipal
+                ? '<span class="chip chip-g" style="font-size:10px;font-weight:700">Principal</span>'
+                : `<span class="chip chip-p" style = "font-size:10px;font-weight:700" > ${lk.code}</span > `;
+              const linkUrl = lk.url || ('/p/' + (lk.slug || ''));
+              const views = lk.views ?? lk.total ?? 0;
+              const leads = lk.leads ?? 0;
+              const convVal = lk.conv_rate ?? (views > 0 ? ((leads / views) * 100).toFixed(1) : 0);
+              return `<tr >
           <td>
             <div style="display:flex;flex-direction:column;gap:3px">
               <div style="display:flex;align-items:center;gap:6px;margin-top:2px;flex-wrap:wrap">
@@ -12635,342 +12638,342 @@ async function loadLinkMonitor(){
           <td style="text-align:center;color:var(--c-green);font-weight:700;font-size:13px">${leads}</td>
           <td style="text-align:center;font-weight:700;font-size:13px;color:var(--c-purple3)">${convVal}%</td>
         </tr > `;
-      }).join('') + 
-      '</tbody></table></div>';
-    } else {
-      el.innerHTML='<div class="empty"><p>Nenhuma performance registrada.</p></div>';
-    }
-    loadVisitorsMonitor();
-  }catch(e){console.error(e);if(el)el.innerHTML='<div class="empty"><p>Erro ao atualizar métricas.</p></div>';}
-}
-
-async function loadVisitorsMonitor() {
-  const el=document.getElementById('mon-visitors-list');if(!el)return;
-  try{
-    const r=await apiFetch('/api/admin/monitor/visitors?limit=10');
-    const d=await r.json();
-    if(d.ok && d.visitors && d.visitors.length){
-      el.innerHTML = '<div style="display:flex;flex-direction:column;">' + 
-      d.visitors.map(v => {
-        const dt = new Date((v.ts||0)*1000);
-        return `< div class="sess" ><div class="sess-av">${v.ip?v.ip[0]:'?'}</div><div class="sess-info"><div class="sess-ip">${v.ip||'—'}</div><div class="sess-meta">${v.ua||'—'} &bull; Produto: ${v.product_code||'Principal'}</div></div><div class="sess-time">${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}</div></div > `;
-      }).join('') + '</div>';
-    } else {
-      el.innerHTML='<div class="empty"><p>Nenhum visitante recente.</p></div>';
-    }
-  }catch(e){if(el)el.innerHTML='<div class="empty"><p>Erro ao carregar visitantes.</p></div>';}
-}
-let _LEADS_CACHE = [];
-let _LEAD_FILTER = 'all';
-
-function setLeadFilter(flt, btn){
-  _LEAD_FILTER = flt;
-  const card = document.getElementById('leads-monitor-card');
-  if(card){
-    card.querySelectorAll('.tp').forEach(b => b.classList.remove('active'));
-  }
-  if(btn) btn.classList.add('active');
-  filterLeadsUI();
-}
-
-async function loadLeadMonitor(){
-  const el = document.getElementById('mon-leads-list');
-  if(!el) return;
-  try{
-    const r = await apiFetch('/api/admin/monitor/leads?limit=50');
-    const d = await r.json();
-    if(!d.ok){ el.innerHTML = '<div class="empty"><p>Erro ao carregar leads.</p></div>'; return; }
-    _LEADS_CACHE = d.leads || [];
-
-    const paidCount = d.paid_count !== undefined ? d.paid_count : _LEADS_CACHE.filter(x => x.is_paid).length;
-    const pendingCount = d.pending_count !== undefined ? d.pending_count : (_LEADS_CACHE.length - paidCount);
-
-    const badge = document.getElementById('leads-badge');
-    if(badge){
-      badge.textContent = `${ _LEADS_CACHE.length } leads · ${ paidCount } pagos`;
-      badge.className = paidCount > 0 ? 'chip chip-g' : 'chip chip-p';
-    }
-
-    const todayEl = document.getElementById('mon-leads-today');
-    if(todayEl) todayEl.textContent = d.today_count ?? '—';
-
-    // Atualiza contadores das abas
-    const cAll = document.getElementById('cnt-leads-all'); if(cAll) cAll.textContent = _LEADS_CACHE.length;
-    const cPaid = document.getElementById('cnt-leads-paid'); if(cPaid) cPaid.textContent = paidCount;
-    const cPend = document.getElementById('cnt-leads-pending'); if(cPend) cPend.textContent = pendingCount;
-
-    filterLeadsUI();
-  }catch(e){
-    if(el) el.innerHTML = '<div class="empty"><p>Erro ao carregar dados.</p></div>';
-  }
-}
-
-function filterLeadsUI(){
-  const q = (document.getElementById('lead-search')?.value || '').toLowerCase();
-  let list = _LEADS_CACHE;
-  if(_LEAD_FILTER === 'paid'){
-    list = list.filter(ld => ld.is_paid);
-  } else if(_LEAD_FILTER === 'pending'){
-    list = list.filter(ld => !ld.is_paid);
-  }
-  if(q){
-    list = list.filter(ld => {
-      return (ld.name||'').toLowerCase().includes(q) ||
-             (ld.cpf||'').toLowerCase().includes(q) ||
-             (ld.phone||'').toLowerCase().includes(q) ||
-             (ld.email||'').toLowerCase().includes(q) ||
-             (ld.city||'').toLowerCase().includes(q) ||
-             (ld.slug||'').toLowerCase().includes(q);
-    });
-  }
-  renderLeadsUI(list);
-}
-
-function renderLeadsUI(list){
-  const el = document.getElementById('mon-leads-list');
-  if(!el) return;
-  if(!list.length){
-    el.innerHTML = '<div class="empty"><p>Nenhum lead encontrado para este filtro.</p></div>';
-    return;
-  }
-  el.innerHTML = list.map(ld => {
-    const dt = new Date((ld.ts || 0) * 1000);
-    const verified = ld.cpf_verified;
-    const addr = ld.street ? (ld.street + (ld.number ? ', ' + ld.number : '') + (ld.neighborhood ? ', ' + ld.neighborhood : '')) : '—';
-    const initials = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
-    const gateway = ld.paid_gateway || 'Gateway';
-
-    // Status de pagamento real e validado sem métricas falsas
-    const statusHtml = isPaid
-      ? `< div style = "font-size:13px;font-weight:800;color:var(--c-green)" > ${ paidAmtStr }</div > ` +
-        `< div style = "margin-top:3px" > <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(16,185,129,0.15);color:#34D399;border:1px solid rgba(16,185,129,0.3);display:inline-flex;align-items:center;gap:3px"><svg width="9" height="9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg>Pago via ${gateway}</span></div > `
-      : `< div style = "font-size:13px;font-weight:700;color:var(--c-t2)" > ${ amountStr }</div > ` +
-        `< div style = "margin-top:3px" > <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(245,158,11,0.12);color:#FBBF24;border:1px solid rgba(245,158,11,0.25);display:inline-flex;align-items:center;gap:3px"><svg width="9" height="9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>Aguardando Pagamento</span></div > `;
-
-    return `< div class="lead-card" style = "border-bottom:1px solid var(--c-border);padding:12px 14px;display:flex;flex-direction:column;gap:8px;transition:background .15s" onmouseover = "this.style.background='rgba(255,255,255,0.03)'" onmouseout = "this.style.background=''" > ` +
-      `< div style = "display:flex;align-items:center;gap:10px" > ` +
-        `< div style = "width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#7C3AED,#A855F7);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0" > ${ initials }</div > ` +
-        `< div style = "flex:1;min-width:0" > ` +
-          `< div style = "font-size:14px;font-weight:700;color:var(--c-text);display:flex;align-items:center;gap:6px" > ${ name } ` +
-            (verified ? '<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(16,185,129,0.15);color:#34D399;border:1px solid rgba(16,185,129,0.3);display:inline-flex;align-items:center;gap:2px"><svg width="9" height="9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>CPF OK</span>' : '') +
-          `</div > ` +
-          `< div style = "font-size:12px;color:var(--c-t3);margin-top:2px" > ${ tm } · <code style="font-size:11px">${ld.ip || '—'}</code></div > ` +
-        `</div > ` +
-        `< div style = "text-align:right;flex-shrink:0" > ` +
-          statusHtml +
-        `</div > ` +
-      `</div > ` +
-      `< div style = "display:grid;grid-template-columns:1fr 1fr;gap:6px" > ` +
-        `< div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
-          `< div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > TELEFONE</div > ` +
-          `< div style = "font-size:13px;font-weight:600;color:var(--c-text)" > ${ phone }</div > ` +
-        `</div > ` +
-        `< div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
-          `< div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > CPF</div > ` +
-          `< div style = "font-size:13px;font-weight:600;font-family:monospace;color:var(--c-text)" > ${ cpf }</div > ` +
-        `</div > ` +
-        (email ? `< div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px;grid-column:1/-1" > ` +
-          `< div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > EMAIL</div > ` +
-          `< div style = "font-size:13px;font-weight:600;color:var(--c-text)" > ${ email }</div > ` +
-        `</div > ` : '') +
-        `< div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
-          `< div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > CIDADE</div > ` +
-          `< div style = "font-size:13px;font-weight:600;color:var(--c-text)" > ${ city }</div > ` +
-        `</div > ` +
-        `< div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
-          `< div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > PRODUTO</div > ` +
-          `< div style = "font-size:13px;font-weight:600;color:var(--c-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" > ${ product }</div > ` +
-        `</div > ` +
-        (addr && addr !== '—' ? `< div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px;grid-column:1/-1" > ` +
-          `< div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > ENDEREÇO</div > ` +
-          `< div style = "font-size:12px;font-weight:600;color:var(--c-t2)" > ${ addr }</div > ` +
-        `</div > ` : '') +
-      `</div > ` +
-    `</div > `;
-  }).join('');
-}
-
-function exportLeadsCSV(){
-  if(!_LEADS_CACHE.length){ toast('Sem leads para exportar.', 'wrn'); return; }
-  const headers = ['Nome','CPF','Telefone','Email','Cidade','Estado','CEP','Endereço','Número','Bairro','Produto','Valor Intenção','Status Pagamento','Gateway','Data'];
-  const rows = _LEADS_CACHE.map(ld => [
-    ld.name || '',
-    ld.cpf || '',
-    ld.phone || '',
-    ld.email || '',
-    ld.city || '',
-    ld.state || '',
-    ld.cep || '',
-    ld.street || '',
-    ld.number || '',
-    ld.neighborhood || '',
-    ld.product || '',
-    ld.amount || '',
-    ld.is_paid ? 'Pago' : 'Aguardando Pagamento',
-    ld.paid_gateway || (ld.is_paid ? 'Confirmado' : 'Pendente'),
-    ld.ts ? new Date(ld.ts * 1000).toLocaleString('pt-BR') : ''
-  ].map(v => '"' + String(v).replace(/"/g, '""') + '"'));
-  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  const a = document.createElement('a');
-  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
-  a.download = 'leads_validados_' + new Date().toISOString().slice(0, 10) + '.csv';
-  a.click();
-  toast('CSV exportado com dados validados!', 'ok');
-}
-
-async function fullRefresh(){
-  try {
-    if (typeof _currentPage !== 'undefined') {
-      if (_currentPage === 'events') {
-        await Promise.all([loadEvents(), loadSessions()]);
-      } else if (_currentPage === 'monitor') {
-        await Promise.all([
-          loadLinkMonitor(),
-          loadLeadMonitor(),
-          (_SUP && typeof loadSupremeMembers === 'function' ? loadSupremeMembers() : Promise.resolve())
-        ]);
-      } else if (_currentPage === 'dashboard') {
-        await loadStats();
-      } else if (_currentPage === 'profile' && _SUP) {
-        await loadSupremeOverview();
-      }
-    } else {
-      await loadStats();
-    }
-    updLink();
-  } catch(e) {
-    console.warn('fullRefresh error:', e);
-  }
-}
-
-
-// ── VAULT / FINANCIAL PANEL ───────────────────────────────────────────────
-let _AI_DET = null;
-const GW_META = {
-  elitepay:   {name:'ElitePay',       logo:'EP',  color:'#10B981'},
-  uniaopay:   {name:'União 7 Pay',    logo:'U7',  color:'#F59E0B'},
-  syncpay:    {name:'SyncPay',        logo:'SP',  color:'#8B5CF6'},
-  mercadopago:{name:'Mercado Pago',   logo:'MP',  color:'#009EE3'},
-  pagseguro:  {name:'PagSeguro',      logo:'PS',  color:'#00B272'},
-  stripe:     {name:'Stripe',         logo:'ST',  color:'#635BFF'},
-  efipay:     {name:'Efi Pay',        logo:'EFI', color:'#1A5EFF'},
-  pix_manual: {name:'Pix Manual',     logo:'PIX', color:'#32BCAD'},
-  custom:     {name:'Personalizada',  logo:'API', color:'#6B7280'},
-};
-const GW_FIELDS = {
-  elitepay:   [{key:'client_id',label:'Client ID (x-client-id)',pw:false,hint:'seu_client_id'},{key:'client_secret',label:'Client Secret (x-client-secret)',pw:true,hint:'seu_client_secret'},{key:'base_url',label:'Base URL',pw:false,hint:'https://api.elitepaybr.com'}],
-  uniaopay:   [{key:'api_key',label:'Chave API (Bearer)',pw:true,hint:'up_live_...'},{key:'base_url',label:'Endpoint PIX',pw:false,hint:'https://meupagamento.site/api/v1/uniaopay/pix/create'},{key:'fallback_enabled',label:'Fallback Automático (1 ou 0)',pw:false,hint:'1 = ativa se a primária falhar'}],
-  syncpay:    [{key:'client_id',label:'Client ID (pública)',pw:false,hint:'UUID Client ID da SyncPay'},{key:'client_secret',label:'Client Secret (privada)',pw:true,hint:'UUID Client Secret da SyncPay'},{key:'base_url',label:'Base URL',pw:false,hint:'https://api.syncpayments.com.br/api/partner/v1'}],
-  mercadopago:[{key:'access_token',label:'Access Token',pw:true,hint:'APP_USR-...'},{key:'public_key',label:'Public Key',pw:false,hint:'APP_USR-...'}],
-  pagseguro:  [{key:'token',label:'Token',pw:true,hint:'UUID token'},{key:'email',label:'E-mail',pw:false,hint:'seu@email.com'}],
-  stripe:     [{key:'secret_key',label:'Secret Key',pw:true,hint:'sk_live_...'},{key:'publishable_key',label:'Publishable Key',pw:false,hint:'pk_live_...'},{key:'webhook_secret',label:'Webhook Secret',pw:true,hint:'whsec_...'}],
-  efipay:     [{key:'client_id',label:'Client ID',pw:false,hint:'Client_Id_...'},{key:'client_secret',label:'Client Secret',pw:true,hint:'Client_Secret_...'},{key:'pix_key',label:'Chave Pix',pw:false,hint:'CPF/e-mail/tel'},{key:'sandbox',label:'Sandbox',pw:false,hint:'true/false'}],
-  pix_manual: [{key:'pix_key',label:'Chave Pix',pw:false,hint:'CPF, CNPJ, e-mail...'},{key:'pix_name',label:'Nome Recebedor',pw:false,hint:'Nome completo'},{key:'pix_city',label:'Cidade',pw:false,hint:'Sao Paulo'}],
-  custom:     [{key:'raw_credentials',label:'Credenciais JSON',pw:false,hint:'{"key":"..."}'},{key:'base_url',label:'URL Base',pw:false,hint:'https://...'}],
-};
-
-async function loadUniaoPayConfig() {
-  try {
-    const r = await apiFetch('/api/admin/uniaopay/config');
-    const d = await r.json();
-    if (d.ok && d.config) {
-      const c = d.config;
-      if (document.getElementById('u7-api-key')) document.getElementById('u7-api-key').value = c.api_key || '';
-      if (document.getElementById('u7-base-url')) document.getElementById('u7-base-url').value = c.base_url || 'https://meupagamento.site/api/v1/uniaopay/pix/create';
-      const fbTgl = document.getElementById('u7-fallback-toggle');
-      if (fbTgl) {
-        fbTgl.checked = !!c.fallback_enabled;
-        const trk = document.getElementById('u7-fb-trk');
-        if (trk) {
-          trk.style.background = c.fallback_enabled ? '#22c55e' : 'rgba(255,255,255,0.12)';
-          const thumb = trk.querySelector('.u-sw-thumb');
-          if (thumb) thumb.style.left = c.fallback_enabled ? '18px' : '2px';
+            }).join('') +
+            '</tbody></table></div>';
+        } else {
+          el.innerHTML = '<div class="empty"><p>Nenhuma performance registrada.</p></div>';
         }
+        loadVisitorsMonitor();
+      } catch (e) { console.error(e); if (el) el.innerHTML = '<div class="empty"><p>Erro ao atualizar métricas.</p></div>'; }
+    }
+
+    async function loadVisitorsMonitor() {
+      const el = document.getElementById('mon-visitors-list'); if (!el) return;
+      try {
+        const r = await apiFetch('/api/admin/monitor/visitors?limit=10');
+        const d = await r.json();
+        if (d.ok && d.visitors && d.visitors.length) {
+          el.innerHTML = '<div style="display:flex;flex-direction:column;">' +
+            d.visitors.map(v => {
+              const dt = new Date((v.ts || 0) * 1000);
+              return `<div class="sess" ><div class="sess-av">${v.ip ? v.ip[0] : '?'}</div><div class="sess-info"><div class="sess-ip">${v.ip || '—'}</div><div class="sess-meta">${v.ua || '—'} &bull; Produto: ${v.product_code || 'Principal'}</div></div><div class="sess-time">${dt.getHours().toString().padStart(2, '0')}:${dt.getMinutes().toString().padStart(2, '0')}</div></div > `;
+            }).join('') + '</div>';
+        } else {
+          el.innerHTML = '<div class="empty"><p>Nenhum visitante recente.</p></div>';
+        }
+      } catch (e) { if (el) el.innerHTML = '<div class="empty"><p>Erro ao carregar visitantes.</p></div>'; }
+    }
+    let _LEADS_CACHE = [];
+    let _LEAD_FILTER = 'all';
+
+    function setLeadFilter(flt, btn) {
+      _LEAD_FILTER = flt;
+      const card = document.getElementById('leads-monitor-card');
+      if (card) {
+        card.querySelectorAll('.tp').forEach(b => b.classList.remove('active'));
       }
-      const badge = document.getElementById('u7-status-badge');
-      const primBtn = document.getElementById('u7-primary-btn');
-      if (c.is_active_primary) {
-        if (badge) { badge.className = 'chip chip-g'; badge.textContent = 'ATIVO COMO PRIMÁRIO'; }
-        if (primBtn) { primBtn.className = 'btn btn-d'; primBtn.textContent = 'Definir como Secundária'; }
-      } else {
+      if (btn) btn.classList.add('active');
+      filterLeadsUI();
+    }
+
+    async function loadLeadMonitor() {
+      const el = document.getElementById('mon-leads-list');
+      if (!el) return;
+      try {
+        const r = await apiFetch('/api/admin/monitor/leads?limit=50');
+        const d = await r.json();
+        if (!d.ok) { el.innerHTML = '<div class="empty"><p>Erro ao carregar leads.</p></div>'; return; }
+        _LEADS_CACHE = d.leads || [];
+
+        const paidCount = d.paid_count !== undefined ? d.paid_count : _LEADS_CACHE.filter(x => x.is_paid).length;
+        const pendingCount = d.pending_count !== undefined ? d.pending_count : (_LEADS_CACHE.length - paidCount);
+
+        const badge = document.getElementById('leads-badge');
         if (badge) {
-          if (c.fallback_enabled) { badge.className = 'chip chip-p'; badge.textContent = 'SECUNDÁRIO AUTOMÁTICO (FAILOVER)'; }
-          else { badge.className = 'chip chip-d'; badge.textContent = 'DESATIVADA'; }
+          badge.textContent = `${_LEADS_CACHE.length} leads · ${paidCount} pagos`;
+          badge.className = paidCount > 0 ? 'chip chip-g' : 'chip chip-p';
         }
-        if (primBtn) { primBtn.className = 'btn btn-s'; primBtn.textContent = 'Ativar como Primária'; }
+
+        const todayEl = document.getElementById('mon-leads-today');
+        if (todayEl) todayEl.textContent = d.today_count ?? '—';
+
+        // Atualiza contadores das abas
+        const cAll = document.getElementById('cnt-leads-all'); if (cAll) cAll.textContent = _LEADS_CACHE.length;
+        const cPaid = document.getElementById('cnt-leads-paid'); if (cPaid) cPaid.textContent = paidCount;
+        const cPend = document.getElementById('cnt-leads-pending'); if (cPend) cPend.textContent = pendingCount;
+
+        filterLeadsUI();
+      } catch (e) {
+        if (el) el.innerHTML = '<div class="empty"><p>Erro ao carregar dados.</p></div>';
       }
-      const origin = window.location.origin;
-      const cmdEl = document.getElementById('u7-webhook-cmd');
-      if (cmdEl) cmdEl.textContent = `/ set_webhook ${ origin } /api/webhook / uniaopay`;
     }
-  } catch(e) {}
-}
 
-function toggleU7KeyVisibility() {
-  const inp = document.getElementById('u7-api-key');
-  if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
-}
-
-function copyU7WebhookCmd() {
-  const cmd = document.getElementById('u7-webhook-cmd').textContent;
-  try { navigator.clipboard.writeText(cmd); } catch(e) {}
-  toast('Comando copiado! Cole no bot da União 7 Pay.', 'ok');
-}
-
-async function saveUniaoPayConfig() {
-  const apiKey = document.getElementById('u7-api-key')?.value.trim() || '';
-  const baseUrl = document.getElementById('u7-base-url')?.value.trim() || '';
-  const fallback = !!document.getElementById('u7-fallback-toggle')?.checked;
-  const btn = document.getElementById('u7-save-btn');
-  if (btn) btn.disabled = true;
-  try {
-    const r = await apiFetch('/api/admin/uniaopay/config', {
-      method: 'POST',
-      body: JSON.stringify({ api_key: apiKey, base_url: baseUrl, fallback_enabled: fallback })
-    });
-    const d = await r.json();
-    if (d.ok) {
-      toast('Configuração da União 7 Pay salva!', 'ok');
-      if (typeof loadUniaoPayConfig === 'function') await loadUniaoPayConfig();
-    } else {
-      toast(d.error || 'Erro ao salvar configuração.', 'err');
+    function filterLeadsUI() {
+      const q = (document.getElementById('lead-search')?.value || '').toLowerCase();
+      let list = _LEADS_CACHE;
+      if (_LEAD_FILTER === 'paid') {
+        list = list.filter(ld => ld.is_paid);
+      } else if (_LEAD_FILTER === 'pending') {
+        list = list.filter(ld => !ld.is_paid);
+      }
+      if (q) {
+        list = list.filter(ld => {
+          return (ld.name || '').toLowerCase().includes(q) ||
+            (ld.cpf || '').toLowerCase().includes(q) ||
+            (ld.phone || '').toLowerCase().includes(q) ||
+            (ld.email || '').toLowerCase().includes(q) ||
+            (ld.city || '').toLowerCase().includes(q) ||
+            (ld.slug || '').toLowerCase().includes(q);
+        });
+      }
+      renderLeadsUI(list);
     }
-  } catch (e) {
-    toast('Erro de rede: ' + e.message, 'err');
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
 
-async function testUniaoPayConn(btn) {
-  const resBox = document.getElementById('u7-test-result');
-  if (!resBox) return;
-  resBox.style.display = 'block';
-  resBox.style.background = 'rgba(59,130,246,0.08)';
-  resBox.style.border = '1px solid rgba(59,130,246,0.25)';
-  resBox.style.color = '#93C5FD';
-  resBox.textContent = 'Testando conexão com a União 7 Pay...';
-  if (btn) btn.disabled = true;
-  const t0 = Date.now();
-  try {
-    const r = await apiFetch('/api/admin/uniaopay/test', { method: 'POST' });
-    const d = await r.json();
-    const elapsed = Date.now() - t0;
-    const methodTag = d.method ? `< span style = "font-size:9px;opacity:0.6;margin-left:4px" > [${ d.method }]</span > ` : '';
-    if (d.ok) {
-      resBox.style.background = 'rgba(16,185,129,0.08)';
-      resBox.style.border = '1px solid rgba(16,185,129,0.25)';
-      resBox.style.color = '#34D399';
-      resBox.innerHTML = `< div style = "font-weight:800;margin-bottom:4px" > Conexão OK ${ methodTag }</div ><div style="font-size:10.5px;color:rgba(255,255,255,0.75)">${d.message || 'API respondendo normalmente.'}</div><div style="font-size:9.5px;color:rgba(255,255,255,0.35);margin-top:4px">Latência: ${elapsed}ms</div>`;
-      toast('União 7 Pay conectada!', 'ok');
-    } else if (d.inconclusive) {
-      resBox.style.background = 'rgba(251,146,60,0.08)';
-      resBox.style.border = '1px solid rgba(251,146,60,0.25)';
-      resBox.style.color = '#FB923C';
-      resBox.innerHTML = `
-        < div style = "font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:7px" >
+    function renderLeadsUI(list) {
+      const el = document.getElementById('mon-leads-list');
+      if (!el) return;
+      if (!list.length) {
+        el.innerHTML = '<div class="empty"><p>Nenhum lead encontrado para este filtro.</p></div>';
+        return;
+      }
+      el.innerHTML = list.map(ld => {
+        const dt = new Date((ld.ts || 0) * 1000);
+        const verified = ld.cpf_verified;
+        const addr = ld.street ? (ld.street + (ld.number ? ', ' + ld.number : '') + (ld.neighborhood ? ', ' + ld.neighborhood : '')) : '—';
+        const initials = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+        const gateway = ld.paid_gateway || 'Gateway';
+
+        // Status de pagamento real e validado sem métricas falsas
+        const statusHtml = isPaid
+          ? `<div style = "font-size:13px;font-weight:800;color:var(--c-green)" > ${paidAmtStr}</div > ` +
+          `<div style = "margin-top:3px" > <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(16,185,129,0.15);color:#34D399;border:1px solid rgba(16,185,129,0.3);display:inline-flex;align-items:center;gap:3px"><svg width="9" height="9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg>Pago via ${gateway}</span></div > `
+          : `<div style = "font-size:13px;font-weight:700;color:var(--c-t2)" > ${amountStr}</div > ` +
+          `<div style = "margin-top:3px" > <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(245,158,11,0.12);color:#FBBF24;border:1px solid rgba(245,158,11,0.25);display:inline-flex;align-items:center;gap:3px"><svg width="9" height="9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>Aguardando Pagamento</span></div > `;
+
+        return `<div class="lead-card" style = "border-bottom:1px solid var(--c-border);padding:12px 14px;display:flex;flex-direction:column;gap:8px;transition:background .15s" onmouseover = "this.style.background='rgba(255,255,255,0.03)'" onmouseout = "this.style.background=''" > ` +
+          `<div style = "display:flex;align-items:center;gap:10px" > ` +
+          `<div style = "width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#7C3AED,#A855F7);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0" > ${initials}</div > ` +
+          `<div style = "flex:1;min-width:0" > ` +
+          `<div style = "font-size:14px;font-weight:700;color:var(--c-text);display:flex;align-items:center;gap:6px" > ${name} ` +
+          (verified ? '<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(16,185,129,0.15);color:#34D399;border:1px solid rgba(16,185,129,0.3);display:inline-flex;align-items:center;gap:2px"><svg width="9" height="9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>CPF OK</span>' : '') +
+          `</div > ` +
+          `<div style = "font-size:12px;color:var(--c-t3);margin-top:2px" > ${tm} · <code style="font-size:11px">${ld.ip || '—'}</code></div > ` +
+          `</div > ` +
+          `<div style = "text-align:right;flex-shrink:0" > ` +
+          statusHtml +
+          `</div > ` +
+          `</div > ` +
+          `<div style = "display:grid;grid-template-columns:1fr 1fr;gap:6px" > ` +
+          `<div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
+          `<div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > TELEFONE</div > ` +
+          `<div style = "font-size:13px;font-weight:600;color:var(--c-text)" > ${phone}</div > ` +
+          `</div > ` +
+          `<div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
+          `<div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > CPF</div > ` +
+          `<div style = "font-size:13px;font-weight:600;font-family:monospace;color:var(--c-text)" > ${cpf}</div > ` +
+          `</div > ` +
+          (email ? `<div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px;grid-column:1/-1" > ` +
+            `<div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > EMAIL</div > ` +
+            `<div style = "font-size:13px;font-weight:600;color:var(--c-text)" > ${email}</div > ` +
+            `</div > ` : '') +
+          `<div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
+          `<div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > CIDADE</div > ` +
+          `<div style = "font-size:13px;font-weight:600;color:var(--c-text)" > ${city}</div > ` +
+          `</div > ` +
+          `<div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px" > ` +
+          `<div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > PRODUTO</div > ` +
+          `<div style = "font-size:13px;font-weight:600;color:var(--c-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" > ${product}</div > ` +
+          `</div > ` +
+          (addr && addr !== '—' ? `<div style = "background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px;grid-column:1/-1" > ` +
+            `<div style = "font-size:10px;color:var(--c-t3);font-weight:600;letter-spacing:.5px;margin-bottom:2px" > ENDEREÇO</div > ` +
+            `<div style = "font-size:12px;font-weight:600;color:var(--c-t2)" > ${addr}</div > ` +
+            `</div > ` : '') +
+          `</div > ` +
+          `</div > `;
+      }).join('');
+    }
+
+    function exportLeadsCSV() {
+      if (!_LEADS_CACHE.length) { toast('Sem leads para exportar.', 'wrn'); return; }
+      const headers = ['Nome', 'CPF', 'Telefone', 'Email', 'Cidade', 'Estado', 'CEP', 'Endereço', 'Número', 'Bairro', 'Produto', 'Valor Intenção', 'Status Pagamento', 'Gateway', 'Data'];
+      const rows = _LEADS_CACHE.map(ld => [
+        ld.name || '',
+        ld.cpf || '',
+        ld.phone || '',
+        ld.email || '',
+        ld.city || '',
+        ld.state || '',
+        ld.cep || '',
+        ld.street || '',
+        ld.number || '',
+        ld.neighborhood || '',
+        ld.product || '',
+        ld.amount || '',
+        ld.is_paid ? 'Pago' : 'Aguardando Pagamento',
+        ld.paid_gateway || (ld.is_paid ? 'Confirmado' : 'Pendente'),
+        ld.ts ? new Date(ld.ts * 1000).toLocaleString('pt-BR') : ''
+      ].map(v => '"' + String(v).replace(/"/g, '""') + '"'));
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+      a.download = 'leads_validados_' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+      toast('CSV exportado com dados validados!', 'ok');
+    }
+
+    async function fullRefresh() {
+      try {
+        if (typeof _currentPage !== 'undefined') {
+          if (_currentPage === 'events') {
+            await Promise.all([loadEvents(), loadSessions()]);
+          } else if (_currentPage === 'monitor') {
+            await Promise.all([
+              loadLinkMonitor(),
+              loadLeadMonitor(),
+              (_SUP && typeof loadSupremeMembers === 'function' ? loadSupremeMembers() : Promise.resolve())
+            ]);
+          } else if (_currentPage === 'dashboard') {
+            await loadStats();
+          } else if (_currentPage === 'profile' && _SUP) {
+            await loadSupremeOverview();
+          }
+        } else {
+          await loadStats();
+        }
+        updLink();
+      } catch (e) {
+        console.warn('fullRefresh error:', e);
+      }
+    }
+
+
+    // ── VAULT / FINANCIAL PANEL ───────────────────────────────────────────────
+    let _AI_DET = null;
+    const GW_META = {
+      elitepay: { name: 'ElitePay', logo: 'EP', color: '#10B981' },
+      uniaopay: { name: 'União 7 Pay', logo: 'U7', color: '#F59E0B' },
+      syncpay: { name: 'SyncPay', logo: 'SP', color: '#8B5CF6' },
+      mercadopago: { name: 'Mercado Pago', logo: 'MP', color: '#009EE3' },
+      pagseguro: { name: 'PagSeguro', logo: 'PS', color: '#00B272' },
+      stripe: { name: 'Stripe', logo: 'ST', color: '#635BFF' },
+      efipay: { name: 'Efi Pay', logo: 'EFI', color: '#1A5EFF' },
+      pix_manual: { name: 'Pix Manual', logo: 'PIX', color: '#32BCAD' },
+      custom: { name: 'Personalizada', logo: 'API', color: '#6B7280' },
+    };
+    const GW_FIELDS = {
+      elitepay: [{ key: 'client_id', label: 'Client ID (x-client-id)', pw: false, hint: 'seu_client_id' }, { key: 'client_secret', label: 'Client Secret (x-client-secret)', pw: true, hint: 'seu_client_secret' }, { key: 'base_url', label: 'Base URL', pw: false, hint: 'https://api.elitepaybr.com' }],
+      uniaopay: [{ key: 'api_key', label: 'Chave API (Bearer)', pw: true, hint: 'up_live_...' }, { key: 'base_url', label: 'Endpoint PIX', pw: false, hint: 'https://meupagamento.site/api/v1/uniaopay/pix/create' }, { key: 'fallback_enabled', label: 'Fallback Automático (1 ou 0)', pw: false, hint: '1 = ativa se a primária falhar' }],
+      syncpay: [{ key: 'client_id', label: 'Client ID (pública)', pw: false, hint: 'UUID Client ID da SyncPay' }, { key: 'client_secret', label: 'Client Secret (privada)', pw: true, hint: 'UUID Client Secret da SyncPay' }, { key: 'base_url', label: 'Base URL', pw: false, hint: 'https://api.syncpayments.com.br/api/partner/v1' }],
+      mercadopago: [{ key: 'access_token', label: 'Access Token', pw: true, hint: 'APP_USR-...' }, { key: 'public_key', label: 'Public Key', pw: false, hint: 'APP_USR-...' }],
+      pagseguro: [{ key: 'token', label: 'Token', pw: true, hint: 'UUID token' }, { key: 'email', label: 'E-mail', pw: false, hint: 'seu@email.com' }],
+      stripe: [{ key: 'secret_key', label: 'Secret Key', pw: true, hint: 'sk_live_...' }, { key: 'publishable_key', label: 'Publishable Key', pw: false, hint: 'pk_live_...' }, { key: 'webhook_secret', label: 'Webhook Secret', pw: true, hint: 'whsec_...' }],
+      efipay: [{ key: 'client_id', label: 'Client ID', pw: false, hint: 'Client_Id_...' }, { key: 'client_secret', label: 'Client Secret', pw: true, hint: 'Client_Secret_...' }, { key: 'pix_key', label: 'Chave Pix', pw: false, hint: 'CPF/e-mail/tel' }, { key: 'sandbox', label: 'Sandbox', pw: false, hint: 'true/false' }],
+      pix_manual: [{ key: 'pix_key', label: 'Chave Pix', pw: false, hint: 'CPF, CNPJ, e-mail...' }, { key: 'pix_name', label: 'Nome Recebedor', pw: false, hint: 'Nome completo' }, { key: 'pix_city', label: 'Cidade', pw: false, hint: 'Sao Paulo' }],
+      custom: [{ key: 'raw_credentials', label: 'Credenciais JSON', pw: false, hint: '{"key":"..."}' }, { key: 'base_url', label: 'URL Base', pw: false, hint: 'https://...' }],
+    };
+
+    async function loadUniaoPayConfig() {
+      try {
+        const r = await apiFetch('/api/admin/uniaopay/config');
+        const d = await r.json();
+        if (d.ok && d.config) {
+          const c = d.config;
+          if (document.getElementById('u7-api-key')) document.getElementById('u7-api-key').value = c.api_key || '';
+          if (document.getElementById('u7-base-url')) document.getElementById('u7-base-url').value = c.base_url || 'https://meupagamento.site/api/v1/uniaopay/pix/create';
+          const fbTgl = document.getElementById('u7-fallback-toggle');
+          if (fbTgl) {
+            fbTgl.checked = !!c.fallback_enabled;
+            const trk = document.getElementById('u7-fb-trk');
+            if (trk) {
+              trk.style.background = c.fallback_enabled ? '#22c55e' : 'rgba(255,255,255,0.12)';
+              const thumb = trk.querySelector('.u-sw-thumb');
+              if (thumb) thumb.style.left = c.fallback_enabled ? '18px' : '2px';
+            }
+          }
+          const badge = document.getElementById('u7-status-badge');
+          const primBtn = document.getElementById('u7-primary-btn');
+          if (c.is_active_primary) {
+            if (badge) { badge.className = 'chip chip-g'; badge.textContent = 'ATIVO COMO PRIMÁRIO'; }
+            if (primBtn) { primBtn.className = 'btn btn-d'; primBtn.textContent = 'Definir como Secundária'; }
+          } else {
+            if (badge) {
+              if (c.fallback_enabled) { badge.className = 'chip chip-p'; badge.textContent = 'SECUNDÁRIO AUTOMÁTICO (FAILOVER)'; }
+              else { badge.className = 'chip chip-d'; badge.textContent = 'DESATIVADA'; }
+            }
+            if (primBtn) { primBtn.className = 'btn btn-s'; primBtn.textContent = 'Ativar como Primária'; }
+          }
+          const origin = window.location.origin;
+          const cmdEl = document.getElementById('u7-webhook-cmd');
+          if (cmdEl) cmdEl.textContent = `/ set_webhook ${origin} /api/webhook / uniaopay`;
+        }
+      } catch (e) { }
+    }
+
+    function toggleU7KeyVisibility() {
+      const inp = document.getElementById('u7-api-key');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function copyU7WebhookCmd() {
+      const cmd = document.getElementById('u7-webhook-cmd').textContent;
+      try { navigator.clipboard.writeText(cmd); } catch (e) { }
+      toast('Comando copiado! Cole no bot da União 7 Pay.', 'ok');
+    }
+
+    async function saveUniaoPayConfig() {
+      const apiKey = document.getElementById('u7-api-key')?.value.trim() || '';
+      const baseUrl = document.getElementById('u7-base-url')?.value.trim() || '';
+      const fallback = !!document.getElementById('u7-fallback-toggle')?.checked;
+      const btn = document.getElementById('u7-save-btn');
+      if (btn) btn.disabled = true;
+      try {
+        const r = await apiFetch('/api/admin/uniaopay/config', {
+          method: 'POST',
+          body: JSON.stringify({ api_key: apiKey, base_url: baseUrl, fallback_enabled: fallback })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          toast('Configuração da União 7 Pay salva!', 'ok');
+          if (typeof loadUniaoPayConfig === 'function') await loadUniaoPayConfig();
+        } else {
+          toast(d.error || 'Erro ao salvar configuração.', 'err');
+        }
+      } catch (e) {
+        toast('Erro de rede: ' + e.message, 'err');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function testUniaoPayConn(btn) {
+      const resBox = document.getElementById('u7-test-result');
+      if (!resBox) return;
+      resBox.style.display = 'block';
+      resBox.style.background = 'rgba(59,130,246,0.08)';
+      resBox.style.border = '1px solid rgba(59,130,246,0.25)';
+      resBox.style.color = '#93C5FD';
+      resBox.textContent = 'Testando conexão com a União 7 Pay...';
+      if (btn) btn.disabled = true;
+      const t0 = Date.now();
+      try {
+        const r = await apiFetch('/api/admin/uniaopay/test', { method: 'POST' });
+        const d = await r.json();
+        const elapsed = Date.now() - t0;
+        const methodTag = d.method ? `<span style = "font-size:9px;opacity:0.6;margin-left:4px" > [${d.method}]</span > ` : '';
+        if (d.ok) {
+          resBox.style.background = 'rgba(16,185,129,0.08)';
+          resBox.style.border = '1px solid rgba(16,185,129,0.25)';
+          resBox.style.color = '#34D399';
+          resBox.innerHTML = `<div style = "font-weight:800;margin-bottom:4px" > Conexão OK ${methodTag}</div ><div style="font-size:10.5px;color:rgba(255,255,255,0.75)">${d.message || 'API respondendo normalmente.'}</div><div style="font-size:9.5px;color:rgba(255,255,255,0.35);margin-top:4px">Latência: ${elapsed}ms</div>`;
+          toast('União 7 Pay conectada!', 'ok');
+        } else if (d.inconclusive) {
+          resBox.style.background = 'rgba(251,146,60,0.08)';
+          resBox.style.border = '1px solid rgba(251,146,60,0.25)';
+          resBox.style.color = '#FB923C';
+          resBox.innerHTML = `
+        <div style = "font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:7px" >
           <svg fill="none" viewBox="0 0 24 24" stroke="#FB923C" stroke-width="2.5" width="14" height="14"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
-          Teste Inconclusivo — Cloudflare Ativo ${ methodTag }
+          Teste Inconclusivo — Cloudflare Ativo ${methodTag}
         </div >
         <div style="font-size:10.5px;color:rgba(255,255,255,0.75);margin-bottom:6px">
           ${d.message || 'A proteção anti-bot do servidor bloqueou o teste.'}
@@ -12980,88 +12983,88 @@ async function testUniaoPayConn(btn) {
         </div>
         <div style="font-size:9.5px;color:rgba(255,255,255,0.35);margin-top:4px">Latência: ${elapsed}ms</div>
       `;
-      toast('Teste inconclusivo — Cloudflare ativo. Veja o painel.', 'warn');
-    } else {
-      let errMsg = d.error || d.message || 'Falha ao processar teste na União 7 Pay';
-      if (errMsg.includes('<') && errMsg.includes('>')) {
-        errMsg = errMsg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      }
-      const isAuthErr = d.status_code === 401 || errMsg.toLowerCase().includes('401') || errMsg.toLowerCase().includes('chave');
-      resBox.style.background = 'rgba(239,68,68,0.08)';
-      resBox.style.border = '1px solid rgba(239,68,68,0.25)';
-      resBox.style.color = '#F87171';
-      resBox.innerHTML = `
-        < div style = "font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:7px" >
+          toast('Teste inconclusivo — Cloudflare ativo. Veja o painel.', 'warn');
+        } else {
+          let errMsg = d.error || d.message || 'Falha ao processar teste na União 7 Pay';
+          if (errMsg.includes('<') && errMsg.includes('>')) {
+            errMsg = errMsg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          }
+          const isAuthErr = d.status_code === 401 || errMsg.toLowerCase().includes('401') || errMsg.toLowerCase().includes('chave');
+          resBox.style.background = 'rgba(239,68,68,0.08)';
+          resBox.style.border = '1px solid rgba(239,68,68,0.25)';
+          resBox.style.color = '#F87171';
+          resBox.innerHTML = `
+        <div style = "font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:7px" >
           <svg fill="none" viewBox="0 0 24 24" stroke="#F87171" stroke-width="2.5" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-          ${ isAuthErr ? 'Chave API Inválida' : 'Falha ao conectar na União 7 Pay' } ${ methodTag }
+          ${isAuthErr ? 'Chave API Inválida' : 'Falha ao conectar na União 7 Pay'} ${methodTag}
         </div >
         <div style="font-size:10.5px;color:rgba(255,255,255,0.65)">${errMsg.slice(0, 250)}</div>
-        ${ d.step === 'validation' ? '<div style="font-size:10px;margin-top:5px;color:rgba(255,255,255,0.4)">Verifique se a chave API e a URL base estão preenchidas corretamente.</div>' : '' }
+        ${d.step === 'validation' ? '<div style="font-size:10px;margin-top:5px;color:rgba(255,255,255,0.4)">Verifique se a chave API e a URL base estão preenchidas corretamente.</div>' : ''}
       <div style="font-size:9.5px;color:rgba(255,255,255,0.3);margin-top:4px">Latência: ${elapsed}ms</div>
       `;
-      toast(errMsg.slice(0, 80), 'err');
+          toast(errMsg.slice(0, 80), 'err');
+        }
+      } catch (e) {
+        resBox.style.background = 'rgba(239,68,68,0.08)';
+        resBox.style.border = '1px solid rgba(239,68,68,0.25)';
+        resBox.style.color = '#F87171';
+        resBox.textContent = 'Erro ao testar União 7 Pay: ' + e.message;
+        toast('Erro: ' + e.message, 'err');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="13" height="13"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/></svg> Testar Conexão Real';
+        }
+      }
     }
-  } catch(e) {
-    resBox.style.background = 'rgba(239,68,68,0.08)';
-    resBox.style.border = '1px solid rgba(239,68,68,0.25)';
-    resBox.style.color = '#F87171';
-    resBox.textContent = 'Erro ao testar União 7 Pay: ' + e.message;
-    toast('Erro: ' + e.message, 'err');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="13" height="13"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/></svg> Testar Conexão Real';
+
+    cfgTab = function (n, btn) {
+      ['visual', 'sistema', 'financeiro'].forEach(t => { const e = document.getElementById('ct-' + t); if (e) e.classList.add('hidden'); });
+      document.querySelectorAll('#cfg-tabs .tp').forEach(b => b.classList.remove('active'));
+      const t = document.getElementById('ct-' + n); if (t) t.classList.remove('hidden'); if (btn) btn.classList.add('active');
+      if (n === 'sistema') { loadStatus(); if (_SUP) setTimeout(loadSupWaPanel, 300); if (_SUP) setTimeout(loadC7Acquirer, 400); }
+      if (n === 'financeiro') { loadVaultGateways(); loadVaultAudit(); }
+    };
+    let _VAULT_GW_STATUSES = {};
+
+    function gwStatusPillHtml(gwId, isAuto) {
+      if (isAuto || gwId === 'auto') {
+        return '<span class="gw-st-pill auto"><span class="gw-st-dot"></span>AUTO</span>';
+      }
+      const st = _VAULT_GW_STATUSES[gwId];
+      const isOn = !!(st && st.online);
+      const titleAttr = st && st.detail ? ` title = "${escapeHtml(st.detail)}"` : '';
+      return `<span class="gw-st-pill ${isOn ? 'on' : 'off'}"${titleAttr}> <span class="gw-st-dot"></span>${isOn ? 'ON' : 'OFF'}</span > `;
     }
-  }
-}
 
-cfgTab = function(n, btn) {
-  ['visual','sistema','financeiro'].forEach(t=>{const e=document.getElementById('ct-'+t);if(e)e.classList.add('hidden');});
-  document.querySelectorAll('#cfg-tabs .tp').forEach(b=>b.classList.remove('active'));
-  const t=document.getElementById('ct-'+n);if(t)t.classList.remove('hidden');if(btn)btn.classList.add('active');
-  if(n==='sistema'){loadStatus(); if(_SUP) setTimeout(loadSupWaPanel, 300); if(_SUP) setTimeout(loadC7Acquirer, 400);}
-  if(n==='financeiro'){loadVaultGateways();loadVaultAudit();}
-};
-let _VAULT_GW_STATUSES = {};
-
-function gwStatusPillHtml(gwId, isAuto) {
-  if (isAuto || gwId === 'auto') {
-    return '<span class="gw-st-pill auto"><span class="gw-st-dot"></span>AUTO</span>';
-  }
-  const st = _VAULT_GW_STATUSES[gwId];
-  const isOn = !!(st && st.online);
-  const titleAttr = st && st.detail ? ` title = "${escapeHtml(st.detail)}"` : '';
-  return `< span class="gw-st-pill ${isOn ? 'on' : 'off'}"${ titleAttr }> <span class="gw-st-dot"></span>${ isOn ? 'ON' : 'OFF' }</span > `;
-}
-
-function toggleGwDropdown(ddId) {
-  const target = document.getElementById(ddId);
-  if (!target) return;
-  const wasOpen = target.classList.contains('open');
-  document.querySelectorAll('.gw-dd.open').forEach(el => el.classList.remove('open'));
-  if (!wasOpen) target.classList.add('open');
-}
-
-if (!window._gwDdOutsideBound) {
-  window._gwDdOutsideBound = true;
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.gw-dd')) {
+    function toggleGwDropdown(ddId) {
+      const target = document.getElementById(ddId);
+      if (!target) return;
+      const wasOpen = target.classList.contains('open');
       document.querySelectorAll('.gw-dd.open').forEach(el => el.classList.remove('open'));
+      if (!wasOpen) target.classList.add('open');
     }
-  });
-}
 
-function renderGwCustomDropdown(ddId, items, currentVal, onSelectCall) {
-  const wrap = document.getElementById(ddId);
-  if (!wrap) return;
-  const cur = items.find(it => it.value === currentVal) || items[0] || { value: '', label: 'Selecionar', sub: '', logo: '?', color: '#6D28D9', isAuto: false };
-  const chevSvg = '<svg class="gw-dd-chev" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>';
-  const optsHtml = items.map(it => {
-    const selCls = it.value === cur.value ? ' selected' : '';
-    const subHtml = it.sub ? `< div class="gw-dd-sub" > ${ escapeHtml(it.sub) }</div > ` : '';
-    const safeVal = escapeHtml(it.value);
-    const clickExpr = typeof onSelectCall === 'function' ? onSelectCall(safeVal) : `${ onSelectCall } ('${safeVal}')`;
-    return `< button type = "button" class="gw-dd-opt${selCls}" onclick = "${clickExpr}" >
+    if (!window._gwDdOutsideBound) {
+      window._gwDdOutsideBound = true;
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.gw-dd')) {
+          document.querySelectorAll('.gw-dd.open').forEach(el => el.classList.remove('open'));
+        }
+      });
+    }
+
+    function renderGwCustomDropdown(ddId, items, currentVal, onSelectCall) {
+      const wrap = document.getElementById(ddId);
+      if (!wrap) return;
+      const cur = items.find(it => it.value === currentVal) || items[0] || { value: '', label: 'Selecionar', sub: '', logo: '?', color: '#6D28D9', isAuto: false };
+      const chevSvg = '<svg class="gw-dd-chev" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>';
+      const optsHtml = items.map(it => {
+        const selCls = it.value === cur.value ? ' selected' : '';
+        const subHtml = it.sub ? `<div class="gw-dd-sub" > ${escapeHtml(it.sub)}</div > ` : '';
+        const safeVal = escapeHtml(it.value);
+        const clickExpr = typeof onSelectCall === 'function' ? onSelectCall(safeVal) : `${onSelectCall} ('${safeVal}')`;
+        return `<button type = "button" class="gw-dd-opt${selCls}" onclick = "${clickExpr}" >
         <div class="gw-dd-left">
           <div class="gw-dd-ico" style="background:${it.color || '#6D28D9'}">${escapeHtml(it.logo || '?')}</div>
           <div style="min-width:0;flex:1">
@@ -13069,513 +13072,518 @@ function renderGwCustomDropdown(ddId, items, currentVal, onSelectCall) {
             ${subHtml}
           </div>
         </div>
-      ${ gwStatusPillHtml(it.value, it.isAuto) }
+      ${gwStatusPillHtml(it.value, it.isAuto)}
     </button > `;
-  }).join('');
+      }).join('');
 
-  wrap.innerHTML = `
-        < button type = "button" class="gw-dd-btn" onclick = "toggleGwDropdown('${ddId}')" >
+      wrap.innerHTML = `
+        <button type = "button" class="gw-dd-btn" onclick = "toggleGwDropdown('${ddId}')" >
           <div class="gw-dd-left">
             <div class="gw-dd-ico" style="background:${cur.color || '#6D28D9'}">${escapeHtml(cur.logo || '?')}</div>
             <div style="min-width:0;flex:1">
               <div class="gw-dd-name">${escapeHtml(cur.label)}</div>
             </div>
           </div>
-      ${ gwStatusPillHtml(cur.value, cur.isAuto) }
-      ${ chevSvg }
+      ${gwStatusPillHtml(cur.value, cur.isAuto)}
+      ${chevSvg}
     </button >
         <div class="gw-dd-menu">${optsHtml}</div>
       `;
-}
-
-function syncVaultGwTypeDropdown() {
-  const sel = document.getElementById('vault-gw-sel');
-  if (!sel) return;
-  const items = Array.from(sel.options).map(opt => {
-    const gwId = opt.value;
-    const m = GW_META[gwId] || {};
-    const st = _VAULT_GW_STATUSES[gwId];
-    return {
-      value: gwId,
-      label: m.name || opt.textContent,
-      sub: (st && st.detail) ? st.detail : '',
-      logo: m.logo || '?',
-      color: m.color || '#6D28D9',
-      isAuto: false
-    };
-  });
-  renderGwCustomDropdown('vault-gw-dd', items, sel.value, 'selectVaultGwType');
-}
-
-function selectVaultGwType(gwId) {
-  const sel = document.getElementById('vault-gw-sel');
-  if (sel) sel.value = gwId;
-  const dd = document.getElementById('vault-gw-dd');
-  if (dd) dd.classList.remove('open');
-  onGwSelChange();
-}
-
-function onGwSelChange(){
-  const gw=document.getElementById('vault-gw-sel').value;
-  syncVaultGwTypeDropdown();
-  renderVaultFields(gw,{});
-}
-function renderVaultFields(gw,prefill){
-  const wrap=document.getElementById('vault-fields-wrap');if(!gw||!GW_FIELDS[gw]){wrap.innerHTML='';return;}
-  const meta=GW_META[gw]||{};
-  wrap.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);margin-bottom:14px"><div style="width:28px;height:28px;border-radius:7px;background:'+(meta.color||'#888')+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">'+(meta.logo||'?')+'</div><span style="font-size:13px;font-weight:700;color:#fff">'+(meta.name||gw)+'</span>'+gwStatusPillHtml(gw,false)+'<span class="chip chip-p" style="margin-left:auto;font-size:10px">Configurando</span></div>'+
-  GW_FIELDS[gw].map(f=>'<div class="fg"><label class="flbl">'+f.label+'</label><input type="'+(f.pw?'password':'text')+'" class="fi vault-field" data-key="'+f.key+'" placeholder="'+(f.hint||'')+'" value="'+(prefill[f.key]||'')+'" autocomplete="off" spellcheck="false"/></div>').join('');
-}
-async function saveVaultCreds(){
-  const gw=document.getElementById('vault-gw-sel').value;if(!gw){toast('Selecione um gateway.','err');return;}
-  const fields={};document.querySelectorAll('.vault-field').forEach(el=>{if(el.value.trim())fields[el.dataset.key]=el.value.trim();});
-  if(!Object.keys(fields).length){toast('Preencha ao menos um campo.','err');return;}
-  const btn=document.getElementById('vault-save-btn');btn.disabled=true;
-  try{const r=await apiFetch('/api/admin/vault/credentials',{method:'POST',body:JSON.stringify({gateway:gw,fields})});const d=await r.json();if(d.ok){toast('Credenciais salvas com AES-256!','ok');loadVaultGateways(true);loadVaultAudit();}else toast(d.error||'Erro.','err');}catch{toast('Erro.','err');}
-  btn.disabled=false;
-}
-let _GW_PRIORITY_ORDER = ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
-let _GW_DRAG_ID = null;
-
-async function saveGatewayPriorityOrder(newOrder, activateFirst = true) {
-  _GW_PRIORITY_ORDER = newOrder;
-  try {
-    const r = await apiFetch('/api/admin/vault/priority', {
-      method: 'POST',
-      body: JSON.stringify({ order: newOrder, activate_first: activateFirst })
-    });
-    const d = await r.json();
-    if (d.ok) {
-      toast('Ordem de prioridade e failover atualizada!', 'ok');
-      await loadVaultGateways(true);
-      if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits(true);
-      if (typeof loadC7 === 'function') setTimeout(() => loadC7(null, newOrder[0], true), 300);
-    } else {
-      toast(d.error || 'Erro ao salvar ordem.', 'err');
     }
-  } catch (e) {
-    toast('Erro de conexão ao salvar prioridade.', 'err');
-  }
-}
 
-function moveGatewayPriority(gwId, delta) {
-  const idx = _GW_PRIORITY_ORDER.indexOf(gwId);
-  if (idx === -1) return;
-  const targetIdx = idx + delta;
-  if (targetIdx < 0 || targetIdx >= _GW_PRIORITY_ORDER.length) return;
-  const next = _GW_PRIORITY_ORDER.slice();
-  const [item] = next.splice(idx, 1);
-  next.splice(targetIdx, 0, item);
-  saveGatewayPriorityOrder(next, targetIdx === 0 || idx === 0);
-}
+    function syncVaultGwTypeDropdown() {
+      const sel = document.getElementById('vault-gw-sel');
+      if (!sel) return;
+      const items = Array.from(sel.options).map(opt => {
+        const gwId = opt.value;
+        const m = GW_META[gwId] || {};
+        const st = _VAULT_GW_STATUSES[gwId];
+        return {
+          value: gwId,
+          label: m.name || opt.textContent,
+          sub: (st && st.detail) ? st.detail : '',
+          logo: m.logo || '?',
+          color: m.color || '#6D28D9',
+          isAuto: false
+        };
+      });
+      renderGwCustomDropdown('vault-gw-dd', items, sel.value, 'selectVaultGwType');
+    }
 
-function onGwDragStart(e, gwId) {
-  _GW_DRAG_ID = gwId;
-  e.dataTransfer.effectAllowed = 'move';
-  try { e.dataTransfer.setData('text/plain', gwId); } catch {}
-  e.currentTarget.classList.add('dragging');
-}
+    function selectVaultGwType(gwId) {
+      const sel = document.getElementById('vault-gw-sel');
+      if (sel) sel.value = gwId;
+      const dd = document.getElementById('vault-gw-dd');
+      if (dd) dd.classList.remove('open');
+      onGwSelChange();
+    }
 
-function onGwDragOver(e) {
-  e.preventDefault();
-  e.dataTransfer.dropEffect = 'move';
-  e.currentTarget.classList.add('drag-over');
-}
+    function onGwSelChange() {
+      const gw = document.getElementById('vault-gw-sel').value;
+      syncVaultGwTypeDropdown();
+      renderVaultFields(gw, {});
+    }
+    function renderVaultFields(gw, prefill) {
+      const wrap = document.getElementById('vault-fields-wrap'); if (!gw || !GW_FIELDS[gw]) { wrap.innerHTML = ''; return; }
+      const meta = GW_META[gw] || {};
+      wrap.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);margin-bottom:14px"><div style="width:28px;height:28px;border-radius:7px;background:' + (meta.color || '#888') + ';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">' + (meta.logo || '?') + '</div><span style="font-size:13px;font-weight:700;color:#fff">' + (meta.name || gw) + '</span>' + gwStatusPillHtml(gw, false) + '<span class="chip chip-p" style="margin-left:auto;font-size:10px">Configurando</span></div>' +
+        GW_FIELDS[gw].map(f => '<div class="fg"><label class="flbl">' + f.label + '</label><input type="' + (f.pw ? 'password' : 'text') + '" class="fi vault-field" data-key="' + f.key + '" placeholder="' + (f.hint || '') + '" value="' + (prefill[f.key] || '') + '" autocomplete="off" spellcheck="false"/></div>').join('');
+    }
+    async function saveVaultCreds() {
+      const gw = document.getElementById('vault-gw-sel').value; if (!gw) { toast('Selecione um gateway.', 'err'); return; }
+      const fields = {}; document.querySelectorAll('.vault-field').forEach(el => { if (el.value.trim()) fields[el.dataset.key] = el.value.trim(); });
+      if (!Object.keys(fields).length) { toast('Preencha ao menos um campo.', 'err'); return; }
+      const btn = document.getElementById('vault-save-btn'); btn.disabled = true;
+      try { const r = await apiFetch('/api/admin/vault/credentials', { method: 'POST', body: JSON.stringify({ gateway: gw, fields }) }); const d = await r.json(); if (d.ok) { toast('Credenciais salvas com AES-256!', 'ok'); loadVaultGateways(true); loadVaultAudit(); } else toast(d.error || 'Erro.', 'err'); } catch { toast('Erro.', 'err'); }
+      btn.disabled = false;
+    }
+    let _GW_PRIORITY_ORDER = ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
+    let _GW_DRAG_ID = null;
 
-function onGwDragLeave(e) {
-  e.currentTarget.classList.remove('drag-over');
-}
+    async function saveGatewayPriorityOrder(newOrder, activateFirst = true) {
+      _GW_PRIORITY_ORDER = newOrder;
+      try {
+        const r = await apiFetch('/api/admin/vault/priority', {
+          method: 'POST',
+          body: JSON.stringify({ order: newOrder, activate_first: activateFirst })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          toast('Ordem de prioridade e failover atualizada!', 'ok');
+          await loadVaultGateways(true);
+          if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits(true);
+          if (typeof loadC7 === 'function') setTimeout(() => loadC7(null, newOrder[0], true), 300);
+        } else {
+          toast(d.error || 'Erro ao salvar ordem.', 'err');
+        }
+      } catch (e) {
+        toast('Erro de conexão ao salvar prioridade.', 'err');
+      }
+    }
 
-function onGwDrop(e, targetGwId) {
-  e.preventDefault();
-  e.currentTarget.classList.remove('drag-over');
-  const srcId = _GW_DRAG_ID || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
-  if (!srcId || srcId === targetGwId) return;
-  const next = _GW_PRIORITY_ORDER.slice();
-  const fromIdx = next.indexOf(srcId);
-  const toIdx = next.indexOf(targetGwId);
-  if (fromIdx === -1 || toIdx === -1) return;
-  next.splice(fromIdx, 1);
-  next.splice(toIdx, 0, srcId);
-  saveGatewayPriorityOrder(next, toIdx === 0 || fromIdx === 0);
-}
+    function moveGatewayPriority(gwId, delta) {
+      const idx = _GW_PRIORITY_ORDER.indexOf(gwId);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= _GW_PRIORITY_ORDER.length) return;
+      const next = _GW_PRIORITY_ORDER.slice();
+      const [item] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, item);
+      saveGatewayPriorityOrder(next, targetIdx === 0 || idx === 0);
+    }
 
-function onGwDragEnd(e) {
-  _GW_DRAG_ID = null;
-  document.querySelectorAll('.gw-prio-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
-}
+    function onGwDragStart(e, gwId) {
+      _GW_DRAG_ID = gwId;
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', gwId); } catch { }
+      e.currentTarget.classList.add('dragging');
+    }
 
-async function loadVaultGateways(forceRefresh){
-  const grid=document.getElementById('vault-gw-grid');const banner=document.getElementById('vault-active-banner');
-  try{
-    const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
-    const r=await apiFetch(url);const d=await r.json();
-    if(!d.ok){grid.innerHTML='<div class="empty"><p>Vault indisponivel.</p></div>';return;}
-    const gws=d.gateways||[];const active=d.active_gateway;
-    _VAULT_GW_STATUSES = d.gateway_statuses || {};
-    if(active&&banner){banner.style.display='block';const m=GW_META[active]||{};document.getElementById('vault-active-name').textContent=m.name||active;}else if(banner)banner.style.display='none';
-    syncChannelGatewayUI(gws, active, d.channel_gateways||{}, d.effective_channels||{});
-    syncVaultGwTypeDropdown();
+    function onGwDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('drag-over');
+    }
 
-    const savedMap = {};
-    gws.forEach(g => { savedMap[g.gateway] = g; });
-    const prio = Array.isArray(d.priority_order) && d.priority_order.length ? d.priority_order.slice() : ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
-    ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'].forEach(g => { if (!prio.includes(g)) prio.push(g); });
-    gws.forEach(g => { if (!prio.includes(g.gateway)) prio.push(g.gateway); });
-    _GW_PRIORITY_ORDER = prio;
+    function onGwDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
 
-    const rankLabel = (idx) => {
-      if (idx === 0) return '1ª · Primária';
-      if (idx === 1) return '2ª · Secundária (Failover)';
-      return `${ idx + 1 } ª · Reserva`;
-    };
+    function onGwDrop(e, targetGwId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const srcId = _GW_DRAG_ID || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+      if (!srcId || srcId === targetGwId) return;
+      const next = _GW_PRIORITY_ORDER.slice();
+      const fromIdx = next.indexOf(srcId);
+      const toIdx = next.indexOf(targetGwId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, srcId);
+      saveGatewayPriorityOrder(next, toIdx === 0 || fromIdx === 0);
+    }
 
-    const hintHtml = '<div style="font-size:11px;color:var(--c-t3);margin-bottom:4px;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" style="color:var(--c-purple3);flex-shrink:0"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span>Arraste os cards ou use as setas para definir a ordem (1ª → 2ª → 3ª). Se a 1ª falhar, o sistema testa automaticamente a próxima ON.</span></div>';
+    function onGwDragEnd(e) {
+      _GW_DRAG_ID = null;
+      document.querySelectorAll('.gw-prio-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
+    }
 
-    grid.innerHTML = hintHtml + prio.map((gwId, idx) => {
-      const saved = savedMap[gwId];
-      const meta = GW_META[gwId] || {};
-      const st = _VAULT_GW_STATUSES[gwId] || { online: false, configured: !!saved, status: 'OFF', detail: saved ? 'Salvo' : 'Não configurado' };
-      const isA = gwId === active;
-      const isOn = !!st.online;
-      const isConfigured = !!(saved || st.configured);
-      const dt = saved && saved.updated_at ? new Date(saved.updated_at * 1000).toLocaleDateString('pt-BR') : '';
-      const borderColor = isA ? 'rgba(123,92,255,0.55)' : (isOn ? 'rgba(16,185,129,0.35)' : 'var(--c-border)');
-      const activateBtn = (isConfigured && !isA)
-        ? `< button class="btn btn-s btn-xs" style = "width:auto" onclick = "activateGw('${gwId}')" > <svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>Ativar 1ª</button > `
-        : '';
-      const selectBtn = `< button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" style = "width:auto" onclick = "editGw('${gwId}')" > ${ isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais' }</button > `;
-      const deleteBtn = saved ? `< button class="btn btn-d btn-xs" style = "width:auto" onclick = "deleteGw('${gwId}')" > Excluir</button > ` : '';
-      const deactivateBtn = isA ? `< button class="btn btn-d btn-xs" style = "width:auto" onclick = "deactivateAll()" > Desativar</button > ` : '';
-      const subText = `${ escapeHtml(st.detail || '') }${ dt ? ' &bull; ' + dt : '' } `;
-      return `< div class="gw-prio-card" draggable = "true" ondragstart = "onGwDragStart(event,'${gwId}')" ondragover = "onGwDragOver(event)" ondragleave = "onGwDragLeave(event)" ondrop = "onGwDrop(event,'${gwId}')" ondragend = "onGwDragEnd(event)" style = "border-color:${borderColor}" >
+    async function loadVaultGateways(forceRefresh) {
+      const grid = document.getElementById('vault-gw-grid'); const banner = document.getElementById('vault-active-banner');
+      try {
+        const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
+        const r = await apiFetch(url); const d = await r.json();
+        if (!d.ok) { grid.innerHTML = '<div class="empty"><p>Vault indisponivel.</p></div>'; return; }
+        const gws = d.gateways || []; const active = d.active_gateway;
+        _VAULT_GW_STATUSES = d.gateway_statuses || {};
+        if (active && banner) { banner.style.display = 'block'; const m = GW_META[active] || {}; document.getElementById('vault-active-name').textContent = m.name || active; } else if (banner) banner.style.display = 'none';
+        syncChannelGatewayUI(gws, active, d.channel_gateways || {}, d.effective_channels || {});
+        syncVaultGwTypeDropdown();
+
+        const savedMap = {};
+        gws.forEach(g => { savedMap[g.gateway] = g; });
+        const prio = Array.isArray(d.priority_order) && d.priority_order.length ? d.priority_order.slice() : ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
+        ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'].forEach(g => { if (!prio.includes(g)) prio.push(g); });
+        gws.forEach(g => { if (!prio.includes(g.gateway)) prio.push(g.gateway); });
+        _GW_PRIORITY_ORDER = prio;
+
+        const rankLabel = (idx) => {
+          if (idx === 0) return '1ª · Primária';
+          if (idx === 1) return '2ª · Secundária (Failover)';
+          return `${idx + 1} ª · Reserva`;
+        };
+
+        const hintHtml = '<div style="font-size:11px;color:var(--c-t3);margin-bottom:4px;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" style="color:var(--c-purple3);flex-shrink:0"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span>Arraste os cards ou use as setas para definir a ordem (1ª → 2ª → 3ª). Se a 1ª falhar, o sistema testa automaticamente a próxima ON.</span></div>';
+
+        grid.innerHTML = hintHtml + prio.map((gwId, idx) => {
+          const saved = savedMap[gwId];
+          const meta = GW_META[gwId] || {};
+          const st = _VAULT_GW_STATUSES[gwId] || { online: false, configured: !!saved, status: 'OFF', detail: saved ? 'Salvo' : 'Não configurado' };
+          const isA = gwId === active;
+          const isOn = !!st.online;
+          const isConfigured = !!(saved || st.configured);
+          const dt = saved && saved.updated_at ? new Date(saved.updated_at * 1000).toLocaleDateString('pt-BR') : '';
+          const borderColor = isA ? 'rgba(123,92,255,0.55)' : (isOn ? 'rgba(16,185,129,0.35)' : 'var(--c-border)');
+          const activateBtn = (isConfigured && !isA)
+            ? `<button class="btn btn-s btn-xs" style = "width:auto" onclick = "activateGw('${gwId}')" > <svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>Ativar 1ª</button > `
+            : '';
+          const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" style = "width:auto" onclick = "editGw('${gwId}')" > ${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button > `;
+          const deleteBtn = saved ? `<button class="btn btn-d btn-xs" style = "width:auto" onclick = "deleteGw('${gwId}')" > Excluir</button > ` : '';
+          const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" style = "width:auto" onclick = "deactivateAll()" > Desativar</button > ` : '';
+          const subText = `${escapeHtml(st.detail || '')}${dt ? ' &bull; ' + dt : ''} `;
+          return `<div class="gw-prio-card" draggable = "true" ondragstart = "onGwDragStart(event,'${gwId}')" ondragover = "onGwDragOver(event)" ondragleave = "onGwDragLeave(event)" ondrop = "onGwDrop(event,'${gwId}')" ondragend = "onGwDragEnd(event)" style = "border-color:${borderColor}" >
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
           <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px">
             <span title="Arrastar para reordenar" style="color:var(--c-t3);display:inline-flex;align-items:center;cursor:grab"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
-            <div style="width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0">${meta.logo||'?'}</div>
+            <div style="width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0">${meta.logo || '?'}</div>
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span style="font-size:13px;font-weight:800;color:var(--c-text)">${meta.name||gwId}</span>
-                <span class="gw-prio-rank ${idx===0?'rank-1':''}">${rankLabel(idx)}</span>
+                <span style="font-size:13px;font-weight:800;color:var(--c-text)">${meta.name || gwId}</span>
+                <span class="gw-prio-rank ${idx === 0 ? 'rank-1' : ''}">${rankLabel(idx)}</span>
               </div>
               <div style="font-size:11px;color:var(--c-t3);margin-top:2px">${subText}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-            ${gwStatusPillHtml(gwId,false)}
-            ${isA?'<span class="chip chip-p" style="font-size:10px">Ativa</span>':''}
-            <button type="button" class="gw-move-btn" ${idx===0?'disabled':''} onclick="moveGatewayPriority('${gwId}',-1)" title="Subir prioridade"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></button>
-            <button type="button" class="gw-move-btn" ${idx===prio.length-1?'disabled':''} onclick="moveGatewayPriority('${gwId}',1)" title="Descer prioridade"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>
+            ${gwStatusPillHtml(gwId, false)}
+            ${isA ? '<span class="chip chip-p" style="font-size:10px">Ativa</span>' : ''}
+            <button type="button" class="gw-move-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveGatewayPriority('${gwId}',-1)" title="Subir prioridade"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></button>
+            <button type="button" class="gw-move-btn" ${idx === prio.length - 1 ? 'disabled' : ''} onclick="moveGatewayPriority('${gwId}',1)" title="Descer prioridade"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} ${selectBtn} ${deleteBtn} ${deactivateBtn}</div>
       </div > `;
-    }).join('');
-  }catch(e){grid.innerHTML='<div class="empty"><p>Erro.</p></div>';}
-}
-async function activateGw(gw){
-  const r=await apiFetch('/api/admin/vault/activate',{method:'POST',body:JSON.stringify({gateway:gw,active:true})});const d=await r.json();
-  if(d.ok){_FIN_VIEW_GW=gw;try{localStorage.setItem('olx_fin_view_gw',gw);}catch{}toast('Gateway ativado! Sincronizando card...','ok');loadVaultGateways();if(typeof loadEmailFeeLimits==='function')loadEmailFeeLimits(true);setTimeout(()=>loadC7(null,gw,true),400);}else toast(d.error||'Erro.','err');
-}
-async function deactivateAll(){
-  await apiFetch('/api/admin/vault/activate',{method:'POST',body:JSON.stringify({gateway:'deactivate',active:false})});
-  toast('Gateway desativado.','info');loadVaultGateways();setTimeout(()=>loadC7(),600);
-}
-function syncChannelGatewayUI(gws, active, chGws, effCh) {
-  const populate = (selId, ddId, badgeId, chKey) => {
-    const sel = document.getElementById(selId);
-    const badge = document.getElementById(badgeId);
-    if (!sel) return;
-    const known = new Set(['elitepay', 'uniaopay', 'syncpay', 'pix_manual']);
-    (gws || []).forEach(g => known.add(g.gateway));
-    let opts = '<option value="auto">Seguir Gateway Ativo Global</option>';
-    const items = [{
-      value: 'auto',
-      label: 'Seguir Gateway Ativo Global',
-      sub: 'Usa o gateway primário ativo',
-      logo: 'AU',
-      color: '#6D28D9',
-      isAuto: true
-    }];
-    known.forEach(gwId => {
-      const m = GW_META[gwId] || {};
-      const st = _VAULT_GW_STATUSES[gwId];
-      opts += `< option value = "${gwId}" > ${ escapeHtml(m.name || gwId) }</option > `;
-      items.push({
-        value: gwId,
-        label: m.name || gwId,
-        sub: (st && st.detail) ? st.detail : '',
-        logo: m.logo || '?',
-        color: m.color || '#6D28D9',
-        isAuto: false
-      });
+        }).join('');
+      } catch (e) { grid.innerHTML = '<div class="empty"><p>Erro.</p></div>'; }
+    }
+    async function activateGw(gw) {
+      const r = await apiFetch('/api/admin/vault/activate', { method: 'POST', body: JSON.stringify({ gateway: gw, active: true }) }); const d = await r.json();
+      if (d.ok) { _FIN_VIEW_GW = gw; try { localStorage.setItem('olx_fin_view_gw', gw); } catch { } toast('Gateway ativado! Sincronizando card...', 'ok'); loadVaultGateways(); if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits(true); setTimeout(() => loadC7(null, gw, true), 400); } else toast(d.error || 'Erro.', 'err');
+    }
+    async function deactivateAll() {
+      await apiFetch('/api/admin/vault/activate', { method: 'POST', body: JSON.stringify({ gateway: 'deactivate', active: false }) });
+      toast('Gateway desativado.', 'info'); loadVaultGateways(); setTimeout(() => loadC7(), 600);
+    }
+    function syncChannelGatewayUI(gws, active, chGws, effCh) {
+      const populate = (selId, ddId, badgeId, chKey) => {
+        const sel = document.getElementById(selId);
+        const badge = document.getElementById(badgeId);
+        if (!sel) return;
+        const known = new Set(['elitepay', 'uniaopay', 'syncpay', 'pix_manual']);
+        (gws || []).forEach(g => known.add(g.gateway));
+        let opts = '<option value="auto">Seguir Gateway Ativo Global</option>';
+        const items = [{
+          value: 'auto',
+          label: 'Seguir Gateway Ativo Global',
+          sub: 'Usa o gateway primário ativo',
+          logo: 'AU',
+          color: '#6D28D9',
+          isAuto: true
+        }];
+        known.forEach(gwId => {
+          const m = GW_META[gwId] || {};
+          const st = _VAULT_GW_STATUSES[gwId];
+          opts += `<option value = "${gwId}" > ${escapeHtml(m.name || gwId)}</option > `;
+          items.push({
+            value: gwId,
+            label: m.name || gwId,
+            sub: (st && st.detail) ? st.detail : '',
+            logo: m.logo || '?',
+            color: m.color || '#6D28D9',
+            isAuto: false
+          });
+        });
+        sel.innerHTML = opts;
+        const val = (chGws && chGws[chKey]) ? chGws[chKey] : 'auto';
+        sel.value = val;
+        renderGwCustomDropdown(ddId, items, val, (v) => `selectChannelGwDd('${chKey}', '${selId}', '${ddId}', '${v}')`);
+        const eff = (effCh && effCh[chKey]) ? effCh[chKey] : (active || 'elitepay');
+        const effMeta = GW_META[eff] || {};
+        if (badge) {
+          badge.textContent = (val === 'auto' ? 'Auto: ' : 'Fixo: ') + (effMeta.name || eff);
+          badge.className = 'chip ' + (val === 'auto' ? 'chip-p' : 'chip-g');
+        }
+      };
+      populate('gw-ch-olx-sel', 'gw-ch-olx-dd', 'gw-ch-olx-badge', 'olx_page');
+      populate('gw-ch-email-sel', 'gw-ch-email-dd', 'gw-ch-email-badge', 'email_confirm');
+    }
+    function selectChannelGwDd(chKey, selId, ddId, gwVal) {
+      const sel = document.getElementById(selId);
+      if (sel) sel.value = gwVal;
+      const dd = document.getElementById(ddId);
+      if (dd) dd.classList.remove('open');
+      setChannelGateway(chKey, gwVal);
+    }
+    async function setChannelGateway(channel, gateway) {
+      try {
+        const r = await apiFetch('/api/admin/vault/channel-gateway', {
+          method: 'POST',
+          body: JSON.stringify({ channel, gateway })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          toast('API do canal atualizada e sincronizada!', 'ok');
+          loadVaultGateways();
+          if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits(true);
+        } else {
+          toast(d.error || 'Erro ao atualizar canal.', 'err');
+        }
+      } catch (e) {
+        toast('Erro de conexão.', 'err');
+      }
+    }
+    async function editGw(gw) {
+      const sel = document.getElementById('vault-gw-sel');
+      if (sel) sel.value = gw;
+      syncVaultGwTypeDropdown();
+      const r = await apiFetch('/api/admin/vault/credentials?gateway=' + gw); const d = await r.json();
+      renderVaultFields(gw, d.masked || {});
+      document.getElementById('vault-add-card').scrollIntoView({ behavior: 'smooth' });
+    }
+    async function deleteGw(gw) {
+      const meta = GW_META[gw] || {}; if (!confirm('Excluir ' + (meta.name || gw) + '?')) return;
+      const r = await apiFetch('/api/admin/vault/delete', { method: 'POST', body: JSON.stringify({ gateway: gw }) }); const d = await r.json();
+      if (d.ok) { toast('Gateway removido.', 'info'); loadVaultGateways(); loadVaultAudit(); } else toast(d.error || 'Erro.', 'err');
+    }
+    async function loadVaultAudit() {
+      const el = document.getElementById('vault-audit-list'); if (!el) return;
+      try {
+        const r = await apiFetch('/api/admin/vault/audit?limit=15'); const d = await r.json();
+        const items = d.audit || [];
+        if (!items.length) { el.innerHTML = '<div class="empty"><p>Sem registros.</p></div>'; return; }
+        const _icoSave = '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+        const _icoOk = '<svg fill="none" viewBox="0 0 24 24" stroke="#34D399" stroke-width="2.5" width="16" height="16"><polyline points="20 6 9 17 4 12"/></svg>';
+        const _icoStop = '<svg fill="none" viewBox="0 0 24 24" stroke="#F87171" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>';
+        const _icoDel = '<svg fill="none" viewBox="0 0 24 24" stroke="#F87171" stroke-width="2" width="16" height="16"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+        const _icoKey = '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
+        const icons = { SAVE_CREDENTIALS: _icoSave, ACTIVATE: _icoOk, DEACTIVATE_ALL: _icoStop, DELETE_GATEWAY: _icoDel };
+        el.innerHTML = items.map(a => {
+          const dt = new Date(a.ts * 1000); const tm = dt.getDate().toString().padStart(2, '0') + '/' + (dt.getMonth() + 1).toString().padStart(2, '0') + ' ' + dt.getHours().toString().padStart(2, '0') + ':' + dt.getMinutes().toString().padStart(2, '0'); const meta = GW_META[a.gateway] || {};
+          return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><span style="flex-shrink:0;width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center">' + (icons[a.action] || _icoKey) + '</span><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:var(--c-text)">' + a.action.replace(/_/g, ' ') + '</div><div style="font-size:11px;color:var(--c-t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (meta.name || a.gateway || '—') + ' &bull; ' + (a.ip || '—') + '</div></div><span style="font-size:11px;color:var(--c-t3);flex-shrink:0">' + tm + '</span></div>';
+        }).join('');
+      } catch { el.innerHTML = '<div class="empty"><p>Erro.</p></div>'; }
+    }
+    async function aiDetectCreds() {
+      const text = document.getElementById('ai-detect-input').value.trim();
+      if (text.length < 5) { toast('Cole as credenciais ou documentacao da API.', 'err'); return; }
+      const btn = document.getElementById('ai-detect-btn'); btn.disabled = true; btn.textContent = 'Analisando...';
+      try {
+        const r = await apiFetch('/api/admin/vault/detect', { method: 'POST', body: JSON.stringify({ text }) });
+        const d = await r.json();
+        if (!d.ok) { toast(d.error || 'Erro.', 'err'); return; }
+        _AI_DET = d.detection;
+        const det = d.detection;
+        const meta = GW_META[det.gateway] || {};
+        const res = document.getElementById('ai-result');
+        res.style.display = 'block';
+        // Logo + Name
+        const logo = document.getElementById('ai-gw-logo');
+        logo.textContent = meta.logo || '?'; logo.style.background = meta.color || '#888';
+        document.getElementById('ai-gw-name').textContent = meta.name || det.gateway;
+        // Confidence bar
+        const pct = Math.round((det.confidence || 0) * 100);
+        document.getElementById('ai-gw-conf').textContent = pct + '%';
+        document.getElementById('ai-conf-fill').style.width = pct + '%';
+        document.getElementById('ai-conf-fill').style.background = pct > 80 ? 'linear-gradient(90deg,#10B981,#34D399)' : pct > 50 ? 'linear-gradient(90deg,#F59E0B,#FBBF24)' : 'linear-gradient(90deg,#EF4444,#F87171)';
+        // Engine chip
+        const ec = document.getElementById('ai-engine-chip');
+        ec.textContent = d.engine === 'full' ? 'IA Avancada' : 'IA Basica';
+        // Runner-up
+        const ru = det.runner_up || []; const ruEl = document.getElementById('ai-runnerup');
+        if (ru.length) { document.getElementById('ai-runnerup-text').textContent = ru.map(x => (GW_META[x.gateway] || {}).name || x.gateway).join(', '); ruEl.style.display = 'block'; } else ruEl.style.display = 'none';
+        // Issues / Warnings
+        const issues = det.issues || det.warnings || []; const iEl = document.getElementById('ai-issues'); const iList = document.getElementById('ai-issues-list');
+        const issArr = Array.isArray(issues) ? issues : Object.values(issues);
+        if (issArr.length) { iList.innerHTML = issArr.map(i => '<div>' + i + '</div>').join(''); iEl.style.display = 'block'; } else iEl.style.display = 'none';
+        // Extracted fields preview
+        const flds = det.fields || {}; const vld = det.validated_fields || {}; const fpEl = document.getElementById('ai-fields-preview'); const fList = document.getElementById('ai-fields-list');
+        const fEntries = Object.entries(flds).filter(([k, v]) => v);
+        if (fEntries.length) {
+          fList.innerHTML = fEntries.map(([k, v]) => {
+            const ok = vld[k]; const badge = ok === true ? '<span style="color:#10B981;font-size:10px">VALIDO</span>' : ok === false ? '<span style="color:#EF4444;font-size:10px">INVALIDO</span>' : '';
+            return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.55);min-width:90px;flex-shrink:0">' + k + '</span><span style="font-size:11px;font-family:monospace;color:rgba(255,255,255,0.8);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + v.substring(0, 40) + (v.length > 40 ? '...' : '') + '</span>' + badge + '</div>';
+          }).join('');
+          fpEl.style.display = 'block';
+        } else fpEl.style.display = 'none';
+        // Instructions
+        const instr = det.instructions || []; const instrEl = document.getElementById('ai-instructions'); const instrList = document.getElementById('ai-instructions-list');
+        if (instr.length) { instrList.innerHTML = instr.map(i => '<li>' + i + '</li>').join(''); instrEl.style.display = 'block'; } else instrEl.style.display = 'none';
+      } catch (e) { toast('Erro na analise: ' + e.message, 'err'); }
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Detectar Gateway';
+    }
+    function useAiDetection() {
+      if (!_AI_DET) return; const gw = _AI_DET.gateway;
+      document.getElementById('vault-gw-sel').value = gw;
+      // Fill with extracted fields — api_intel returns 'fields', basic vault returns 'detected_fields'
+      const prefill = _AI_DET.fields || _AI_DET.detected_fields || {};
+      renderVaultFields(gw, prefill);
+      document.getElementById('vault-add-card').scrollIntoView({ behavior: 'smooth' });
+      const cnt = Object.keys(prefill).filter(k => prefill[k]).length;
+      toast(cnt ? cnt + ' campo(s) preenchido(s) automaticamente!' : 'Gateway selecionado. Preencha os campos.', 'ok');
+    }
+    document.addEventListener('contextmenu', e => { if (document.getElementById('auth-gate').style.display !== 'flex') e.preventDefault(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeLivePreview(); }
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) || (e.ctrlKey && ['u', 'U', 's', 'S'].includes(e.key))) { e.preventDefault(); toast('Painel protegido.', 'inf'); }
     });
-    sel.innerHTML = opts;
-    const val = (chGws && chGws[chKey]) ? chGws[chKey] : 'auto';
-    sel.value = val;
-    renderGwCustomDropdown(ddId, items, val, (v) => `selectChannelGwDd('${chKey}', '${selId}', '${ddId}', '${v}')`);
-    const eff = (effCh && effCh[chKey]) ? effCh[chKey] : (active || 'elitepay');
-    const effMeta = GW_META[eff] || {};
-    if (badge) {
-      badge.textContent = (val === 'auto' ? 'Auto: ' : 'Fixo: ') + (effMeta.name || eff);
-      badge.className = 'chip ' + (val === 'auto' ? 'chip-p' : 'chip-g');
-    }
-  };
-  populate('gw-ch-olx-sel', 'gw-ch-olx-dd', 'gw-ch-olx-badge', 'olx_page');
-  populate('gw-ch-email-sel', 'gw-ch-email-dd', 'gw-ch-email-badge', 'email_confirm');
-}
-function selectChannelGwDd(chKey, selId, ddId, gwVal) {
-  const sel = document.getElementById(selId);
-  if (sel) sel.value = gwVal;
-  const dd = document.getElementById(ddId);
-  if (dd) dd.classList.remove('open');
-  setChannelGateway(chKey, gwVal);
-}
-async function setChannelGateway(channel, gateway) {
-  try {
-    const r = await apiFetch('/api/admin/vault/channel-gateway', {
-      method: 'POST',
-      body: JSON.stringify({ channel, gateway })
-    });
-    const d = await r.json();
-    if (d.ok) {
-      toast('API do canal atualizada e sincronizada!', 'ok');
-      loadVaultGateways();
-      if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits(true);
-    } else {
-      toast(d.error || 'Erro ao atualizar canal.', 'err');
-    }
-  } catch (e) {
-    toast('Erro de conexão.', 'err');
-  }
-}
-async function editGw(gw){
-  const sel = document.getElementById('vault-gw-sel');
-  if (sel) sel.value = gw;
-  syncVaultGwTypeDropdown();
-  const r=await apiFetch('/api/admin/vault/credentials?gateway='+gw);const d=await r.json();
-  renderVaultFields(gw,d.masked||{});
-  document.getElementById('vault-add-card').scrollIntoView({behavior:'smooth'});
-}
-async function deleteGw(gw){
-  const meta=GW_META[gw]||{};if(!confirm('Excluir '+(meta.name||gw)+'?'))return;
-  const r=await apiFetch('/api/admin/vault/delete',{method:'POST',body:JSON.stringify({gateway:gw})});const d=await r.json();
-  if(d.ok){toast('Gateway removido.','info');loadVaultGateways();loadVaultAudit();}else toast(d.error||'Erro.','err');
-}
-async function loadVaultAudit(){
-  const el=document.getElementById('vault-audit-list');if(!el)return;
-  try{const r=await apiFetch('/api/admin/vault/audit?limit=15');const d=await r.json();
-  const items=d.audit||[];
-  if(!items.length){el.innerHTML='<div class="empty"><p>Sem registros.</p></div>';return;}
-  const _icoSave='<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
-  const _icoOk='<svg fill="none" viewBox="0 0 24 24" stroke="#34D399" stroke-width="2.5" width="16" height="16"><polyline points="20 6 9 17 4 12"/></svg>';
-  const _icoStop='<svg fill="none" viewBox="0 0 24 24" stroke="#F87171" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>';
-  const _icoDel='<svg fill="none" viewBox="0 0 24 24" stroke="#F87171" stroke-width="2" width="16" height="16"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
-  const _icoKey='<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
-  const icons={SAVE_CREDENTIALS:_icoSave,ACTIVATE:_icoOk,DEACTIVATE_ALL:_icoStop,DELETE_GATEWAY:_icoDel};
-  el.innerHTML=items.map(a=>{const dt=new Date(a.ts*1000);const tm=dt.getDate().toString().padStart(2,'0')+'/'+(dt.getMonth()+1).toString().padStart(2,'0')+' '+dt.getHours().toString().padStart(2,'0')+':'+dt.getMinutes().toString().padStart(2,'0');const meta=GW_META[a.gateway]||{};
-  return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><span style="flex-shrink:0;width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center">'+(icons[a.action]||_icoKey)+'</span><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:var(--c-text)">'+a.action.replace(/_/g,' ')+'</div><div style="font-size:11px;color:var(--c-t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(meta.name||a.gateway||'—')+' &bull; '+(a.ip||'—')+'</div></div><span style="font-size:11px;color:var(--c-t3);flex-shrink:0">'+tm+'</span></div>';}).join('');
-  }catch{el.innerHTML='<div class="empty"><p>Erro.</p></div>';}
-}
-async function aiDetectCreds(){
-  const text=document.getElementById('ai-detect-input').value.trim();
-  if(text.length<5){toast('Cole as credenciais ou documentacao da API.','err');return;}
-  const btn=document.getElementById('ai-detect-btn');btn.disabled=true;btn.textContent='Analisando...';
-  try{
-    const r=await apiFetch('/api/admin/vault/detect',{method:'POST',body:JSON.stringify({text})});
-    const d=await r.json();
-    if(!d.ok){toast(d.error||'Erro.','err');return;}
-    _AI_DET=d.detection;
-    const det=d.detection;
-    const meta=GW_META[det.gateway]||{};
-    const res=document.getElementById('ai-result');
-    res.style.display='block';
-    // Logo + Name
-    const logo=document.getElementById('ai-gw-logo');
-    logo.textContent=meta.logo||'?';logo.style.background=meta.color||'#888';
-    document.getElementById('ai-gw-name').textContent=meta.name||det.gateway;
-    // Confidence bar
-    const pct=Math.round((det.confidence||0)*100);
-    document.getElementById('ai-gw-conf').textContent=pct+'%';
-    document.getElementById('ai-conf-fill').style.width=pct+'%';
-    document.getElementById('ai-conf-fill').style.background=pct>80?'linear-gradient(90deg,#10B981,#34D399)':pct>50?'linear-gradient(90deg,#F59E0B,#FBBF24)':'linear-gradient(90deg,#EF4444,#F87171)';
-    // Engine chip
-    const ec=document.getElementById('ai-engine-chip');
-    ec.textContent=d.engine==='full'?'IA Avancada':'IA Basica';
-    // Runner-up
-    const ru=det.runner_up||[];const ruEl=document.getElementById('ai-runnerup');
-    if(ru.length){document.getElementById('ai-runnerup-text').textContent=ru.map(x=>(GW_META[x.gateway]||{}).name||x.gateway).join(', ');ruEl.style.display='block';}else ruEl.style.display='none';
-    // Issues / Warnings
-    const issues=det.issues||det.warnings||[];const iEl=document.getElementById('ai-issues');const iList=document.getElementById('ai-issues-list');
-    const issArr=Array.isArray(issues)?issues:Object.values(issues);
-    if(issArr.length){iList.innerHTML=issArr.map(i=>'<div>'+i+'</div>').join('');iEl.style.display='block';}else iEl.style.display='none';
-    // Extracted fields preview
-    const flds=det.fields||{};const vld=det.validated_fields||{};const fpEl=document.getElementById('ai-fields-preview');const fList=document.getElementById('ai-fields-list');
-    const fEntries=Object.entries(flds).filter(([k,v])=>v);
-    if(fEntries.length){
-      fList.innerHTML=fEntries.map(([k,v])=>{const ok=vld[k];const badge=ok===true?'<span style="color:#10B981;font-size:10px">VALIDO</span>':ok===false?'<span style="color:#EF4444;font-size:10px">INVALIDO</span>':'';
-      return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.55);min-width:90px;flex-shrink:0">'+k+'</span><span style="font-size:11px;font-family:monospace;color:rgba(255,255,255,0.8);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+v.substring(0,40)+(v.length>40?'...':'')+'</span>'+badge+'</div>';}).join('');
-      fpEl.style.display='block';
-    }else fpEl.style.display='none';
-    // Instructions
-    const instr=det.instructions||[];const instrEl=document.getElementById('ai-instructions');const instrList=document.getElementById('ai-instructions-list');
-    if(instr.length){instrList.innerHTML=instr.map(i=>'<li>'+i+'</li>').join('');instrEl.style.display='block';}else instrEl.style.display='none';
-  }catch(e){toast('Erro na analise: '+e.message,'err');}
-  btn.disabled=false;
-  btn.innerHTML='<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Detectar Gateway';
-}
-function useAiDetection(){
-  if(!_AI_DET)return;const gw=_AI_DET.gateway;
-  document.getElementById('vault-gw-sel').value=gw;
-  // Fill with extracted fields — api_intel returns 'fields', basic vault returns 'detected_fields'
-  const prefill=_AI_DET.fields||_AI_DET.detected_fields||{};
-  renderVaultFields(gw,prefill);
-  document.getElementById('vault-add-card').scrollIntoView({behavior:'smooth'});
-  const cnt=Object.keys(prefill).filter(k=>prefill[k]).length;
-  toast(cnt?cnt+' campo(s) preenchido(s) automaticamente!':'Gateway selecionado. Preencha os campos.','ok');
-}
-document.addEventListener('contextmenu',e=>{if(document.getElementById('auth-gate').style.display!=='flex')e.preventDefault();});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeLivePreview();}
-  if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&['I','i','J','j','C','c'].includes(e.key))||(e.ctrlKey&&['u','U','s','S'].includes(e.key))){e.preventDefault();toast('Painel protegido.','inf');}
-});
 
-// ── LIVE PREVIEW SYSTEM ─────────────────────────────────────────────────────
-let _pvUrl = '';
-let _pvProducts = [];
-let _pvClock = null;
+    // ── LIVE PREVIEW SYSTEM ─────────────────────────────────────────────────────
+    let _pvUrl = '';
+    let _pvProducts = [];
+    let _pvClock = null;
 
-function _startPvClock(){
-  if(_pvClock) clearInterval(_pvClock);
-  const el = document.getElementById('pv-time-bar');
-  function tick(){const n=new Date();el.textContent=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');}
-  tick();
-  _pvClock = setInterval(tick, 10000);
-}
-
-function _stopPvClock(){if(_pvClock){clearInterval(_pvClock);_pvClock=null;}}
-
-async function openLivePreview(productCode){
-  const overlay = document.getElementById('preview-overlay');
-  if(!overlay) return;
-  overlay.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-  _startPvClock();
-  await refreshPreview(productCode);
-}
-
-function closeLivePreview(){
-  const overlay = document.getElementById('preview-overlay');
-  if(!overlay || overlay.style.display==='none') return;
-  overlay.style.display = 'none';
-  document.body.style.overflow = '';
-  _stopPvClock();
-  const iframe = document.getElementById('pv-iframe');
-  if(iframe) iframe.src = 'about:blank';
-}
-
-async function refreshPreview(productCode){
-  const loadingEl = document.getElementById('pv-loading-overlay');
-  if(loadingEl) loadingEl.style.display='flex';
-  try {
-    const code = productCode || document.getElementById('pv-product-sel')?.value || '';
-    const qs = code ? '?code='+encodeURIComponent(code) : '';
-    const r = await apiFetch('/api/admin/preview'+qs);
-    if(!r) { toast('Erro: sem resposta do servidor','err'); return; }
-    let d;
-    try {
-      d = await r.json();
-    } catch(err) {
-      toast('Erro no servidor ao carregar preview (status '+r.status+').', 'err');
-      if(loadingEl) loadingEl.style.display='none';
-      return;
-    }
-    if(!d.ok){ toast('Erro no preview: '+(d.error||'?'),'err'); if(loadingEl) loadingEl.style.display='none'; return; }
-
-    _pvUrl = d.public_url || '';
-    _pvProducts = d.products || [];
-
-    // Update URL displays
-    const urlBadge = document.getElementById('pv-url-badge');
-    const urlBar = document.getElementById('pv-url-bar');
-    const openBtn = document.getElementById('pv-open-btn');
-    if(urlBadge) urlBadge.textContent = _pvUrl || '—';
-    if(urlBar){
-      try {const u=new URL(_pvUrl);urlBar.textContent=u.hostname+u.pathname;}
-      catch{urlBar.textContent=_pvUrl||'—';}
-    }
-    if(openBtn) openBtn.href = _pvUrl || '#';
-
-    // Populate product selector
-    const sel = document.getElementById('pv-product-sel');
-    if(sel && _pvProducts.length){
-      const currentVal = sel.value;
-      sel.innerHTML = '<option value="">Produto ativo</option>' +
-        _pvProducts.map(p=>'<option value="'+(p.product_code||p.code||'')+'"'+(p.product_code===code?' selected':'')+'>'+((p.title||'Produto').substring(0,22))+'</option>').join('');
-      if(currentVal && !code) sel.value = currentVal;
+    function _startPvClock() {
+      if (_pvClock) clearInterval(_pvClock);
+      const el = document.getElementById('pv-time-bar');
+      function tick() { const n = new Date(); el.textContent = n.getHours().toString().padStart(2, '0') + ':' + n.getMinutes().toString().padStart(2, '0'); }
+      tick();
+      _pvClock = setInterval(tick, 10000);
     }
 
-    // Load page in iframe
-    if(_pvUrl && _pvUrl !== window.location.origin){
+    function _stopPvClock() { if (_pvClock) { clearInterval(_pvClock); _pvClock = null; } }
+
+    async function openLivePreview(productCode) {
+      const overlay = document.getElementById('preview-overlay');
+      if (!overlay) return;
+      overlay.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+      _startPvClock();
+      await refreshPreview(productCode);
+    }
+
+    function closeLivePreview() {
+      const overlay = document.getElementById('preview-overlay');
+      if (!overlay || overlay.style.display === 'none') return;
+      overlay.style.display = 'none';
+      document.body.style.overflow = '';
+      _stopPvClock();
       const iframe = document.getElementById('pv-iframe');
-      if(iframe){
-        iframe.src = _pvUrl;
-      }
-    } else {
-      // No valid URL — show message
-      if(loadingEl){
-        loadingEl.innerHTML = '<div style="text-align:center;padding:20px"><div style="width:48px;height:48px;border-radius:14px;background:rgba(139,92,246,0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:#A78BFA"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div><div style="font-size:13px;font-weight:700;color:var(--c-text);margin-bottom:6px">Configure seu link primeiro</div><div style="font-size:12px;color:var(--c-t3)">Adicione um produto no catálogo para ver o preview.</div></div>';
-        loadingEl.style.display='flex';
+      if (iframe) iframe.src = 'about:blank';
+    }
+
+    async function refreshPreview(productCode) {
+      const loadingEl = document.getElementById('pv-loading-overlay');
+      if (loadingEl) loadingEl.style.display = 'flex';
+      try {
+        const code = productCode || document.getElementById('pv-product-sel')?.value || '';
+        const qs = code ? '?code=' + encodeURIComponent(code) : '';
+        const r = await apiFetch('/api/admin/preview' + qs);
+        if (!r) { toast('Erro: sem resposta do servidor', 'err'); return; }
+        let d;
+        try {
+          d = await r.json();
+        } catch (err) {
+          toast('Erro no servidor ao carregar preview (status ' + r.status + ').', 'err');
+          if (loadingEl) loadingEl.style.display = 'none';
+          return;
+        }
+        if (!d.ok) { toast('Erro no preview: ' + (d.error || '?'), 'err'); if (loadingEl) loadingEl.style.display = 'none'; return; }
+
+        _pvUrl = d.public_url || '';
+        _pvProducts = d.products || [];
+
+        // Update URL displays
+        const urlBadge = document.getElementById('pv-url-badge');
+        const urlBar = document.getElementById('pv-url-bar');
+        const openBtn = document.getElementById('pv-open-btn');
+        if (urlBadge) urlBadge.textContent = _pvUrl || '—';
+        if (urlBar) {
+          try { const u = new URL(_pvUrl); urlBar.textContent = u.hostname + u.pathname; }
+          catch { urlBar.textContent = _pvUrl || '—'; }
+        }
+        if (openBtn) openBtn.href = _pvUrl || '#';
+
+        // Populate product selector
+        const sel = document.getElementById('pv-product-sel');
+        if (sel && _pvProducts.length) {
+          const currentVal = sel.value;
+          sel.innerHTML = '<option value="">Produto ativo</option>' +
+            _pvProducts.map(p => '<option value="' + (p.product_code || p.code || '') + '"' + (p.product_code === code ? ' selected' : '') + '>' + ((p.title || 'Produto').substring(0, 22)) + '</option>').join('');
+          if (currentVal && !code) sel.value = currentVal;
+        }
+
+        // Load page in iframe
+        if (_pvUrl && _pvUrl !== window.location.origin) {
+          const iframe = document.getElementById('pv-iframe');
+          if (iframe) {
+            iframe.src = _pvUrl;
+          }
+        } else {
+          // No valid URL — show message
+          if (loadingEl) {
+            loadingEl.innerHTML = '<div style="text-align:center;padding:20px"><div style="width:48px;height:48px;border-radius:14px;background:rgba(139,92,246,0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:#A78BFA"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div><div style="font-size:13px;font-weight:700;color:var(--c-text);margin-bottom:6px">Configure seu link primeiro</div><div style="font-size:12px;color:var(--c-t3)">Adicione um produto no catálogo para ver o preview.</div></div>';
+            loadingEl.style.display = 'flex';
+          }
+        }
+      } catch (err) {
+        console.error('[Preview]', err);
+        toast('Erro ao carregar preview: ' + err.message, 'err');
+        if (loadingEl) loadingEl.style.display = 'none';
       }
     }
-  } catch(err){
-    console.error('[Preview]', err);
-    toast('Erro ao carregar preview: '+err.message,'err');
-    if(loadingEl) loadingEl.style.display='none';
-  }
-}
 
-function previewSelectProduct(code){
-  refreshPreview(code);
-}
+    function previewSelectProduct(code) {
+      refreshPreview(code);
+    }
 
-function onPreviewIframeLoad(iframe){
-  const loadingEl = document.getElementById('pv-loading-overlay');
-  if(iframe.src && iframe.src !== 'about:blank'){
-    // Small delay for page to render
-    setTimeout(()=>{if(loadingEl)loadingEl.style.display='none';}, 300);
-  }
-}
+    function onPreviewIframeLoad(iframe) {
+      const loadingEl = document.getElementById('pv-loading-overlay');
+      if (iframe.src && iframe.src !== 'about:blank') {
+        // Small delay for page to render
+        setTimeout(() => { if (loadingEl) loadingEl.style.display = 'none'; }, 300);
+      }
+    }
 
-function copyPreviewUrl(){
-  if(!_pvUrl){toast('Nenhum link para copiar','wrn');return;}
-  navigator.clipboard.writeText(_pvUrl).then(()=>toast('Link copiado!','ok')).catch(()=>{
-    const ta=document.createElement('textarea');ta.value=_pvUrl;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('Link copiado!','ok');
-  });
-}
+    function copyPreviewUrl() {
+      if (!_pvUrl) { toast('Nenhum link para copiar', 'wrn'); return; }
+      navigator.clipboard.writeText(_pvUrl).then(() => toast('Link copiado!', 'ok')).catch(() => {
+        const ta = document.createElement('textarea'); ta.value = _pvUrl; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('Link copiado!', 'ok');
+      });
+    }
 
-// Hook: refresh preview automatically after saving a product
-const _origSaveProd = typeof saveProd === 'function' ? saveProd : null;
-// We patch the global after prod save to auto-refresh the preview
-function _onProdSaved(){
-  const overlay = document.getElementById('preview-overlay');
-  if(overlay && overlay.style.display !== 'none'){
-    setTimeout(()=>refreshPreview(), 800);
-  }
-}
+    // Hook: refresh preview automatically after saving a product
+    const _origSaveProd = typeof saveProd === 'function' ? saveProd : null;
+    // We patch the global after prod save to auto-refresh the preview
+    function _onProdSaved() {
+      const overlay = document.getElementById('preview-overlay');
+      if (overlay && overlay.style.display !== 'none') {
+        setTimeout(() => refreshPreview(), 800);
+      }
+    }
 
-// ── WHATSAPP GLOBAL SUPREMO ──────────────────────────────────────────────────
-let _supWaTimer = null;
+    // ── WHATSAPP GLOBAL SUPREMO ──────────────────────────────────────────────────
+    let _supWaTimer = null;
 
-function debSupWa() {
-  clearTimeout(_supWaTimer);
-  _supWaTimer = setTimeout(validateSupWa, 700);
-  // Preview ao vivo do link
-  const num = (document.getElementById('sup-wa-number')?.value || '').replace(/\D/g, '');
-  const msg = encodeURIComponent(document.getElementById('sup-wa-message')?.value || 'Olá! Tenho interesse no anúncio.');
-  const prev = document.getElementById('sup-wa-link-preview');
-  if(prev) prev.textContent = num ? `https://wa.me/${num}?text=${decodeURIComponent(msg)}` : '—';
-}
+    function debSupWa() {
+      clearTimeout(_supWaTimer);
+      _supWaTimer = setTimeout(validateSupWa, 700);
+      // Preview ao vivo do link
+      const num = (document.getElementById('sup-wa-number')?.value || '').replace(/\D/g, '');
+      const msg = encodeURIComponent(document.getElementById('sup-wa-message')?.value || 'Olá! Tenho interesse no anúncio.');
+      const prev = document.getElementById('sup-wa-link-preview');
+      if (prev) prev.textContent = num ? `https://wa.me/${num}?text=${decodeURIComponent(msg)}` : '—';
+    }
 
     async function validateSupWa() {
       const inp = document.getElementById('sup-wa-number');
