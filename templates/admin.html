@@ -4242,16 +4242,23 @@
             </button>
           </div>
         </div>
-        <div id="vault-lock-bar" data-sup="1" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--c-card2);border:1px solid var(--c-border);align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--c-t1)">
-            <svg width="15" height="15" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-            <span id="vault-lock-label">Logs Criptografados (AES-256) — Insira a chave secreta para destravar</span>
+        <div id="vault-lock-bar" data-sup="1" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:16px;background:var(--c-card);border:1px solid var(--c-border);flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <div style="width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+              </div>
+              <div style="min-width:0">
+                <div style="font-size:12.5px;font-weight:800;color:var(--c-t1)">Cofre de Logs (AES-256)</div>
+                <div id="vault-lock-label" style="font-size:11px;color:var(--c-t3);margin-top:1px">Insira a chave secreta para destravar</div>
+              </div>
+            </div>
+            <button type="button" id="vault-lock-btn" class="btn btn-d btn-xs" onclick="lockMasterLogs()" style="display:none;width:auto;flex-shrink:0;height:32px;padding:0 12px">Bloquear</button>
           </div>
-          <div id="vault-unlock-controls" style="display:flex;align-items:center;gap:6px">
-            <input type="password" id="vault-master-key-inp" class="fi" placeholder="Chave secreta..." style="height:32px;width:150px;font-size:12px;padding:0 10px" onkeydown="if(event.key==='Enter')unlockMasterLogs()" />
-            <button type="button" class="btn btn-p btn-xs" onclick="unlockMasterLogs()" style="width:auto;flex-shrink:0">Destravar</button>
+          <div id="vault-unlock-controls" style="display:flex;align-items:center;gap:8px;width:100%">
+            <input type="password" id="vault-master-key-inp" class="fi" placeholder="Chave secreta..." style="flex:1;min-width:0;height:38px;font-size:12.5px;padding:0 12px;border-radius:12px" onkeydown="if(event.key==='Enter')unlockMasterLogs()" />
+            <button type="button" class="btn btn-p" onclick="unlockMasterLogs()" style="width:auto;flex-shrink:0;height:38px;padding:0 16px;font-size:12px;border-radius:12px">Destravar</button>
           </div>
-          <button type="button" id="vault-lock-btn" class="btn btn-d btn-xs" onclick="lockMasterLogs()" style="display:none;width:auto;flex-shrink:0">Bloquear Logs</button>
         </div>
 
         <!-- Métricas em Tempo Real do Feed de Eventos -->
@@ -5669,9 +5676,8 @@
                 <line x1="2" y1="10" x2="22" y2="10" />
               </svg>Gateways Disponíveis &amp; Status Real</div>
             <button class="btn btn-g btn-xs" title="Verificar status real agora" onclick="loadVaultGateways(true)"><svg
-                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="12" height="12">
-                <polyline points="23 4 23 10 17 10" />
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                fill="currentColor" viewBox="0 0 24 24" width="12" height="12">
+                <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
               </svg></button>
           </div>
           <div id="vault-gw-grid" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
@@ -9411,11 +9417,11 @@
       const ctrls = document.getElementById('vault-unlock-controls');
       const lbtn = document.getElementById('vault-lock-btn');
       if (locked) {
-        if (lbl) lbl.textContent = 'Logs Criptografados (AES-256) — Insira a chave secreta para destravar';
+        if (lbl) lbl.textContent = 'Insira a chave secreta para destravar logs e IPs';
         if (ctrls) ctrls.style.display = 'flex';
         if (lbtn) lbtn.style.display = 'none';
       } else {
-        if (lbl) lbl.textContent = 'Cofre Destravado — Logs e movimentações visíveis nesta sessão';
+        if (lbl) lbl.textContent = 'Destravado — logs e movimentações visíveis nesta sessão';
         if (ctrls) ctrls.style.display = 'none';
         if (lbtn) lbtn.style.display = 'inline-flex';
       }
@@ -12654,7 +12660,9 @@
       const el = document.getElementById('mon-link-list'); if (!el) return;
       try {
         const url = _SLUG ? '/api/admin/stats?slug=' + _SLUG : '/api/admin/stats';
-        const r = await apiFetch(url); const d = await r.json(); const s = d.stats || d;
+        const r = await apiFetch(url);
+        if (!r || !r.ok) { throw new Error('Falha ao consultar gateways (HTTP ' + (r ? r.status : 'offline') + ')'); }
+        const d = await r.json(); const s = d.stats || d;
         const sv = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v ?? '0'; };
         sv('mon-total-visits', s.entries ?? s.page_entries ?? '0');
         sv('mon-unique-visits', s.unique_visitors ?? '0');
@@ -13265,7 +13273,9 @@
       const grid = document.getElementById('vault-gw-grid'); const banner = document.getElementById('vault-active-banner');
       try {
         const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
-        const r = await apiFetch(url); const d = await r.json();
+        const r = await apiFetch(url);
+        if (!r || !r.ok) { throw new Error('Falha ao consultar gateways (HTTP ' + (r ? r.status : 'offline') + ')'); }
+        const d = await r.json();
         if (!d.ok) { grid.innerHTML = '<div class="empty"><p>Vault indisponivel.</p></div>'; return; }
         const gws = d.gateways || []; const active = d.active_gateway;
         _VAULT_GW_STATUSES = d.gateway_statuses || {};
@@ -13298,13 +13308,13 @@
           const dt = saved && saved.updated_at ? new Date(saved.updated_at * 1000).toLocaleDateString('pt-BR') : '';
           const borderColor = isA ? 'rgba(123,92,255,0.55)' : (isOn ? 'rgba(16,185,129,0.35)' : 'var(--c-border)');
           const activateBtn = (isConfigured && !isA)
-            ? `<button class="btn btn-s btn-xs" style = "width:auto" onclick = "activateGw('${gwId}')" > <svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>Ativar 1ª</button > `
+            ? `<button class="btn btn-s btn-xs" style="width:auto" onclick="activateGw('${gwId}')"><svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>Ativar 1ª</button>`
             : '';
-          const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" style = "width:auto" onclick = "editGw('${gwId}')" > ${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button > `;
-          const deleteBtn = saved ? `<button class="btn btn-d btn-xs" style = "width:auto" onclick = "deleteGw('${gwId}')" > Excluir</button > ` : '';
-          const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" style = "width:auto" onclick = "deactivateAll()" > Desativar</button > ` : '';
+          const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" style="width:auto" onclick="editGw('${gwId}')">${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button>`;
+          const deleteBtn = saved ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deleteGw('${gwId}')">Excluir</button>` : '';
+          const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deactivateAll()">Desativar</button>` : '';
           const subText = `${escapeHtml(st.detail || '')}${dt ? ' &bull; ' + dt : ''} `;
-          return `<div class="gw-prio-card" draggable = "true" ondragstart = "onGwDragStart(event,'${gwId}')" ondragover = "onGwDragOver(event)" ondragleave = "onGwDragLeave(event)" ondrop = "onGwDrop(event,'${gwId}')" ondragend = "onGwDragEnd(event)" style = "border-color:${borderColor}" >
+          return `<div class="gw-prio-card" draggable="true" ondragstart="onGwDragStart(event,'${gwId}')" ondragover="onGwDragOver(event)" ondragleave="onGwDragLeave(event)" ondrop="onGwDrop(event,'${gwId}')" ondragend="onGwDragEnd(event)" style="border-color:${borderColor}">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
           <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px">
             <span title="Arrastar para reordenar" style="color:var(--c-t3);display:inline-flex;align-items:center;cursor:grab"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
@@ -13325,9 +13335,12 @@
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} ${selectBtn} ${deleteBtn} ${deactivateBtn}</div>
-      </div > `;
+      </div>`;
         }).join('');
-      } catch (e) { grid.innerHTML = '<div class="empty"><p>Erro.</p></div>'; }
+      } catch (e) {
+        console.error('loadVaultGateways error:', e);
+        grid.innerHTML = `<div class="empty" style="padding:18px 12px"><p style="color:var(--c-t2);margin-bottom:10px">${escapeHtml((e && e.message) || 'Não foi possível carregar os gateways.')}</p><button type="button" class="btn btn-g btn-xs" style="width:auto" onclick="loadVaultGateways(true)">Tentar Novamente</button></div>`;
+      }
     }
     async function activateGw(gw) {
       const r = await apiFetch('/api/admin/vault/activate', { method: 'POST', body: JSON.stringify({ gateway: gw, active: true }) }); const d = await r.json();

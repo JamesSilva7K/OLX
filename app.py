@@ -9717,11 +9717,15 @@ def vault_list_gateways():
     }
     priority_order = credential_vault.get_gateway_priority(admin_id)
     force_refresh = request.args.get("refresh") == "1"
-    gateway_statuses = _probe_gateway_statuses(
-        admin_id,
-        [g["gateway"] for g in gws],
-        force_refresh=force_refresh,
-    )
+    try:
+        gateway_statuses = _probe_gateway_statuses(
+            admin_id,
+            [g["gateway"] for g in gws],
+            force_refresh=force_refresh,
+        )
+    except Exception as _e_probe:
+        print(f"[vault_list_gateways] probe err: {_e_probe}")
+        gateway_statuses = {}
 
     return jsonify({
         "ok": True,
