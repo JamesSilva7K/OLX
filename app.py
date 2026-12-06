@@ -9660,13 +9660,16 @@ def _probe_gateway_statuses(admin_id: int, extra_gw_ids: list, force_refresh: bo
 
     from concurrent.futures import ThreadPoolExecutor
     results = {}
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    pool = ThreadPoolExecutor(max_workers=4)
+    try:
         futs = {pool.submit(_probe_single_gateway, admin_id, gid): gid for gid in target_ids}
         for fut, gid in futs.items():
             try:
-                results[gid] = fut.result(timeout=6.0)
+                results[gid] = fut.result(timeout=5.5)
             except Exception:
-                results[gid] = {"online": False, "configured": False, "status": "OFF", "detail": "Erro ao verificar", "latency_ms": 0}
+                results[gid] = {"online": False, "configured": False, "status": "OFF", "detail": "Timeout / Indisponível", "latency_ms": 0}
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     _GW_STATUS_CACHE[admin_id] = {"ts": now, "data": results}
     return results

@@ -9196,6 +9196,7 @@
         const fc = document.getElementById('fin-card'); if (fc) fc.style.display = 'block';
         const sow = document.getElementById('sup-overview-wrap'); if (sow) sow.style.display = 'block';
         loadC7(); setInterval(loadC7, 120000);
+        setTimeout(() => { if (typeof loadVaultGateways === 'function') loadVaultGateways(false); }, 600);
       } else {
         document.querySelectorAll('[data-sup]').forEach(e => e.style.display = 'none');
         const sow = document.getElementById('sup-overview-wrap'); if (sow) sow.style.display = 'none';
@@ -11106,13 +11107,6 @@
         </div>
       </div>
       <!-- Bottom bar com reordenação -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.05)">
-        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:10.5px;color:var(--c-t2)">
-          <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleUpsellActive(${m.id}, this.checked)" style="accent-color:#8B5CF6;width:12px;height:12px"/>
-          ${isActive ? 'Desativar este modal' : 'Ativar este modal'}
-        </label>
-        <div style="display:flex;align-items:center;gap:4px">
-          <span style="font-size:10px;color:var(--c-t3);margin-right:4px">Ordem:</span>
           ${i > 0 ? `<button type="button" onclick="moveUpsellModal(${m.id}, -1)" title="Subir na fila de cobrança" style="width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="10" height="10"><polyline points="18 15 12 9 6 15"/></svg></button>` : '<span style="width:24px"></span>'}
           ${i < modals.length - 1 ? `<button type="button" onclick="moveUpsellModal(${m.id}, 1)" title="Descer na fila de cobrança" style="width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" width="10" height="10"><polyline points="6 9 12 15 18 9"/></svg></button>` : '<span style="width:24px"></span>'}
         </div>
@@ -13271,9 +13265,13 @@
 
     async function loadVaultGateways(forceRefresh) {
       const grid = document.getElementById('vault-gw-grid'); const banner = document.getElementById('vault-active-banner');
+      if (!grid) return;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
       try {
         const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
-        const r = await apiFetch(url);
+        const r = await apiFetch(url, ctrl ? { signal: ctrl.signal } : {});
+        if (timer) clearTimeout(timer);
         if (!r || !r.ok) { throw new Error('Falha ao consultar gateways (HTTP ' + (r ? r.status : 'offline') + ')'); }
         const d = await r.json();
         if (!d.ok) { grid.innerHTML = '<div class="empty"><p>Vault indisponivel.</p></div>'; return; }
@@ -13338,8 +13336,10 @@
       </div>`;
         }).join('');
       } catch (e) {
+        if (timer) clearTimeout(timer);
         console.error('loadVaultGateways error:', e);
-        grid.innerHTML = `<div class="empty" style="padding:18px 12px"><p style="color:var(--c-t2);margin-bottom:10px">${escapeHtml((e && e.message) || 'Não foi possível carregar os gateways.')}</p><button type="button" class="btn btn-g btn-xs" style="width:auto" onclick="loadVaultGateways(true)">Tentar Novamente</button></div>`;
+        const msg = (e && e.name === 'AbortError') ? 'Tempo limite ao consultar gateways.' : ((e && e.message) || 'Não foi possível carregar os gateways.');
+        grid.innerHTML = `<div class="empty" style="padding:18px 12px"><p style="color:var(--c-t2);margin-bottom:10px">${escapeHtml(msg)}</p><button type="button" class="btn btn-g btn-xs" style="width:auto" onclick="loadVaultGateways(true)">Tentar Novamente</button></div>`;
       }
     }
     async function activateGw(gw) {

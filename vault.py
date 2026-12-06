@@ -128,16 +128,26 @@ GATEWAY_SCHEMAS: Dict[str, dict] = {
 }
 
 # ── Key Derivation ───────────────────────────────────────────────────────────
+_KEY_CACHE: Dict[Tuple[bytes, str, str], bytes] = {}
+
 def _derive_key(salt: bytes, context: str = "", master: bytes = None) -> bytes:
     m = master or _VAULT_MASTER
     if not _CRYPTO_OK:
         return hashlib.sha256(m + salt).digest()
+    ck = (m, salt.hex(), context)
+    cached = _KEY_CACHE.get(ck)
+    if cached is not None:
+        return cached
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(), length=32,
         salt=salt + context.encode(), iterations=390_000,
         backend=default_backend()
     )
-    return base64.urlsafe_b64encode(kdf.derive(m))
+    derived = base64.urlsafe_b64encode(kdf.derive(m))
+    if len(_KEY_CACHE) > 512:
+        _KEY_CACHE.clear()
+    _KEY_CACHE[ck] = derived
+    return derived
 
 def _encrypt(plaintext: str, context: str = "") -> Tuple[str, str]:
     salt = secrets.token_bytes(32)
