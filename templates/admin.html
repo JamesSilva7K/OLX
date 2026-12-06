@@ -7192,7 +7192,7 @@ function saveProdCfg(){saveCfg({product_name:document.getElementById('cfg-pname'
 function saveSellerCfg(){saveCfg({seller_name:document.getElementById('cfg-sname').value,seller_since:document.getElementById('cfg-ssince').value,seller_status:document.getElementById('cfg-sstatus').value});}
 function saveWaCfg(){saveCfg({whatsapp_number:document.getElementById('cfg-wa').value,whatsapp_message:document.getElementById('cfg-wa-msg').value});}
 function saveTgl(k,v){saveCfg({[k]:v?'1':'0'});}
-function saveVisualCfg(){saveCfg({logo_url:document.getElementById('cfg-logo').value, payment_badges:JSON.stringify(_BADGES), favicon_url:(document.getElementById('cfg-favicon')||{value:''}).value});}
+function saveVisualCfg(){return saveCfg({logo_url:document.getElementById('cfg-logo').value, payment_badges:JSON.stringify(_BADGES), favicon_url:(document.getElementById('cfg-favicon')||{value:''}).value});}
 function savePhotos(){saveCfg({product_image1:document.getElementById('pu1').value,product_image2:document.getElementById('pu2').value,product_image3:document.getElementById('pu3').value});}
 
 function cfgTab(n,btn){
@@ -7695,27 +7695,59 @@ function prevPhoto(n){const url=document.getElementById('pu'+n)?.value.trim();co
 
 function addPBadge(k){const b=PB[k];if(!b)return;if(_BADGES.some(x=>x.url===b.url)){toast('Badge já adicionada.','info');return;}_BADGES.push({url:b.url,label:b.label,active:true});renderBadges();saveVisualCfg();}
 function addBadgeURL(){const i=document.getElementById('badge-url');const url=i.value.trim();if(!url)return;if(_BADGES.some(x=>x.url===url)){toast('Já adicionada.','info');return;}_BADGES.push({url,label:'URL',active:true});renderBadges();saveVisualCfg();i.value='';}
+function _badgeFileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('Arquivo inválido'));
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 200, maxH = 120;
+        const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+        const w = Math.max(1, Math.round(img.width * ratio));
+        const h = Math.max(1, Math.round(img.height * ratio));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(String(reader.result || ''));
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 async function uploadBadgeFile(inp) {
   const file = inp.files[0];
   if (!file) return;
-  const fd = new FormData();
-  fd.append('file', file);
   try {
-    setLoader('Enviando imagem...', 50);
-    const r = await fetch('/api/admin/upload', {method:'POST', headers:{'Authorization':'Bearer '+_TK}, body:fd});
-    const d = await r.json();
-    if (d.url) {
-      if (_BADGES.some(x => x.url === d.url)) { toast('Badge já adicionada.', 'info'); hideLoader(); inp.value = ''; return; }
-      const rawName = (file.name || 'Cartão').replace(/\.[^.]+$/, '').slice(0, 14) || 'Upload';
-      _BADGES.push({url: d.url, label: rawName, active: true});
-      renderBadges();
-      saveVisualCfg();
-      toast('Badge adicionada e sincronizada!', 'ok');
-    } else {
-      toast(d.error || 'Erro no upload.', 'err');
+    setLoader('Processando e salvando imagem...', 50);
+    const dataUrl = await _badgeFileToDataUrl(file);
+    if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+      toast('Formato de imagem inválido.', 'err');
+      hideLoader();
+      inp.value = '';
+      return;
     }
+    const rawName = (file.name || 'Cartão').replace(/\.[^.]+$/, '').slice(0, 14) || 'Cartão';
+    _BADGES.push({url: dataUrl, label: rawName, active: true});
+    renderBadges();
+    await saveVisualCfg();
+    toast('Badge adicionada e salva!', 'ok');
   } catch (e) {
-    toast('Erro de upload.', 'err');
+    toast('Erro ao processar imagem.', 'err');
   }
   hideLoader();
   inp.value = '';
@@ -7745,22 +7777,19 @@ function setAllBadges(active) {
 async function uploadBadgeSpecific(inp, i) {
   const file = inp.files[0];
   if (!file) return;
-  const fd = new FormData();
-  fd.append('file', file);
   try {
-    setLoader('Fazendo upload...', 50);
-    const r = await fetch('/api/admin/upload', {method:'POST', headers:{'Authorization':'Bearer '+_TK}, body:fd});
-    const d = await r.json();
-    if (d.url) {
-      _BADGES[i].url = d.url;
+    setLoader('Atualizando imagem...', 50);
+    const dataUrl = await _badgeFileToDataUrl(file);
+    if (dataUrl && dataUrl.startsWith('data:image/')) {
+      _BADGES[i].url = dataUrl;
       renderBadges();
-      saveVisualCfg();
-      toast('Imagem atualizada com sucesso!', 'ok');
+      await saveVisualCfg();
+      toast('Imagem atualizada e salva!', 'ok');
     } else {
-      toast(d.error || 'Erro no upload.', 'err');
+      toast('Formato de imagem inválido.', 'err');
     }
   } catch (e) {
-    toast('Erro de upload.', 'err');
+    toast('Erro ao atualizar imagem.', 'err');
   }
   hideLoader();
   inp.value = '';

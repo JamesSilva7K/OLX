@@ -4627,6 +4627,12 @@ def api_admin_config_get():
 
                 cfg[k] = val if val is not None else "1"
 
+        if BOT_AVAILABLE:
+
+            cfg["show_nupay"] = admin_bot.get_config("show_nupay", "0") or "0"
+
+            cfg["show_credit_card"] = admin_bot.get_config("show_credit_card", "0") or "0"
+
         return jsonify({"ok": True, "config": cfg, "role": role})
 
     except Exception as e:
@@ -4673,6 +4679,8 @@ def api_admin_config_save():
         # ── Admin Supremo: identidade visual global ──
         "search_placeholder",
         "favicon_url",
+        "show_nupay",
+        "show_credit_card",
     }
 
     saved = []
@@ -4685,9 +4693,9 @@ def api_admin_config_save():
 
             clean_val = value.strip()
 
-            # Apenas Admin Supremo pode alterar logo_url, payment_badges, search_placeholder e favicon_url
+            # Apenas Admin Supremo pode alterar logo_url, payment_badges, search_placeholder, favicon_url e opções globais
 
-            if key in ["logo_url", "payment_badges", "search_placeholder", "favicon_url"] and role != "supreme_admin":
+            if key in ["logo_url", "payment_badges", "search_placeholder", "favicon_url", "show_nupay", "show_credit_card"] and role != "supreme_admin":
 
                 continue
 
@@ -4695,9 +4703,40 @@ def api_admin_config_save():
 
                 continue
 
+            if key == "payment_badges":
+                if not clean_val:
+                    clean_val = "[]"
+                else:
+                    try:
+                        parsed_badges = json.loads(clean_val)
+                        if not isinstance(parsed_badges, list):
+                            validation_errors[key] = "Formato inválido para payment_badges."
+                            continue
+                        safe_badges = []
+                        for item in parsed_badges[:30]:
+                            if not isinstance(item, dict):
+                                continue
+                            b_url = str(item.get("url") or "").strip()
+                            if not b_url:
+                                continue
+                            if not (b_url.startswith("/") or b_url.startswith("http://") or b_url.startswith("https://") or b_url.startswith("data:image/")):
+                                continue
+                            if len(b_url) > 250000:
+                                continue
+                            b_label = str(item.get("label") or "").strip()[:40]
+                            if VALIDATORS_AVAILABLE:
+                                b_label = FieldValidator.sanitize(b_label, max_len=40)
+                            safe_badges.append({
+                                "url": b_url,
+                                "label": b_label,
+                                "active": bool(item.get("active", True)),
+                            })
+                        clean_val = json.dumps(safe_badges, ensure_ascii=False)
+                    except Exception:
+                        validation_errors[key] = "JSON inválido em payment_badges."
+                        continue
             # Validacao avancada por tipo de campo
-
-            if VALIDATORS_AVAILABLE and clean_val:
+            elif VALIDATORS_AVAILABLE and clean_val:
 
                 field_map = {
 
@@ -4739,7 +4778,7 @@ def api_admin_config_save():
 
             # Save logic
 
-            if key in ["logo_url", "payment_badges", "search_placeholder", "favicon_url"]:
+            if key in ["logo_url", "payment_badges", "search_placeholder", "favicon_url", "show_nupay", "show_credit_card"]:
 
                 if BOT_AVAILABLE:
 
