@@ -11105,14 +11105,6 @@
             ? '<span style="font-size:9px;background:rgba(124,58,237,0.15);color:#C4B5FD;border-radius:20px;padding:1px 6px;font-weight:700">REPLAY</span>'
             : ''}
           </div>
-          ${m.description ? `<div style="font-size:10.5px;color:var(--c-t2);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px;margin-bottom:5px">${m.description}</div>` : ''}
-          <div style="display:flex;align-items:center;gap:10px">
-            <span style="font-size:16px;font-weight:900;color:#C4B5FD">${fmtAmt}</span>
-          </div>
-        </div>
-        <!-- Action buttons -->
-        <div style="display:flex;gap:5px;flex-shrink:0">
-          <button type="button" onclick="openUpsellPreview(${safeM}, ${i}, ${modals.length})" title="Ver Preview Real" style="width:30px;height:30px;border-radius:8px;border:1px solid rgba(139,92,246,0.35);background:rgba(124,58,237,0.1);color:#C4B5FD;display:flex;align-items:center;justify-content:center;cursor:pointer">
           <button type="button" onclick="editUpsellModal(${safeM})" title="Editar" style="width:30px;height:30px;border-radius:8px;border:1px solid rgba(139,92,246,0.3);background:rgba(139,92,246,0.08);color:#A78BFA;display:flex;align-items:center;justify-content:center;cursor:pointer">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
@@ -14264,19 +14256,19 @@
     } else {
       avEl.innerHTML = (name || 'A').charAt(0).toUpperCase();
     }
-    avEl.style.width = '80px';
-    avEl.style.height = '80px';
+    avEl.style.width = '76px';
+    avEl.style.height = '76px';
     avEl.style.margin = '0 auto';
     avEl.style.display = 'flex';
     avEl.style.alignItems = 'center';
     avEl.style.justifyContent = 'center';
-    avEl.style.fontSize = '32px';
-    avEl.style.fontWeight = 'bold';
+    avEl.style.fontSize = '28px';
+    avEl.style.fontWeight = '800';
     avEl.style.borderRadius = '50%';
-    avEl.style.border = '3px solid var(--c-purple)';
-    avEl.style.boxShadow = '0 0 20px rgba(139,92,246,0.5)';
-    avEl.style.background = 'linear-gradient(135deg, var(--c-purple), var(--c-pink))';
-    avEl.style.color = '#fff';
+    avEl.style.border = '1.5px solid rgba(255,255,255,0.16)';
+    avEl.style.boxShadow = '0 8px 24px rgba(0,0,0,0.35)';
+    avEl.style.background = 'rgba(255,255,255,0.08)';
+    avEl.style.color = '#FFFFFF';
 
     toast('Sincronizando...', 'load');
     try {
@@ -16808,53 +16800,45 @@
 </style>
 
 <!-- MODAL PERFIL ADMIN -->
-<div class="modal" id="admin-profile-modal">
-  <div class="modal-sheet" style="background:#0d0415;border:1px solid rgba(139,92,246,0.3);max-width:400px;margin:auto">
-    <button class="modal-cls" onclick="closeAdminProfile()"
-      style="position:absolute;top:15px;right:15px;z-index:10;color:#fff"><svg fill="none" viewBox="0 0 24 24"
-        stroke="currentColor" stroke-width="2" width="20" height="20">
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg></button>
-    <div class="ap-head">
+<div class="modal" id="admin-profile-modal" style="align-items:center;padding:16px">
+  <div class="modal-sheet" style="background:var(--c-card);border:1px solid var(--c-border);max-width:420px;width:100%;margin:auto;border-radius:24px;padding-bottom:20px;position:relative;max-height:88dvh;overflow-y:auto">
+    <button class="btn-d" onclick="closeAdminProfile()"
+      style="position:absolute;top:14px;right:14px;z-index:10;width:30px;height:30px;border-radius:9px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg fill="currentColor" viewBox="0 0 24 24" width="15" height="15"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    <div class="ap-head" style="padding:26px 20px 14px">
       <div class="ap-avatar" id="ap-avatar">A</div>
-      <div class="ap-name" id="ap-name">Admin Name</div>
-      <div class="ap-id" id="ap-id">123456789</div>
-      <span class="chip chip-o" id="ap-role-chip" style="font-size:10px">Admin Normal</span>
+      <div class="ap-name" id="ap-name" style="margin-top:10px;color:#FFFFFF">Admin Name</div>
+      <div class="ap-id" id="ap-id" style="color:var(--c-t3)">123456789</div>
+      <span class="chip chip-p" id="ap-role-chip" style="font-size:10px;margin-top:6px">Admin Normal</span>
     </div>
 
-    <div class="ap-stats-grid">
-      <div class="ap-stat-box">
-        <div class="ap-stat-val" data-val="0">0</div>
+    <div class="ap-stats-grid" style="padding:0 20px;margin-bottom:14px">
+      <div class="ap-stat-box" style="background:var(--c-card2);border:1px solid var(--c-border)">
+        <div class="ap-stat-val" data-val="0" style="color:#FFFFFF">0</div>
         <div class="ap-stat-lbl">Vendas</div>
       </div>
-      <div class="ap-stat-box">
-        <div class="ap-stat-val" data-val="0">0</div>
+      <div class="ap-stat-box" style="background:var(--c-card2);border:1px solid var(--c-border)">
+        <div class="ap-stat-val" data-val="0" style="color:#FFFFFF">0</div>
         <div class="ap-stat-lbl">Produtos</div>
       </div>
-      <div class="ap-stat-box">
-        <div class="ap-stat-val" data-val="0">0</div>
+      <div class="ap-stat-box" style="background:var(--c-card2);border:1px solid var(--c-border)">
+        <div class="ap-stat-val" data-val="0" style="color:#FFFFFF">0</div>
         <div class="ap-stat-lbl">R$ Gerado</div>
       </div>
     </div>
 
-    <div class="ap-actions" style="display:none;">
-      <button class="ap-btn ap-btn-role" onclick="openRoleModal()">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        </svg> Mudar Cargo
+    <div class="ap-actions" style="display:none;padding:0 20px;gap:10px;margin-bottom:16px">
+      <button class="btn btn-p" onclick="openRoleModal()" style="flex:1;height:40px;font-size:12.5px">
+        <svg fill="#FFFFFF" viewBox="0 0 24 24" width="15" height="15"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg> Mudar Cargo
       </button>
-      <button class="ap-btn ap-btn-punish" onclick="openPunishModal()">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16">
-          <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v4" />
-        </svg> Punir
+      <button class="btn btn-d" onclick="openPunishModal()" style="flex:1;height:40px;font-size:12.5px">
+        <svg fill="currentColor" viewBox="0 0 24 24" width="15" height="15"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.05.88-3.89 2.29-5.17l-1.42-1.42A8.957 8.957 0 0 0 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.66-1.15-5.05-2.97-6.83z"/></svg> Punir
       </button>
     </div>
 
     <div
-      style="font-size:12px;font-weight:700;color:var(--c-t2);margin:0 20px 10px;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:8px">
+      style="font-size:12px;font-weight:700;color:var(--c-t2);margin:0 20px 10px;border-bottom:1px solid var(--c-border);padding-bottom:8px">
       Últimos Produtos Criados</div>
-    <div class="ap-prod-list">
+    <div class="ap-prod-list" style="padding:0 20px">
       <div style="padding:10px;text-align:center;color:var(--c-t3);font-size:12px">Carregando produtos...</div>
     </div>
   </div>
@@ -16862,15 +16846,11 @@
 
 <!-- MODAL MUDAR CARGO -->
 <div class="modal" id="role-modal">
-  <div class="modal-sheet" style="background:#0d0415;border:1px solid rgba(99,102,241,0.4)">
+  <div class="modal-sheet" style="background:var(--c-card);border:1px solid var(--c-border)">
     <div class="modal-handle"></div>
     <div class="modal-hdr">
       <span class="modal-ttl" id="rm-title">Alterar Cargo</span>
-      <button class="modal-cls" onclick="closeRoleModal()"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"
-          stroke-width="2">
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg></button>
+      <button class="modal-cls" onclick="closeRoleModal()"><svg fill="currentColor" viewBox="0 0 24 24" width="15" height="15"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </div>
     <div class="modal-body">
       <div class="fg">
@@ -16879,7 +16859,7 @@
           <button class="btn btn-p role-btn" id="btn-role-normal" onclick="selectRole('normal')" style="flex:1">Admin
             Normal</button>
           <button class="btn btn-d role-btn" id="btn-role-supremo" onclick="selectRole('supremo')"
-            style="flex:1;background:transparent;">Admin Supremo</button>
+            style="flex:1">Admin Supremo</button>
         </div>
         <input type="hidden" id="role-select" value="normal">
       </div>
@@ -16895,8 +16875,7 @@
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg> Sem acesso Global</li>
       </ul>
-      <button class="btn btn-p mt-16" onclick="saveRole()"
-        style="background:linear-gradient(135deg, #8B5CF6, #6366F1);border:none;width:100%">Confirmar Mudança</button>
+      <button class="btn btn-p btn-w mt-16" onclick="saveRole()">Confirmar Mudança</button>
     </div>
   </div>
 </div>
@@ -17088,24 +17067,19 @@
 
 <!-- MODAL PUNIR ADMIN -->
 <div class="modal" id="punish-modal">
-  <div class="modal-sheet" style="background:#150404;border:1px solid rgba(239,68,68,0.4)">
+  <div class="modal-sheet" style="background:var(--c-card);border:1px solid var(--c-border)">
     <div class="modal-handle"></div>
-    <div class="modal-hdr" style="border-bottom:1px solid rgba(239,68,68,0.2)">
-      <span class="modal-ttl" id="pm-title" style="color:#F87171">Punir Admin</span>
-      <button class="modal-cls" onclick="closePunishModal()"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"
-          stroke-width="2">
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg></button>
+    <div class="modal-hdr">
+      <span class="modal-ttl" id="pm-title">Punir Admin</span>
+      <button class="modal-cls" onclick="closePunishModal()"><svg fill="currentColor" viewBox="0 0 24 24" width="15" height="15"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </div>
     <div class="modal-body">
-      <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-bottom:16px;line-height:1.5">
+      <div style="font-size:12px;color:var(--c-t2);margin-bottom:16px;line-height:1.5">
         Ao punir este admin, ele perderá acesso a gerenciar produtos e links. Selecione o tempo de punição:
       </div>
       <div class="fg">
         <label class="flbl">Duração da Punição</label>
-        <select class="fsel" id="punish-dur"
-          style="border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.05);color:#FCA5A5">
+        <select class="fsel" id="punish-dur">
           <option value="1h">1 Hora (Aviso)</option>
           <option value="24h">24 Horas (Suspensão Leve)</option>
           <option value="7d">7 Dias (Suspensão Grave)</option>
@@ -17116,9 +17090,7 @@
         <label class="flbl">Motivo (Fica registrado no Log Supremo)</label>
         <input type="text" id="punish-reason" class="fi" placeholder="Ex: Quebra de regras de produtos...">
       </div>
-      <button class="btn btn-p mt-16" onclick="applyPunish()"
-        style="background:linear-gradient(135deg, #EF4444, #991B1B);border:none;width:100%;box-shadow:0 4px 15px rgba(239,68,68,0.3)">Aplicar
-        Punição</button>
+      <button class="btn btn-d btn-w mt-16" onclick="applyPunish()">Aplicar Punição</button>
     </div>
   </div>
 </div>
