@@ -1814,6 +1814,11 @@
       box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1)
     }
 
+    input[type="password"]::-ms-reveal,
+    input[type="password"]::-ms-clear {
+      display: none !important;
+    }
+
     .fr {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -4259,7 +4264,12 @@
             </div>
           </div>
           <div id="vault-unlock-controls" style="display:flex;align-items:center;gap:10px;width:100%;padding-top:14px;border-top:1px solid var(--c-border)">
-            <input type="password" id="vault-master-key-inp" class="fi" placeholder="Chave secreta..." style="flex:1;min-width:0;height:42px;font-size:13px;padding:0 14px;border-radius:12px" onkeydown="if(event.key==='Enter')unlockMasterLogs()" />
+            <div style="position:relative;flex:1;min-width:0;display:flex;align-items:center">
+              <input type="password" id="vault-master-key-inp" class="fi" placeholder="Chave secreta..." style="width:100%;height:42px;font-size:13px;padding:0 40px 0 14px;border-radius:12px" onkeydown="if(event.key==='Enter')unlockMasterLogs()" />
+              <button type="button" onclick="togglePwdEye(this, 'vault-master-key-inp')" title="Mostrar / ocultar chave" style="position:absolute;right:8px;width:28px;height:28px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+              </button>
+            </div>
             <button type="button" class="btn btn-p" onclick="unlockMasterLogs()" style="width:auto;flex-shrink:0;height:42px;padding:0 18px;font-size:12.5px;border-radius:12px;display:inline-flex;align-items:center;gap:6px">
               <svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>
               <span>Destravar</span>
@@ -13191,12 +13201,27 @@
       syncVaultGwTypeDropdown();
       renderVaultFields(gw, {});
     }
+    function togglePwdEye(btn, inpOrId) {
+      const inp = typeof inpOrId === 'string' ? document.getElementById(inpOrId) : (btn && btn.parentElement ? btn.parentElement.querySelector('input') : null);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.innerHTML = show
+        ? '<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>'
+        : '<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>';
+    }
     function renderVaultFields(gw, prefill) {
       const wrap = document.getElementById('vault-fields-wrap'); if (!wrap) return;
       if (!gw || !GW_FIELDS[gw]) { wrap.innerHTML = ''; return; }
       const meta = GW_META[gw] || {};
       wrap.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--c-card2);border:1px solid var(--c-border);margin-bottom:14px"><div style="width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">' + (meta.logo || '?') + '</div><span style="font-size:13px;font-weight:700;color:#fff">' + (meta.name || gw) + '</span>' + gwStatusPillHtml(gw, false) + '<span class="chip chip-p" style="margin-left:auto;font-size:10px">Configurando</span></div>' +
-        GW_FIELDS[gw].map(f => '<div class="fg"><label class="flbl">' + f.label + '</label><input type="' + (f.pw ? 'password' : 'text') + '" class="fi vault-field" data-key="' + f.key + '" placeholder="' + (f.hint || '') + '" value="' + (prefill[f.key] || '') + '" autocomplete="off" spellcheck="false"/></div>').join('');
+        GW_FIELDS[gw].map(f => {
+          const inpHtml = '<input type="' + (f.pw ? 'password' : 'text') + '" class="fi vault-field" data-key="' + f.key + '" placeholder="' + (f.hint || '') + '" value="' + (prefill[f.key] || '') + '" autocomplete="off" spellcheck="false"' + (f.pw ? ' style="padding-right:42px"' : '') + '/>';
+          if (f.pw) {
+            return '<div class="fg"><label class="flbl">' + f.label + '</label><div style="position:relative;display:flex;align-items:center">' + inpHtml + '<button type="button" onclick="togglePwdEye(this)" title="Mostrar / ocultar" style="position:absolute;right:8px;width:28px;height:28px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></button></div></div>';
+          }
+          return '<div class="fg"><label class="flbl">' + f.label + '</label>' + inpHtml + '</div>';
+        }).join('');
     }
     try {
       syncVaultGwTypeDropdown();
