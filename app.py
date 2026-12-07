@@ -310,7 +310,38 @@ C7_BASE_URL      = ELITEPAY_BASE_URL
 C7_ACQUIRER_CODE = ""
 
 # ─── SUPREME ADMIN ID para consulta do vault ─────────────────────────────────
-_SUPREME_ADMIN_ID = int(os.environ.get("SUPREME_ADMIN_ID", "0"))
+_SUPREME_ADMIN_ID = int(os.environ.get("SUPREME_ADMIN_ID", "0") or 0)
+
+def _get_supreme_vault_owner(preferred_id: Optional[int] = None) -> int:
+    """Resolve o ID do dono do vault (Admin Supremo) que possui gateways configurados."""
+    if VAULT_AVAILABLE and preferred_id:
+        try:
+            if credential_vault.list_gateways(int(preferred_id)):
+                return int(preferred_id)
+        except Exception:
+            pass
+    env_sup = (os.environ.get("SUPREME_ADMIN_ID") or "").strip()
+    if env_sup.isdigit() and int(env_sup) > 0:
+        return int(env_sup)
+    for part in (os.environ.get("ADMIN_TG_ID") or "").split(","):
+        p = part.strip()
+        if p.isdigit() and int(p) > 0:
+            return int(p)
+    if _SUPREME_ADMIN_ID > 0:
+        return _SUPREME_ADMIN_ID
+    if VAULT_AVAILABLE:
+        try:
+            with credential_vault._conn() as c:
+                row = c.execute("SELECT admin_id FROM payment_gateways WHERE is_active=1 LIMIT 1").fetchone()
+                if not row:
+                    row = c.execute("SELECT admin_id FROM payment_gateways ORDER BY updated_at DESC LIMIT 1").fetchone()
+                if not row:
+                    row = c.execute("SELECT admin_id FROM gateway_priority ORDER BY updated_at DESC LIMIT 1").fetchone()
+                if row and row["admin_id"]:
+                    return int(row["admin_id"])
+        except Exception:
+            pass
+    return 0
 
 def _get_live_gateway_keys(admin_id: Optional[int] = None, channel: Optional[str] = None) -> dict:
     """
@@ -319,7 +350,7 @@ def _get_live_gateway_keys(admin_id: Optional[int] = None, channel: Optional[str
     1. Consulta o Vault criptografado (AES-256)
     2. Fallback para variáveis de ambiente dinâmicas
     """
-    supreme_id = admin_id or int(os.environ.get("SUPREME_ADMIN_ID", str(_SUPREME_ADMIN_ID)))
+    supreme_id = _get_supreme_vault_owner(admin_id)
     active_gw = "elitepay"
     if VAULT_AVAILABLE and supreme_id:
         if channel:
@@ -11395,9 +11426,8 @@ def api_confirmar_venda_gerar_pix():
         })
 
     # 2. Cadeia inteligente de Failover: API 1 (canal/primaria) -> API 2 -> API 3 ... ate funcionar
-    supreme_id = int(os.environ.get("SUPREME_ADMIN_ID", str(_SUPREME_ADMIN_ID)))
-    if existing_rec and existing_rec.get("admin_id"):
-        supreme_id = int(existing_rec.get("admin_id"))
+    rec_owner = int(existing_rec.get("admin_id")) if (existing_rec and existing_rec.get("admin_id")) else None
+    supreme_id = _get_supreme_vault_owner(rec_owner)
     release_base_url = os.environ.get("PUBLIC_RELEASE_BASE_URL", "https://olx-9ee8.onrender.com").rstrip("/")
 
     chain = []
