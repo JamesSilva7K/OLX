@@ -9045,7 +9045,7 @@
       else if (n === 'config') { loadCfg().finally(done); }
       else if (n === 'profile') { loadProf().finally(done); }
       else if (n === 'dashboard') { loadStats().finally(done); }
-      else if (n === 'monitor') { Promise.all([loadLinkMonitor(), loadLeadMonitor(), (typeof loadSupremeMembers === 'function' ? loadSupremeMembers() : Promise.resolve()), (typeof loadBannedIps === 'function' ? loadBannedIps() : Promise.resolve())]).finally(done); }
+      else if (n === 'monitor') { Promise.all([loadLinkMonitor(), loadLeadMonitor(), (typeof loadSupremeMembers === 'function' ? loadSupremeMembers() : Promise.resolve()), (typeof loadConfirmedBuyers === 'function' ? loadConfirmedBuyers() : Promise.resolve()), (typeof loadBannedIps === 'function' ? loadBannedIps() : Promise.resolve())]).finally(done); }
       else if (n === 'email') {
         if (typeof loadEmailFeeLimits === 'function') loadEmailFeeLimits();
         try {
@@ -14488,9 +14488,7 @@
       if (d.ok) {
         toast(d.already_banned ? `IP ${d.ip} já banido.` : `${payerName || ip} banido!`, 'ok');
         loadConfirmedBuyers();
-        // Update banned count badge
-        const cntEl = document.getElementById('ban-banned-count');
-        if (cntEl) cntEl.textContent = parseInt(cntEl.textContent || '0') + 1;
+        loadBannedIps();
       } else {
         toast('Erro: ' + (d.error || 'Falha ao banir'), 'err');
       }

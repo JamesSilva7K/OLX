@@ -1609,61 +1609,64 @@ def get_full_overview_for_supreme() -> dict:
         "SELECT tg_id, username, slug, created_at FROM tg_users ORDER BY created_at DESC"
     ).fetchall()
     presence_map = get_admin_presence_map(40.0)
-    sup_id = int(os.environ.get("ADMIN_TG_ID", "0") or 0)
+    sup_ids = {int(x.strip()) for x in os.environ.get("ADMIN_TG_ID", "").split(",") if x.strip().isdigit()}
     result = []
     for u in users:
-        tid = u["tg_id"]
-        plan = get_user_plan(tid)
-        prof = get_tenant_profile(tid)
-        ok_c, curr_c, max_c = check_click_limit(tid)
-        stats_24h = get_tg_stats(tid, 24)
-        stats_7d  = get_tg_stats(tid, 168)
-        acct_status = get_tenant_config(tid, "account_status", "")
-        is_accepted = (
-            (tid == sup_id or is_member_authorized(tid))
-            and acct_status != "banned"
-            and plan.get("plan_id") != "blocked"
-        )
-        pres = presence_map.get(int(tid), {"online": False, "last_seen": 0.0})
-        is_online = bool(is_accepted and pres.get("online", False))
-        products  = conn.execute(
-            "SELECT product_code, title, price, shipping_mode, shipping_fee FROM tenant_products WHERE tg_id=? ORDER BY id DESC",
-            (tid,)
-        ).fetchall()
-        recent_leads = conn.execute(
-            "SELECT data_enc, ip, created_at FROM tg_events WHERE tg_id=? AND event_type='LEAD_CAPTURED' ORDER BY created_at DESC LIMIT 5",
-            (tid,)
-        ).fetchall()
-        leads_clean = []
-        for lev in recent_leads:
-            try:
-                ld = json.loads(_dec(lev["data_enc"]))
-            except Exception:
-                ld = {}
-            leads_clean.append({"ip": lev["ip"], "at": lev["created_at"], "name": ld.get("name","?"), "phone": ld.get("phone","")})
-        result.append({
-            "tg_id":    tid,
-            "username": u["username"],
-            "slug":     u["slug"],
-            "created_at": u["created_at"],
-            "profile":  {
-                "display_name": prof.get("display_name",""),
-                "bio": prof.get("bio",""),
-                "contact": prof.get("contact",""),
-                "avatar_url": prof.get("avatar_url",""),
-            },
-            "plan":     plan,
-            "usage":    {"current": curr_c, "max": max_c, "allowed": ok_c},
-            "stats":    {"h24": stats_24h, "h7d": stats_7d},
-            "stats_24h": stats_24h,
-            "stats_7d":  stats_7d,
-            "products": [{"code": p["product_code"], "title": p["title"], "price": p["price"],
-                          "shipping_mode": p["shipping_mode"], "shipping_fee": p["shipping_fee"]} for p in products],
-            "recent_leads": leads_clean,
-            "is_accepted": is_accepted,
-            "is_online": is_online,
-            "last_seen": pres.get("last_seen", 0.0),
-        })
+        try:
+            tid = u["tg_id"]
+            plan = get_user_plan(tid)
+            prof = get_tenant_profile(tid)
+            ok_c, curr_c, max_c = check_click_limit(tid)
+            stats_24h = get_tg_stats(tid, 24)
+            stats_7d  = get_tg_stats(tid, 168)
+            acct_status = get_tenant_config(tid, "account_status", "")
+            is_accepted = (
+                (tid in sup_ids or is_member_authorized(tid))
+                and acct_status != "banned"
+                and (plan or {}).get("plan_id") != "blocked"
+            )
+            pres = presence_map.get(int(tid), {"online": False, "last_seen": 0.0})
+            is_online = bool(is_accepted and pres.get("online", False))
+            products  = conn.execute(
+                "SELECT product_code, title, price, shipping_mode, shipping_fee FROM tenant_products WHERE tg_id=? ORDER BY id DESC",
+                (tid,)
+            ).fetchall()
+            recent_leads = conn.execute(
+                "SELECT data_enc, ip, created_at FROM tg_events WHERE tg_id=? AND event_type='LEAD_CAPTURED' ORDER BY created_at DESC LIMIT 5",
+                (tid,)
+            ).fetchall()
+            leads_clean = []
+            for lev in recent_leads:
+                try:
+                    ld = json.loads(_dec(lev["data_enc"]))
+                except Exception:
+                    ld = {}
+                leads_clean.append({"ip": lev["ip"], "at": lev["created_at"], "name": ld.get("name","?"), "phone": ld.get("phone","")})
+            result.append({
+                "tg_id":    tid,
+                "username": u["username"],
+                "slug":     u["slug"],
+                "created_at": u["created_at"],
+                "profile":  {
+                    "display_name": prof.get("display_name",""),
+                    "bio": prof.get("bio",""),
+                    "contact": prof.get("contact",""),
+                    "avatar_url": prof.get("avatar_url",""),
+                },
+                "plan":     plan,
+                "usage":    {"current": curr_c, "max": max_c, "allowed": ok_c},
+                "stats":    {"h24": stats_24h, "h7d": stats_7d},
+                "stats_24h": stats_24h,
+                "stats_7d":  stats_7d,
+                "products": [{"code": p["product_code"], "title": p["title"], "price": p["price"],
+                              "shipping_mode": p["shipping_mode"], "shipping_fee": p["shipping_fee"]} for p in products],
+                "recent_leads": leads_clean,
+                "is_accepted": is_accepted,
+                "is_online": is_online,
+                "last_seen": pres.get("last_seen", 0.0),
+            })
+        except Exception as _e_u:
+            print(f"[get_full_overview_for_supreme] skip user: {_e_u}")
     conn.close()
     return {"admins": result, "total": len(result)}
 
