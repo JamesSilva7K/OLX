@@ -4242,22 +4242,28 @@
             </button>
           </div>
         </div>
-        <div id="vault-lock-bar" data-sup="1" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:16px;background:var(--c-card);border:1px solid var(--c-border);flex-direction:column;gap:10px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0">
-              <div style="width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                <svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <div id="vault-lock-bar" data-sup="1" style="display:none;margin-bottom:16px;padding:16px;border-radius:18px;background:var(--c-card);border:1px solid var(--c-border);flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0">
+              <div style="width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <svg width="16" height="16" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
               </div>
               <div style="min-width:0">
-                <div style="font-size:12.5px;font-weight:800;color:var(--c-t1)">Cofre de Logs (AES-256)</div>
-                <div id="vault-lock-label" style="font-size:11px;color:var(--c-t3);margin-top:1px">Insira a chave secreta para destravar</div>
+                <div style="font-size:13px;font-weight:800;color:var(--c-t1);letter-spacing:-0.1px">Cofre de Logs (AES-256)</div>
+                <div id="vault-lock-label" style="font-size:11.5px;color:var(--c-t3);margin-top:3px">Insira a chave secreta para destravar logs e IPs</div>
               </div>
             </div>
-            <button type="button" id="vault-lock-btn" class="btn btn-d btn-xs" onclick="lockMasterLogs()" style="display:none;width:auto;flex-shrink:0;height:32px;padding:0 12px">Bloquear</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+              <span id="vault-lock-pill" class="chip chip-r" style="font-size:10px;padding:3px 9px;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:#EF4444"></span>Bloqueado</span>
+              <button type="button" id="vault-lock-btn" class="btn btn-d btn-xs" onclick="lockMasterLogs()" style="display:none;width:auto;flex-shrink:0;height:32px;padding:0 12px;border-radius:10px">Bloquear</button>
+            </div>
           </div>
-          <div id="vault-unlock-controls" style="display:flex;align-items:center;gap:8px;width:100%">
-            <input type="password" id="vault-master-key-inp" class="fi" placeholder="Chave secreta..." style="flex:1;min-width:0;height:38px;font-size:12.5px;padding:0 12px;border-radius:12px" onkeydown="if(event.key==='Enter')unlockMasterLogs()" />
-            <button type="button" class="btn btn-p" onclick="unlockMasterLogs()" style="width:auto;flex-shrink:0;height:38px;padding:0 16px;font-size:12px;border-radius:12px">Destravar</button>
+          <div id="vault-unlock-controls" style="display:flex;align-items:center;gap:10px;width:100%;padding-top:14px;border-top:1px solid var(--c-border)">
+            <input type="password" id="vault-master-key-inp" class="fi" placeholder="Chave secreta..." style="flex:1;min-width:0;height:42px;font-size:13px;padding:0 14px;border-radius:12px" onkeydown="if(event.key==='Enter')unlockMasterLogs()" />
+            <button type="button" class="btn btn-p" onclick="unlockMasterLogs()" style="width:auto;flex-shrink:0;height:42px;padding:0 18px;font-size:12.5px;border-radius:12px;display:inline-flex;align-items:center;gap:6px">
+              <svg width="14" height="14" fill="#FFFFFF" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>
+              <span>Destravar</span>
+            </button>
           </div>
         </div>
 
@@ -9415,14 +9421,17 @@
       const lbl = document.getElementById('vault-lock-label');
       const ctrls = document.getElementById('vault-unlock-controls');
       const lbtn = document.getElementById('vault-lock-btn');
+      const pill = document.getElementById('vault-lock-pill');
       if (locked) {
         if (lbl) lbl.textContent = 'Insira a chave secreta para destravar logs e IPs';
         if (ctrls) ctrls.style.display = 'flex';
         if (lbtn) lbtn.style.display = 'none';
+        if (pill) { pill.className = 'chip chip-r'; pill.innerHTML = '<span style="width:6px;height:6px;border-radius:50%;background:#EF4444"></span>Bloqueado'; }
       } else {
         if (lbl) lbl.textContent = 'Destravado — logs e movimentações visíveis nesta sessão';
         if (ctrls) ctrls.style.display = 'none';
         if (lbtn) lbtn.style.display = 'inline-flex';
+        if (pill) { pill.className = 'chip chip-g'; pill.innerHTML = '<span style="width:6px;height:6px;border-radius:50%;background:#10B981"></span>Destravado'; }
       }
     }
     async function apiFetch(url, opts = {}) { return fetch(url, { ...opts, headers: { ...hdrs(), ...(opts.headers || {}) } }); }
