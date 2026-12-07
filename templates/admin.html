@@ -13117,6 +13117,11 @@
       });
     }
 
+    if (typeof window.escapeHtml !== 'function') {
+      window.escapeHtml = function (unsafe) {
+        return (unsafe || '').toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+      };
+    }
     function renderGwCustomDropdown(ddId, items, currentVal, onSelectCall) {
       const wrap = document.getElementById(ddId);
       if (!wrap) return;
