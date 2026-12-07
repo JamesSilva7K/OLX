@@ -13266,16 +13266,21 @@
       document.querySelectorAll('.gw-prio-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
     }
 
+    let _VAULT_GW_REQ_SEQ = 0;
     async function loadVaultGateways(forceRefresh) {
       const grid = document.getElementById('vault-gw-grid'); const banner = document.getElementById('vault-active-banner');
       if (!grid) return;
-      grid.innerHTML = '<div class="empty"><p>Verificando gateways...</p></div>';
+      const reqSeq = ++_VAULT_GW_REQ_SEQ;
+      if (!forceRefresh && grid.innerHTML.indexOf('gw-prio-card') === -1) {
+        grid.innerHTML = '<div class="empty"><p>Verificando gateways...</p></div>';
+      }
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
       try {
         const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
         const r = await apiFetch(url, ctrl ? { signal: ctrl.signal } : {});
         if (timer) clearTimeout(timer);
+        if (reqSeq !== _VAULT_GW_REQ_SEQ) return;
         if (!r || !r.ok) { throw new Error('Falha ao consultar gateways (HTTP ' + (r ? r.status : 'offline') + ')'); }
         const d = await r.json();
         if (!d.ok) { grid.innerHTML = '<div class="empty"><p>Vault indisponivel.</p></div>'; return; }
@@ -13339,6 +13344,10 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} ${selectBtn} ${deleteBtn} ${deactivateBtn}</div>
       </div>`;
         }).join('');
+        const hasPendingProbe = Object.values(_VAULT_GW_STATUSES).some(s => s && s.pending_probe);
+        if (!forceRefresh && hasPendingProbe) {
+          setTimeout(() => { if (reqSeq === _VAULT_GW_REQ_SEQ) loadVaultGateways(true); }, 150);
+        }
       } catch (e) {
         if (timer) clearTimeout(timer);
         console.error('loadVaultGateways error:', e);

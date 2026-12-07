@@ -9654,16 +9654,21 @@ def _probe_gateway_statuses(admin_id: int, extra_gw_ids: list, force_refresh: bo
         if gid and gid not in target_ids:
             target_ids.append(gid)
 
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor, wait as cf_wait
     results = {}
     pool = ThreadPoolExecutor(max_workers=4)
     try:
         futs = {pool.submit(_probe_single_gateway, admin_id, gid): gid for gid in target_ids}
-        for fut, gid in futs.items():
+        done, not_done = cf_wait(list(futs.keys()), timeout=4.0)
+        for fut in done:
+            gid = futs[fut]
             try:
-                results[gid] = fut.result(timeout=5.5)
+                results[gid] = fut.result(timeout=0)
             except Exception:
-                results[gid] = {"online": False, "configured": False, "status": "OFF", "detail": "Timeout / Indisponível", "latency_ms": 0}
+                results[gid] = {"online": False, "configured": False, "status": "OFF", "detail": "Erro ao verificar", "latency_ms": 0}
+        for fut in not_done:
+            gid = futs[fut]
+            results[gid] = {"online": False, "configured": gid in set(extra_gw_ids), "status": "OFF", "detail": "Timeout / Indisponível", "latency_ms": 4000}
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
 
@@ -9716,15 +9721,34 @@ def vault_list_gateways():
     }
     priority_order = credential_vault.get_gateway_priority(admin_id)
     force_refresh = request.args.get("refresh") == "1"
-    try:
-        gateway_statuses = _probe_gateway_statuses(
-            admin_id,
-            [g["gateway"] for g in gws],
-            force_refresh=force_refresh,
-        )
-    except Exception as _e_probe:
-        print(f"[vault_list_gateways] probe err: {_e_probe}")
-        gateway_statuses = {}
+    gateway_statuses = {}
+    if force_refresh:
+        try:
+            gateway_statuses = _probe_gateway_statuses(
+                admin_id,
+                [g["gateway"] for g in gws],
+                force_refresh=True,
+            )
+        except Exception as _e_probe:
+            print(f"[vault_list_gateways] probe err: {_e_probe}")
+            gateway_statuses = {}
+    else:
+        cached = _GW_STATUS_CACHE.get(admin_id)
+        if cached and (time.time() - cached["ts"] < 60):
+            gateway_statuses = cached["data"]
+        else:
+            saved_set = {g["gateway"] for g in gws}
+            for gid in ["elitepay", "uniaopay", "syncpay", "pix_manual"] + [g["gateway"] for g in gws]:
+                if gid and gid not in gateway_statuses:
+                    is_saved = gid in saved_set
+                    gateway_statuses[gid] = {
+                        "online": is_saved,
+                        "configured": is_saved,
+                        "status": "ON" if is_saved else "OFF",
+                        "detail": "Salvo no cofre" if is_saved else "Não configurado",
+                        "latency_ms": 0,
+                        "pending_probe": True,
+                    }
 
     return jsonify({
         "ok": True,
