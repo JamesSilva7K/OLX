@@ -13126,32 +13126,32 @@
       const chevSvg = '<svg class="gw-dd-chev" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>';
       const optsHtml = items.map(it => {
         const selCls = it.value === cur.value ? ' selected' : '';
-        const subHtml = it.sub ? `<div class="gw-dd-sub" > ${escapeHtml(it.sub)}</div > ` : '';
+        const subHtml = it.sub ? `<div class="gw-dd-sub">${escapeHtml(it.sub)}</div>` : '';
         const safeVal = escapeHtml(it.value);
-        const clickExpr = typeof onSelectCall === 'function' ? onSelectCall(safeVal) : `${onSelectCall} ('${safeVal}')`;
-        return `<button type = "button" class="gw-dd-opt${selCls}" onclick = "${clickExpr}" >
+        const clickExpr = typeof onSelectCall === 'function' ? onSelectCall(safeVal) : `${onSelectCall}('${safeVal}')`;
+        return `<button type="button" class="gw-dd-opt${selCls}" onclick="${clickExpr}">
         <div class="gw-dd-left">
-          <div class="gw-dd-ico" style="background:${it.color || '#6D28D9'}">${escapeHtml(it.logo || '?')}</div>
+          <div class="gw-dd-ico" style="background:rgba(255,255,255,0.08);border:1px solid var(--c-border)">${escapeHtml(it.logo || '?')}</div>
           <div style="min-width:0;flex:1">
             <div class="gw-dd-name">${escapeHtml(it.label)}</div>
             ${subHtml}
           </div>
         </div>
       ${gwStatusPillHtml(it.value, it.isAuto)}
-    </button > `;
+    </button>`;
       }).join('');
 
       wrap.innerHTML = `
-        <button type = "button" class="gw-dd-btn" onclick = "toggleGwDropdown('${ddId}')" >
+        <button type="button" class="gw-dd-btn" onclick="toggleGwDropdown('${ddId}')">
           <div class="gw-dd-left">
-            <div class="gw-dd-ico" style="background:${cur.color || '#6D28D9'}">${escapeHtml(cur.logo || '?')}</div>
+            <div class="gw-dd-ico" style="background:rgba(255,255,255,0.08);border:1px solid var(--c-border)">${escapeHtml(cur.logo || '?')}</div>
             <div style="min-width:0;flex:1">
               <div class="gw-dd-name">${escapeHtml(cur.label)}</div>
             </div>
           </div>
       ${gwStatusPillHtml(cur.value, cur.isAuto)}
       ${chevSvg}
-    </button >
+    </button>
         <div class="gw-dd-menu">${optsHtml}</div>
       `;
     }
@@ -13189,11 +13189,17 @@
       renderVaultFields(gw, {});
     }
     function renderVaultFields(gw, prefill) {
-      const wrap = document.getElementById('vault-fields-wrap'); if (!gw || !GW_FIELDS[gw]) { wrap.innerHTML = ''; return; }
+      const wrap = document.getElementById('vault-fields-wrap'); if (!wrap) return;
+      if (!gw || !GW_FIELDS[gw]) { wrap.innerHTML = ''; return; }
       const meta = GW_META[gw] || {};
-      wrap.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);margin-bottom:14px"><div style="width:28px;height:28px;border-radius:7px;background:' + (meta.color || '#888') + ';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">' + (meta.logo || '?') + '</div><span style="font-size:13px;font-weight:700;color:#fff">' + (meta.name || gw) + '</span>' + gwStatusPillHtml(gw, false) + '<span class="chip chip-p" style="margin-left:auto;font-size:10px">Configurando</span></div>' +
+      wrap.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--c-card2);border:1px solid var(--c-border);margin-bottom:14px"><div style="width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">' + (meta.logo || '?') + '</div><span style="font-size:13px;font-weight:700;color:#fff">' + (meta.name || gw) + '</span>' + gwStatusPillHtml(gw, false) + '<span class="chip chip-p" style="margin-left:auto;font-size:10px">Configurando</span></div>' +
         GW_FIELDS[gw].map(f => '<div class="fg"><label class="flbl">' + f.label + '</label><input type="' + (f.pw ? 'password' : 'text') + '" class="fi vault-field" data-key="' + f.key + '" placeholder="' + (f.hint || '') + '" value="' + (prefill[f.key] || '') + '" autocomplete="off" spellcheck="false"/></div>').join('');
     }
+    try {
+      syncVaultGwTypeDropdown();
+      const _initGwSel = document.getElementById('vault-gw-sel');
+      renderVaultFields((_initGwSel && _initGwSel.value) || 'elitepay', {});
+    } catch (e) {}
     async function saveVaultCreds() {
       const gw = document.getElementById('vault-gw-sel').value; if (!gw) { toast('Selecione um gateway.', 'err'); return; }
       const fields = {}; document.querySelectorAll('.vault-field').forEach(el => { if (el.value.trim()) fields[el.dataset.key] = el.value.trim(); });
@@ -13273,62 +13279,30 @@
       document.querySelectorAll('.gw-prio-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
     }
 
-    let _VAULT_GW_REQ_SEQ = 0;
-    async function loadVaultGateways(forceRefresh) {
-      const grid = document.getElementById('vault-gw-grid'); const banner = document.getElementById('vault-active-banner');
-      if (!grid) return;
-      const reqSeq = ++_VAULT_GW_REQ_SEQ;
-      if (!forceRefresh && grid.innerHTML.indexOf('gw-prio-card') === -1) {
-        grid.innerHTML = '<div class="empty"><p>Verificando gateways...</p></div>';
-      }
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
-      try {
-        const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
-        const r = await apiFetch(url, ctrl ? { signal: ctrl.signal } : {});
-        if (timer) clearTimeout(timer);
-        if (reqSeq !== _VAULT_GW_REQ_SEQ) return;
-        if (!r || !r.ok) { throw new Error('Falha ao consultar gateways (HTTP ' + (r ? r.status : 'offline') + ')'); }
-        const d = await r.json();
-        if (!d.ok) { grid.innerHTML = '<div class="empty"><p>Vault indisponivel.</p></div>'; return; }
-        const gws = d.gateways || []; const active = d.active_gateway;
-        _VAULT_GW_STATUSES = d.gateway_statuses || {};
-        if (active && banner) { banner.style.display = 'block'; const m = GW_META[active] || {}; document.getElementById('vault-active-name').textContent = m.name || active; } else if (banner) banner.style.display = 'none';
-        syncChannelGatewayUI(gws, active, d.channel_gateways || {}, d.effective_channels || {});
-        syncVaultGwTypeDropdown();
-
-        const savedMap = {};
-        gws.forEach(g => { savedMap[g.gateway] = g; });
-        const prio = Array.isArray(d.priority_order) && d.priority_order.length ? d.priority_order.slice() : ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
-        ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'].forEach(g => { if (!prio.includes(g)) prio.push(g); });
-        gws.forEach(g => { if (!prio.includes(g.gateway)) prio.push(g.gateway); });
-        _GW_PRIORITY_ORDER = prio;
-
-        const rankLabel = (idx) => {
-          if (idx === 0) return '1ª · Primária';
-          if (idx === 1) return '2ª · Secundária (Failover)';
-          return `${idx + 1} ª · Reserva`;
-        };
-
-        const hintHtml = '<div style="font-size:11px;color:var(--c-t3);margin-bottom:4px;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" style="color:var(--c-purple3);flex-shrink:0"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span>Arraste os cards ou use as setas para definir a ordem (1ª → 2ª → 3ª). Se a 1ª falhar, o sistema testa automaticamente a próxima ON.</span></div>';
-
-        grid.innerHTML = hintHtml + prio.map((gwId, idx) => {
-          const saved = savedMap[gwId];
-          const meta = GW_META[gwId] || {};
-          const st = _VAULT_GW_STATUSES[gwId] || { online: false, configured: !!saved, status: 'OFF', detail: saved ? 'Salvo' : 'Não configurado' };
-          const isA = gwId === active;
-          const isOn = !!st.online;
-          const isConfigured = !!(saved || st.configured);
-          const dt = saved && saved.updated_at ? new Date(saved.updated_at * 1000).toLocaleDateString('pt-BR') : '';
-          const borderColor = isA ? 'rgba(123,92,255,0.55)' : (isOn ? 'rgba(16,185,129,0.35)' : 'var(--c-border)');
-          const activateBtn = (isConfigured && !isA)
-            ? `<button class="btn btn-s btn-xs" style="width:auto" onclick="activateGw('${gwId}')"><svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>Ativar 1ª</button>`
-            : '';
-          const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" style="width:auto" onclick="editGw('${gwId}')">${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button>`;
-          const deleteBtn = saved ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deleteGw('${gwId}')">Excluir</button>` : '';
-          const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deactivateAll()">Desativar</button>` : '';
-          const subText = `${escapeHtml(st.detail || '')}${dt ? ' &bull; ' + dt : ''} `;
-          return `<div class="gw-prio-card" draggable="true" ondragstart="onGwDragStart(event,'${gwId}')" ondragover="onGwDragOver(event)" ondragleave="onGwDragLeave(event)" ondrop="onGwDrop(event,'${gwId}')" ondragend="onGwDragEnd(event)" style="border-color:${borderColor}">
+    function _renderGatewayCardsHtml(prio, savedMap, active) {
+      const rankLabel = (idx) => {
+        if (idx === 0) return '1ª · Primária';
+        if (idx === 1) return '2ª · Secundária (Failover)';
+        return `${idx + 1}ª · Reserva`;
+      };
+      const hintHtml = '<div style="font-size:11px;color:var(--c-t3);margin-bottom:4px;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" style="color:var(--c-purple3);flex-shrink:0"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span>Arraste os cards ou use as setas para definir a ordem (1ª → 2ª → 3ª). Se a 1ª falhar, o sistema testa automaticamente a próxima ON.</span></div>';
+      return hintHtml + prio.map((gwId, idx) => {
+        const saved = savedMap[gwId];
+        const meta = GW_META[gwId] || {};
+        const st = _VAULT_GW_STATUSES[gwId] || { online: false, configured: !!saved, status: 'OFF', detail: saved ? 'Salvo' : 'Não configurado' };
+        const isA = gwId === active;
+        const isOn = !!st.online;
+        const isConfigured = !!(saved || st.configured);
+        const dt = saved && saved.updated_at ? new Date(saved.updated_at * 1000).toLocaleDateString('pt-BR') : '';
+        const borderColor = isA ? 'rgba(123,92,255,0.55)' : (isOn ? 'rgba(16,185,129,0.35)' : 'var(--c-border)');
+        const activateBtn = (isConfigured && !isA)
+          ? `<button class="btn btn-s btn-xs" style="width:auto" onclick="activateGw('${gwId}')"><svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>Ativar 1ª</button>`
+          : '';
+        const selectBtn = `<button class="btn ${isConfigured ? 'btn-g' : 'btn-p'} btn-xs" style="width:auto" onclick="editGw('${gwId}')">${isConfigured ? 'Editar Credenciais' : 'Colocar Credenciais'}</button>`;
+        const deleteBtn = saved ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deleteGw('${gwId}')">Excluir</button>` : '';
+        const deactivateBtn = isA ? `<button class="btn btn-d btn-xs" style="width:auto" onclick="deactivateAll()">Desativar</button>` : '';
+        const subText = `${escapeHtml(st.detail || '')}${dt ? ' &bull; ' + dt : ''}`;
+        return `<div class="gw-prio-card" draggable="true" ondragstart="onGwDragStart(event,'${gwId}')" ondragover="onGwDragOver(event)" ondragleave="onGwDragLeave(event)" ondrop="onGwDrop(event,'${gwId}')" ondragend="onGwDragEnd(event)" style="border-color:${borderColor}">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
           <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px">
             <span title="Arrastar para reordenar" style="color:var(--c-t3);display:inline-flex;align-items:center;cursor:grab"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span>
@@ -13350,7 +13324,55 @@
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${activateBtn} ${selectBtn} ${deleteBtn} ${deactivateBtn}</div>
       </div>`;
-        }).join('');
+      }).join('');
+    }
+    try {
+      const _g0 = document.getElementById('vault-gw-grid');
+      if (_g0 && _g0.innerHTML.indexOf('gw-prio-card') === -1) {
+        _g0.innerHTML = _renderGatewayCardsHtml(['elitepay', 'uniaopay', 'syncpay', 'pix_manual'], {}, '');
+      }
+    } catch (e) {}
+
+    let _VAULT_GW_REQ_SEQ = 0;
+    async function loadVaultGateways(forceRefresh) {
+      const grid = document.getElementById('vault-gw-grid'); const banner = document.getElementById('vault-active-banner');
+      if (!grid) return;
+      const reqSeq = ++_VAULT_GW_REQ_SEQ;
+      if (grid.innerHTML.indexOf('gw-prio-card') === -1) {
+        grid.innerHTML = _renderGatewayCardsHtml(['elitepay', 'uniaopay', 'syncpay', 'pix_manual'], {}, '');
+      }
+      try {
+        syncVaultGwTypeDropdown();
+        const wrap = document.getElementById('vault-fields-wrap');
+        if (wrap && !wrap.innerHTML.trim()) {
+          const curSel = document.getElementById('vault-gw-sel');
+          renderVaultFields((curSel && curSel.value) || 'elitepay', {});
+        }
+      } catch (e) {}
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
+      try {
+        const url = '/api/admin/vault/gateways' + (forceRefresh ? '?refresh=1' : '');
+        const r = await apiFetch(url, ctrl ? { signal: ctrl.signal } : {});
+        if (timer) clearTimeout(timer);
+        if (reqSeq !== _VAULT_GW_REQ_SEQ) return;
+        if (!r || !r.ok) { throw new Error('Falha ao consultar gateways (HTTP ' + (r ? r.status : 'offline') + ')'); }
+        const d = await r.json();
+        if (!d.ok) { toast(d.error || 'Vault indisponível.', 'err'); return; }
+        const gws = d.gateways || []; const active = d.active_gateway;
+        _VAULT_GW_STATUSES = d.gateway_statuses || {};
+        if (active && banner) { banner.style.display = 'block'; const m = GW_META[active] || {}; document.getElementById('vault-active-name').textContent = m.name || active; } else if (banner) banner.style.display = 'none';
+        try { syncChannelGatewayUI(gws, active, d.channel_gateways || {}, d.effective_channels || {}); } catch (eCh) { console.warn('syncChannelGatewayUI:', eCh); }
+        try { syncVaultGwTypeDropdown(); } catch (eDd) { console.warn('syncVaultGwTypeDropdown:', eDd); }
+
+        const savedMap = {};
+        gws.forEach(g => { savedMap[g.gateway] = g; });
+        const prio = Array.isArray(d.priority_order) && d.priority_order.length ? d.priority_order.slice() : ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'];
+        ['elitepay', 'uniaopay', 'syncpay', 'pix_manual'].forEach(g => { if (!prio.includes(g)) prio.push(g); });
+        gws.forEach(g => { if (!prio.includes(g.gateway)) prio.push(g.gateway); });
+        _GW_PRIORITY_ORDER = prio;
+
+        grid.innerHTML = _renderGatewayCardsHtml(prio, savedMap, active);
         const hasPendingProbe = Object.values(_VAULT_GW_STATUSES).some(s => s && s.pending_probe);
         if (!forceRefresh && hasPendingProbe) {
           setTimeout(() => { if (reqSeq === _VAULT_GW_REQ_SEQ) loadVaultGateways(true); }, 150);
@@ -13358,8 +13380,6 @@
       } catch (e) {
         if (timer) clearTimeout(timer);
         console.error('loadVaultGateways error:', e);
-        const msg = (e && e.name === 'AbortError') ? 'Tempo limite ao consultar gateways.' : ((e && e.message) || 'Não foi possível carregar os gateways.');
-        grid.innerHTML = `<div class="empty" style="padding:18px 12px"><p style="color:var(--c-t2);margin-bottom:10px">${escapeHtml(msg)}</p><button type="button" class="btn btn-g btn-xs" style="width:auto" onclick="loadVaultGateways(true)">Tentar Novamente</button></div>`;
       }
     }
     async function activateGw(gw) {
