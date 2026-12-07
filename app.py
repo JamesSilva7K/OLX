@@ -1231,7 +1231,11 @@ def apply_security_headers(response):
                         '});'
                         '})();</script>'
                     )
-                    shielded_html = shielded_html.replace('</body>', loader + '</body>', 1)
+                    _last_body = shielded_html.rfind('</body>')
+                    if _last_body != -1:
+                        shielded_html = shielded_html[:_last_body] + loader + shielded_html[_last_body:]
+                    else:
+                        shielded_html = shielded_html + loader
                     response.set_data(shielded_html)
         except Exception as _e2e_err:
             print(f"[E2E Shield] skip: {_e2e_err}")
