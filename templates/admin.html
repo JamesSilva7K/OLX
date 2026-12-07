@@ -13269,6 +13269,7 @@
     async function loadVaultGateways(forceRefresh) {
       const grid = document.getElementById('vault-gw-grid'); const banner = document.getElementById('vault-active-banner');
       if (!grid) return;
+      grid.innerHTML = '<div class="empty"><p>Verificando gateways...</p></div>';
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
       try {
